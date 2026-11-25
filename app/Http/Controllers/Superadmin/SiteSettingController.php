@@ -33,7 +33,7 @@ class SiteSettingController extends Controller
             'address' => 'nullable|string',
             'phone' => 'nullable|string|max:20',
             'npwp' => 'nullable|string|max:25',
-            'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048', // Validasi untuk logo
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048', // Validasi untuk logo
             'vat_percentage' => 'required|numeric|min:0|max:100',
             'transaction_fee_fixed' => 'required|numeric|min:0',
             'transaction_fee_percentage' => 'required|numeric|min:0|max:100',

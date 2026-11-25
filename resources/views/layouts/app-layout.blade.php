@@ -20,10 +20,10 @@
     <link href="{{ asset('pages/waves/css/waves.min.css') }}" rel="stylesheet">
     <link href="{{ asset('css/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" integrity="sha384-/o6I2CkkWC//PSjvWC/eYN7l3xM3tJm8ZzVkCOfp//W05QcE3mlGskpoHB6XqI+B" crossorigin="anonymous">
     <link href="{{ asset('icon/font-awesome/css/font-awesome.min.css') }}" rel="stylesheet">
     <link href="{{ asset('css/style.css') }}" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.min.css" rel="stylesheet" integrity="sha384-dCW5imOdApH6OwpFau8cZNKjqVbJYnCA5q+8YsMYP3XwXKsV6Jfz1u6MZLnXaBsS" crossorigin="anonymous">
     <link href="{{ asset('vendor/select2/select2.min.css') }}" rel="stylesheet">
     <link href="{{ asset('css/ruang-studi-dashboard.css') }}" rel="stylesheet">
     @stack('styles')
@@ -161,7 +161,7 @@
         </main>
     @endauth
 
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous" defer></script>
     <script src="{{ asset('js/jquery/jquery.min.js') }}"></script>
     <script>window.rsDialogImages = {{ \Illuminate\Support\Js::from(['ok' => asset('images/illustrations/rs-16-bayar-berhasil.webp'), 'fail' => asset('images/illustrations/rs-18-bayar-gagal.webp')]) }};</script>
     <script src="{{ asset('js/rs-dialog.js') }}"></script>
@@ -175,7 +175,7 @@
     <script src="{{ asset('pages/waves/js/waves.min.js') }}"></script>
     <script src="{{ asset('js/csrf-refresh.js') }}"></script>
     <script src="{{ asset('js/SmoothScroll.js') }}"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
     <script src="{{ asset('pages/accordion/accordion.js') }}"></script>
 
     <script>

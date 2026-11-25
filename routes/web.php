@@ -114,6 +114,11 @@ Route::post('/xendit/callback', [XenditCallbackController::class, 'handle'])
     ->middleware('throttle:60,1')
     ->name('xendit.callback');
 
+// Laporan pelanggaran Content-Security-Policy-Report-Only dari browser (tanpa CSRF)
+Route::post('/csp-report', [\App\Http\Controllers\CspReportController::class, 'store'])
+    ->middleware('throttle:30,1')
+    ->name('csp.report');
+
 Route::middleware(['auth'])->group(function () {
     // File privat: dokumen lesson, tugas siswa, screenshot kuis
     Route::get('/files/lessons/{lesson}/document', [FileDownloadController::class, 'lessonDocument'])->name('files.lesson.document');

@@ -46,7 +46,7 @@
 
     <!-- CSS -->
     <link href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.min.css" rel="stylesheet" integrity="sha384-dCW5imOdApH6OwpFau8cZNKjqVbJYnCA5q+8YsMYP3XwXKsV6Jfz1u6MZLnXaBsS" crossorigin="anonymous">
     <link href="{{ asset('css/ruang-studi.css') }}" rel="stylesheet">
     @stack('styles')
 </head>
@@ -247,7 +247,7 @@
     <script type="text/javascript" src="{{ asset('js/csrf-refresh.js') }}"></script>
     <script src="{{ asset('js/ruang-studi.js') }}"></script>
 
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous" defer></script>
     <script>window.rsDialogImages = {{ \Illuminate\Support\Js::from(['ok' => asset('images/illustrations/rs-16-bayar-berhasil.webp'), 'fail' => asset('images/illustrations/rs-18-bayar-gagal.webp')]) }};</script>
     <script src="{{ asset('js/rs-dialog.js') }}"></script>
     <script src="{{ asset('js/rs-forms.js') }}"></script>
