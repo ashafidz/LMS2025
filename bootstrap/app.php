@@ -28,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(\App\Http\Middleware\ConfigureSessionDomain::class);
         $middleware->web(\App\Http\Middleware\ProtectAuthForms::class);
         $middleware->web(\App\Http\Middleware\SecurityHeaders::class);
+        $middleware->web(\App\Http\Middleware\ImpersonationGuard::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

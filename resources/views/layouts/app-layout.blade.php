@@ -30,6 +30,7 @@
 </head>
 
 <body class="rs-dash">
+    @include('partials.impersonation-banner')
     {{-- Apply the saved "menu hidden" choice before the page paints (desktop only), so the sidebar does not flash --}}
     <script>
         try {

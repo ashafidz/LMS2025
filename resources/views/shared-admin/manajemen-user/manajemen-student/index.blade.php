@@ -129,6 +129,7 @@
                                                                             <button type="submit"
                                                                                 class="btn btn-sm btn-outline-danger">Deactive</button>
                                                                         </form>
+                                                                        @include('partials.impersonate-button', ['target' => $student_status_data->user])
                                                                     </div>
                                                                 @elseif ($student_status_data->student_status === 'deactive')
                                                                     <div class="btn-group d-flex justify-content-center" role="group">

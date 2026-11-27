@@ -23,6 +23,7 @@
 </head>
 
 <body class="rs-body rs-plain">
+    @include('partials.impersonation-banner')
     <a class="rs-skip" href="#main">Langsung ke isi</a>
 
     <header class="rs-plain__head">

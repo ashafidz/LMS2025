@@ -15,6 +15,7 @@
                         <div class="form-group row"><label class="col-sm-2 col-form-label">Email</label><div class="col-sm-10"><input type="email" name="email" class="form-control" value="{{ old('email') }}" required></div></div>
                         <div class="form-group row"><label class="col-sm-2 col-form-label">Password</label><div class="col-sm-10"><input type="password" name="password" class="form-control" required></div></div>
                         <div class="form-group row"><label class="col-sm-2 col-form-label">Konfirmasi Password</label><div class="col-sm-10"><input type="password" name="password_confirmation" class="form-control" required></div></div>
+                        <div class="form-group row"><div class="col-sm-10 offset-sm-2"><div class="form-check"><input class="form-check-input" type="checkbox" id="can_impersonate" name="can_impersonate" value="1" {{ old('can_impersonate') ? 'checked' : '' }}><label class="form-check-label" for="can_impersonate">Boleh masuk sebagai user (impersonation)</label></div><small class="form-text text-muted">Admin bisa membuka akun siswa atau instruktur untuk membantu. Semua sesi tercatat di log.</small></div></div>
                                                 <div class="rs-form-actions">
                             <a href="{{ route('superadmin.admins.index') }}" class="btn btn-secondary">Batal</a><button type="submit" class="btn btn-primary">Simpan Admin</button>
                         </div>

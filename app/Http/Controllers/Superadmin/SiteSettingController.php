@@ -57,6 +57,11 @@ class SiteSettingController extends Controller
             'instagram_url' => 'nullable|url|max:255',
             'youtube_url' => 'nullable|url|max:255',
             'hero_video_url' => 'nullable|url|max:255',
+
+            // Durasi "Masuk sebagai" hanya diatur superadmin; admin tidak bisa mengubah batasnya sendiri
+            'impersonation_minutes' => $request->user()->hasRole('superadmin')
+                ? 'required|integer|min:5|max:240'
+                : 'exclude',
         ]);
 
         // Logika untuk menangani unggahan logo

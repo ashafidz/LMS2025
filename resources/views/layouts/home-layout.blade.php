@@ -52,6 +52,7 @@
 </head>
 
 <body class="rs-body">
+    @include('partials.impersonation-banner')
     @yield('intro')
     <a class="rs-skip" href="#main">Langsung ke isi</a>
 

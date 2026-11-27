@@ -40,5 +40,6 @@
     <h2 id="nav-sistem">Sistem</h2>
     <ul class="rs-dash-toc">
         <x-dash.link icon="cog" :href="route('superadmin.settings.edit')" :active="['superadmin.settings.*']">Pengaturan situs</x-dash.link>
+        <x-dash.link icon="user-secret" :href="route('superadmin.impersonation-logs.index')" :active="['superadmin.impersonation-logs.*']">Log masuk sebagai</x-dash.link>
     </ul>
 </nav>

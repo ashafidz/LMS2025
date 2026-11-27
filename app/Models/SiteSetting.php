@@ -37,6 +37,7 @@ class SiteSetting extends Model
         'points_for_wordcloud',
         'point_to_diamond_rate',
         'diamonds_for_purchase',
+        'impersonation_minutes',
     ];
 
     protected $casts = [

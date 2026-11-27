@@ -27,6 +27,7 @@ class SiteSettingLogoTest extends TestCase
             'points_for_wordcloud' => 2,
             'point_to_diamond_rate' => 100,
             'diamonds_for_purchase' => 100,
+            'impersonation_minutes' => 30,
         ], $overrides);
     }
 

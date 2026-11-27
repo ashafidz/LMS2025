@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\ContactMessageController as AdminContactMessageCo
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\FileDownloadController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\Instructor\CourseController;
 use App\Http\Controllers\Instructor\InstructorAssignmentController;
 use App\Http\Controllers\Instructor\InstructorDashboardController;
@@ -50,6 +51,7 @@ use App\Http\Controllers\Student\StudentQuizController;
 use App\Http\Controllers\Student\StudentReviewController;
 use App\Http\Controllers\Student\TransactionHistoryController;
 use App\Http\Controllers\Superadmin\AdminManagementController;
+use App\Http\Controllers\Superadmin\ImpersonationLogController;
 use App\Http\Controllers\Superadmin\PointSyncController; // Tambahkan ini
 use App\Http\Controllers\Superadmin\SiteSettingController;
 use App\Http\Controllers\Superadmin\SuperAdminDashboardController;
@@ -120,6 +122,10 @@ Route::post('/csp-report', [\App\Http\Controllers\CspReportController::class, 's
     ->name('csp.report');
 
 Route::middleware(['auth'])->group(function () {
+    // "Masuk sebagai" user (ADR-017). Bukan grup role: saat stop yang login adalah target.
+    Route::post('/impersonate/{user}', [ImpersonationController::class, 'start'])->middleware(['verified', 'throttle:10,1'])->name('impersonate.start');
+    Route::post('/impersonate-stop', [ImpersonationController::class, 'stop'])->name('impersonate.stop');
+
     // File privat: dokumen lesson, tugas siswa, screenshot kuis
     Route::get('/files/lessons/{lesson}/document', [FileDownloadController::class, 'lessonDocument'])->name('files.lesson.document');
     Route::get('/files/submissions/{submission}', [FileDownloadController::class, 'submission'])->name('files.submission');
@@ -243,6 +249,7 @@ Route::middleware(['auth', 'verified', 'role:superadmin'])->group(function () {
     Route::resource('/superadmin/admins', AdminManagementController::class, [
         'as' => 'superadmin',
     ])->except(['show']);
+    Route::get('/superadmin/impersonation-logs', [ImpersonationLogController::class, 'index'])->name('superadmin.impersonation-logs.index');
 
     // --- RUTE SINKRONISASI POIN ---
     Route::get('/superadmin/point-sync', [PointSyncController::class, 'index'])->name('superadmin.point-sync.index');
