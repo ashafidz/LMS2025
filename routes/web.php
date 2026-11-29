@@ -8,6 +8,7 @@ use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\FileDownloadController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonationController;
+use App\Http\Controllers\Instructor\AssessmentBankController;
 use App\Http\Controllers\Instructor\CourseController;
 use App\Http\Controllers\Instructor\InstructorAssignmentController;
 use App\Http\Controllers\Instructor\InstructorDashboardController;
@@ -370,6 +371,16 @@ Route::middleware(['auth', 'verified', 'role:instructor'])->group(function () {
         Route::put('/instructor/question-topics/{topic}', [QuestionTopicController::class, 'update'])->name('instructor.question-bank.topics.update');
         Route::patch('/instructor/question-topics/{topic}', [QuestionTopicController::class, 'update']); // Patch route for update
         Route::delete('/instructor/question-topics/{topic}', [QuestionTopicController::class, 'destroy'])->name('instructor.question-bank.topics.destroy');
+
+        // Bank Soal Assessment (topik dengan bank = assessment), terpisah dari Bank Soal Kuis
+        Route::prefix('/instructor/assessment-bank')->name('instructor.assessment-bank.')->group(function () {
+            Route::get('/topics', [AssessmentBankController::class, 'index'])->name('topics.index');
+            Route::get('/topics/create', [AssessmentBankController::class, 'create'])->name('topics.create');
+            Route::post('/topics', [AssessmentBankController::class, 'store'])->name('topics.store');
+            Route::get('/topics/{topic}/edit', [AssessmentBankController::class, 'edit'])->name('topics.edit');
+            Route::put('/topics/{topic}', [AssessmentBankController::class, 'update'])->name('topics.update');
+            Route::delete('/topics/{topic}', [AssessmentBankController::class, 'destroy'])->name('topics.destroy');
+        });
 
         // Image upload for the rich text question editor
         Route::post('/instructor/question-images', QuestionImageController::class)

@@ -21,6 +21,7 @@ class QuestionTopicController extends Controller
 
         // Mulai query dasar untuk topik milik instruktur
         $query = $user->questionTopics()
+            ->quizBank()
             ->withExists(['questions as is_locked' => fn ($q) => $q->whereHas('activeQuizzes')])
             ->withCount('questions')
             ->with(['courses', 'questions' => function ($q) {
@@ -79,6 +80,7 @@ class QuestionTopicController extends Controller
                 'name' => $validated['name'],
                 'description' => $validated['description'],
                 'available_for_all_courses' => $request->has('available_for_all_courses'),
+                'bank' => QuestionTopic::BANK_QUIZ,
             ]);
 
             if (! $topic->available_for_all_courses && ! empty($validated['course_ids'])) {
@@ -93,6 +95,7 @@ class QuestionTopicController extends Controller
     public function show(QuestionTopic $topic)
     {
         abort_unless($topic->instructor_id === Auth::id(), 403);
+        abort_unless($topic->isQuizBank(), 404);
 
         return redirect()->route('instructor.question-bank.questions.index', $topic);
     }
@@ -103,6 +106,7 @@ class QuestionTopicController extends Controller
     public function edit(QuestionTopic $topic)
     {
         abort_unless($topic->instructor_id === Auth::id(), 403);
+        abort_unless($topic->isQuizBank(), 404);
 
         $topic->load('courses');
         $courses = Auth::user()->courses()->orderBy('title')->get();
@@ -116,6 +120,7 @@ class QuestionTopicController extends Controller
     public function update(Request $request, QuestionTopic $topic)
     {
         abort_unless($topic->instructor_id === Auth::id(), 403);
+        abort_unless($topic->isQuizBank(), 404);
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -146,6 +151,7 @@ class QuestionTopicController extends Controller
     public function destroy(QuestionTopic $topic)
     {
         abort_unless($topic->instructor_id === Auth::id(), 403);
+        abort_unless($topic->isQuizBank(), 404);
 
         $topic->delete();
 

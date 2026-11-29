@@ -23,6 +23,7 @@ class QuestionController extends Controller
     public function index(QuestionTopic $topic)
     {
         abort_unless($topic->instructor_id === Auth::id(), 403);
+        abort_unless($topic->isQuizBank(), 404);
 
         $questions = ListQuery::applySearch($topic->questions()->with('options', 'activeQuizzes'), ['question_text'])
             ->latest()->paginate(ListQuery::perPage())->withQueryString();
@@ -36,6 +37,7 @@ class QuestionController extends Controller
         // Get all available topics for the move functionality
         $user = Auth::user();
         $availableTopics = QuestionTopic::where('instructor_id', $user->id)
+            ->quizBank()
             ->with('courses:id,title')
             ->withCount('questions')
             ->where('id', '!=', $topic->id) // Exclude current topic
@@ -62,6 +64,7 @@ class QuestionController extends Controller
     public function create(Request $request, QuestionTopic $topic)
     {
         abort_unless($topic->instructor_id === Auth::id(), 403);
+        abort_unless($topic->isQuizBank(), 404);
 
         $questionType = $request->query('type');
         $validTypes = ['multiple_choice_single', 'multiple_choice_multiple', 'true_false', 'drag_and_drop'];
@@ -81,6 +84,7 @@ class QuestionController extends Controller
     public function store(Request $request, QuestionTopic $topic)
     {
         abort_unless($topic->instructor_id === Auth::id(), 403);
+        abort_unless($topic->isQuizBank(), 404);
 
         $validated = $this->validateQuestion($request, $request->input('question_type'), [
             'question_type' => ['required', Rule::in(self::TYPES)],
@@ -219,7 +223,8 @@ class QuestionController extends Controller
         ]);
 
         $user = Auth::user();
-        $targetTopic = QuestionTopic::findOrFail($validated['target_topic_id']);
+        // Soal kuis hanya boleh pindah ke topik Bank Soal Kuis
+        $targetTopic = QuestionTopic::quizBank()->findOrFail($validated['target_topic_id']);
 
         // Ensure the target topic belongs to the current user
         if ($targetTopic->instructor_id != $user->id) {
@@ -257,6 +262,7 @@ class QuestionController extends Controller
         $currentTopicId = $request->query('current_topic_id');
 
         $query = $user->questionTopics()
+            ->quizBank()
             ->with('courses:id,title')
             ->withCount('questions')
             ->where('id', '!=', $currentTopicId);

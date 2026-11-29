@@ -116,7 +116,7 @@
                     <div class="rs-dash-side-card">
                         <h2>Tips mengajar</h2>
                         <p>Kursus dengan kuis di tiap modul lebih sering diselesaikan siswa.</p>
-                        <a class="rs-dash-btn" href="{{ route('instructor.question-bank.topics.index') }}">Buka bank soal</a>
+                        <a class="rs-dash-btn" href="{{ route('instructor.question-bank.topics.index') }}">Buka Bank Soal Kuis</a>
                     </div>
                 @endif
             </aside>
