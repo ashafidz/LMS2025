@@ -9,6 +9,7 @@ use App\Http\Controllers\FileDownloadController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\Instructor\AssessmentBankController;
+use App\Http\Controllers\Instructor\AssessmentBundleController;
 use App\Http\Controllers\Instructor\CourseController;
 use App\Http\Controllers\Instructor\InstructorAssignmentController;
 use App\Http\Controllers\Instructor\InstructorDashboardController;
@@ -380,6 +381,14 @@ Route::middleware(['auth', 'verified', 'role:instructor'])->group(function () {
             Route::get('/topics/{topic}/edit', [AssessmentBankController::class, 'edit'])->name('topics.edit');
             Route::put('/topics/{topic}', [AssessmentBankController::class, 'update'])->name('topics.update');
             Route::delete('/topics/{topic}', [AssessmentBankController::class, 'destroy'])->name('topics.destroy');
+
+            Route::get('/topics/{topic}/bundles', [AssessmentBundleController::class, 'index'])->name('bundles.index');
+            Route::get('/topics/{topic}/bundles/create', [AssessmentBundleController::class, 'create'])->name('bundles.create');
+            Route::post('/topics/{topic}/bundles', [AssessmentBundleController::class, 'store'])->name('bundles.store');
+            Route::get('/bundles/{bundle}/edit', [AssessmentBundleController::class, 'edit'])->name('bundles.edit');
+            Route::put('/bundles/{bundle}', [AssessmentBundleController::class, 'update'])->name('bundles.update');
+            Route::post('/bundles/{bundle}/duplicate', [AssessmentBundleController::class, 'duplicate'])->name('bundles.duplicate');
+            Route::delete('/bundles/{bundle}', [AssessmentBundleController::class, 'destroy'])->name('bundles.destroy');
         });
 
         // Image upload for the rich text question editor

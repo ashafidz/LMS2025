@@ -42,7 +42,7 @@
                                                 @forelse ($topics as $topic)
                                                     <tr>
                                                         <td>
-                                                            <strong>{{ $topic->name }}</strong>
+                                                            <a href="{{ route('instructor.assessment-bank.bundles.index', $topic) }}"><strong>{{ $topic->name }}</strong></a>
                                                             <p class="text-muted mb-0">{{ Str::limit($topic->description, 70) }}</p>
                                                         </td>
                                                         <td>{{ $topic->bundles_count }} kelompok</td>
@@ -54,6 +54,7 @@
                                                             @endif
                                                         </td>
                                                         <td class="text-center">
+                                                            <a href="{{ route('instructor.assessment-bank.bundles.index', $topic) }}" class="btn btn-primary btn-sm" title="Kelola bundle soal"><i class="fa fa-list text-white"></i></a>
                                                             <a href="{{ route('instructor.assessment-bank.topics.edit', $topic) }}" class="btn btn-secondary btn-sm" title="Edit topik"><i class="fa fa-pencil"></i></a>
                                                             <form action="{{ route('instructor.assessment-bank.topics.destroy', $topic) }}" method="POST" class="d-inline" data-confirm="Apakah Anda yakin ingin menghapus topik ini?" data-confirm-danger data-confirm-ok="Ya, hapus">
                                                                 @csrf

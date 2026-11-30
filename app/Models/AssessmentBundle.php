@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\HasHashedRouteKey;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class AssessmentBundle extends Model
 {
     use HasFactory, SoftDeletes;
+    use HasHashedRouteKey;
 
     public const STIMULUS_NONE = 'none';
 

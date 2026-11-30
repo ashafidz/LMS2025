@@ -14,6 +14,21 @@ class Catalog
     public const EXAM_CUSTOM = 'custom';
 
     /**
+     * Mechanism yang sudah punya editor (Run 4). writing menyusul di Run 10, letters/order di Run 14.
+     */
+    public const EDITABLE_MECHANISMS = ['choice', 'fill', 'multi_pick', 'match'];
+
+    public const EXAM_LABELS = ['ielts' => 'IELTS', 'custom' => 'Custom'];
+
+    /**
+     * Opsi tetap untuk preset choice (K-6): tidak bisa diubah instructor.
+     */
+    public const PRESET_OPTIONS = [
+        'tfng' => ['TRUE', 'FALSE', 'NOT GIVEN'],
+        'ynng' => ['YES', 'NO', 'NOT GIVEN'],
+    ];
+
+    /**
      * Semua baris katalog, key => baris (dengan 'key' ditambahkan).
      *
      * @return array<string, array<string, mixed>>
@@ -63,5 +78,66 @@ class Catalog
     public static function sections(): array
     {
         return array_values(array_unique(array_merge(...array_column(self::all(), 'sections'))));
+    }
+
+    /**
+     * Tipe yang bisa dibuat di editor untuk satu ujian dan section.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function editableFor(string $exam, string $section): array
+    {
+        return array_filter(
+            self::forExamSection($exam, $section),
+            fn (array $row) => in_array($row['mechanism'], self::EDITABLE_MECHANISMS, true),
+        );
+    }
+
+    /**
+     * Ujian di pemilih tipe: ujian di katalog yang punya tipe editable, ditambah "custom".
+     *
+     * @return list<string>
+     */
+    public static function editorExams(): array
+    {
+        $exams = [];
+
+        foreach (self::all() as $row) {
+            if (in_array($row['mechanism'], self::EDITABLE_MECHANISMS, true)) {
+                $exams[$row['exam']] = true;
+            }
+        }
+
+        return array_merge(array_keys($exams), [self::EXAM_CUSTOM]);
+    }
+
+    /**
+     * Section yang punya tipe editable untuk satu ujian.
+     *
+     * @return list<string>
+     */
+    public static function editorSections(string $exam): array
+    {
+        return array_values(array_filter(self::sections(), fn (string $section) => self::editableFor($exam, $section) !== []));
+    }
+
+    public static function examLabel(string $exam): string
+    {
+        return self::EXAM_LABELS[$exam] ?? strtoupper($exam);
+    }
+
+    public static function sectionLabel(string $section): string
+    {
+        return ucfirst($section);
+    }
+
+    /**
+     * Label bundle "Ujian . Section . Tipe".
+     */
+    public static function label(string $exam, string $section, string $catalogKey): string
+    {
+        $type = self::find($catalogKey)['name'] ?? $catalogKey;
+
+        return self::examLabel($exam).' . '.self::sectionLabel($section).' . '.$type;
     }
 }
