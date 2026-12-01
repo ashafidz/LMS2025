@@ -11,6 +11,7 @@ use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\Instructor\AssessmentAudioUploadController;
 use App\Http\Controllers\Instructor\AssessmentBankController;
 use App\Http\Controllers\Instructor\AssessmentBundleController;
+use App\Http\Controllers\Instructor\AssessmentPartController;
 use App\Http\Controllers\Instructor\CourseController;
 use App\Http\Controllers\Instructor\InstructorAssignmentController;
 use App\Http\Controllers\Instructor\InstructorDashboardController;
@@ -391,6 +392,17 @@ Route::middleware(['auth', 'verified', 'role:instructor'])->group(function () {
             Route::post('/bundles/{bundle}/duplicate', [AssessmentBundleController::class, 'duplicate'])->name('bundles.duplicate');
             Route::delete('/bundles/{bundle}', [AssessmentBundleController::class, 'destroy'])->name('bundles.destroy');
             Route::get('/bundles/{bundle}/audio', [AssessmentBundleController::class, 'audio'])->name('bundles.audio');
+        });
+
+        // Kelola Soal Assessment: part, bundle per part, tabel konversi (pemilik kursus)
+        Route::prefix('/instructor/assessments/{assessment}')->name('instructor.assessments.')->group(function () {
+            Route::get('/manage', [AssessmentPartController::class, 'manage'])->name('manage');
+            Route::post('/parts', [AssessmentPartController::class, 'storePart'])->name('parts.store');
+            Route::post('/parts/reorder', [AssessmentPartController::class, 'reorderParts'])->name('parts.reorder');
+            Route::put('/parts/{part}', [AssessmentPartController::class, 'updatePart'])->whereNumber('part')->name('parts.update');
+            Route::delete('/parts/{part}', [AssessmentPartController::class, 'destroyPart'])->whereNumber('part')->name('parts.destroy');
+            Route::put('/parts/{part}/bundles', [AssessmentPartController::class, 'syncBundles'])->whereNumber('part')->name('parts.bundles.sync');
+            Route::put('/conversion', [AssessmentPartController::class, 'updateConversion'])->name('conversion.update');
         });
 
         // Unggah audio bundle bertahap (potongan 2 MB), disimpan privat
