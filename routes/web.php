@@ -47,6 +47,7 @@ use App\Http\Controllers\Student\DiamondConversionController;
 use App\Http\Controllers\Student\DiamondPurchaseController;
 use App\Http\Controllers\Student\GamificationController;
 use App\Http\Controllers\Student\LessonDiscussionController;
+use App\Http\Controllers\Student\StudentAssessmentController;
 use App\Http\Controllers\Student\StudentAssignmentController;
 use App\Http\Controllers\Student\StudentBadgeController;
 use App\Http\Controllers\Student\StudentCertificateController;
@@ -169,6 +170,20 @@ Route::middleware(['auth'])->group(function () {
 
     // RUTE UNTUK LOG CAMERA VIOLATION
     Route::post('/student/quiz/attempt/{attempt}/log-camera-violation', [StudentQuizController::class, 'logCameraViolation'])->middleware('throttle:30,1,quiz-camera')->name('student.quiz.log_camera_violation');
+
+    // Assessment siswa (IELTS/TOEFL/TOEIC). Kepemilikan attempt dan akses lesson dicek di controller.
+    Route::get('/student/assessments/{assessment}/start', [StudentAssessmentController::class, 'start'])->name('student.assessment.start');
+    Route::post('/student/assessments/{assessment}/begin', [StudentAssessmentController::class, 'begin'])->name('student.assessment.begin');
+    Route::prefix('/student/assessment-attempts/{attempt}')->name('student.assessment.')->group(function () {
+        Route::get('/', [StudentAssessmentController::class, 'take'])->middleware('prevent.caching')->name('take');
+        Route::patch('/answers', [StudentAssessmentController::class, 'saveAnswers'])->middleware('throttle:120,1,assessment-answers')->name('answers');
+        Route::post('/parts/{part}/enter', [StudentAssessmentController::class, 'enterPart'])->whereNumber('part')->name('part.enter');
+        Route::post('/parts/{part}/finish', [StudentAssessmentController::class, 'finishPart'])->whereNumber('part')->name('part.finish');
+        Route::post('/bundles/{bundle}/audio', [StudentAssessmentController::class, 'startAudio'])->name('audio.start');
+        Route::get('/bundles/{bundle}/audio', [StudentAssessmentController::class, 'playAudio'])->middleware('signed')->name('audio.play');
+        Route::post('/submit', [StudentAssessmentController::class, 'submit'])->name('submit');
+        Route::get('/result', [StudentAssessmentController::class, 'result'])->name('result');
+    });
 });
 
 // * group route for superadmin

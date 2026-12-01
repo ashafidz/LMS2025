@@ -21,3 +21,6 @@ Schedule::command('files:prune-course-media')->dailyAt('03:00')->withoutOverlapp
 
 // Point totals are a cache of the point history: rebuild any that drifted, report diamond balance drift (ADR-016).
 Schedule::command('points:reconcile --fix')->dailyAt('01:45')->withoutOverlapping();
+
+// Assessment: kirim attempt yang waktunya habis (part terakhir lewat deadline) walau browser siswa tertutup.
+Schedule::command('assessments:close-expired')->everyMinute()->withoutOverlapping();
