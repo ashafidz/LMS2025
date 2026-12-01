@@ -6,6 +6,7 @@ use App\Models\AssessmentBundle;
 use App\Models\AssessmentItem;
 use App\Models\QuestionTopic;
 use App\Services\Assessment\AnswerNormalizer;
+use App\Services\Assessment\AudioUploads;
 use App\Services\Assessment\Catalog;
 use App\Support\HtmlSanitizer;
 use Illuminate\Foundation\Http\FormRequest;
@@ -58,6 +59,9 @@ class StoreAssessmentBundleRequest extends FormRequest
             'passage' => [$row['stimulus'] === AssessmentBundle::STIMULUS_PASSAGE ? 'required' : 'nullable', 'string'],
             'image' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,gif', 'max:2048'],
             'remove_image' => ['nullable', 'boolean'],
+            'audio_token' => ['nullable', 'string', 'max:64'],
+            'audio_duration_sec' => ['nullable', 'integer', 'min:0', 'max:36000'],
+            'remove_audio' => ['nullable', 'boolean'],
             'items' => ['required', 'array', 'min:1', 'max:'.self::MAX_ITEMS],
             'items.*' => ['array'],
             'items.*.prompt' => ['required', 'string', 'max:2000'],
@@ -120,6 +124,7 @@ class StoreAssessmentBundleRequest extends FormRequest
             'image.mimes' => 'Format gambar harus JPG, PNG, atau GIF.',
             'image.max' => 'Ukuran gambar maksimal 2 MB.',
             'image.uploaded' => 'Gambar gagal diunggah. Ukuran gambar maksimal 2 MB.',
+            'audio_duration_sec.integer' => 'Durasi audio tidak valid.',
             'items.required' => 'Tambahkan minimal satu butir soal.',
             'items.min' => 'Tambahkan minimal satu butir soal.',
             'items.max' => 'Satu bundle berisi paling banyak '.self::MAX_ITEMS.' butir.',
@@ -158,6 +163,9 @@ class StoreAssessmentBundleRequest extends FormRequest
             $passage = (string) $this->input('passage', '');
             if (strlen($passage) > self::MAX_PASSAGE_BYTES) {
                 $validator->errors()->add('passage', 'Teks bacaan terlalu besar (maksimal 1 MB).');
+            }
+            if ($this->filled('audio_token') && self::usesAudio($row) && $this->audioPath() === null) {
+                $validator->errors()->add('audio_token', 'Audio tidak ditemukan atau sudah kedaluwarsa. Unggah ulang audionya.');
             }
             if ($this->hasDataImage($passage)) {
                 $validator->errors()->add('passage', 'Gambar harus diunggah lewat tombol gambar di editor, bukan ditempel langsung.');
@@ -330,6 +338,19 @@ class StoreAssessmentBundleRequest extends FormRequest
         }
 
         return $rows;
+    }
+
+    /**
+     * Path audio dari token unggahan, hanya bila token milik user ini (lihat AudioUploads).
+     */
+    public function audioPath(): ?string
+    {
+        return AudioUploads::pathForToken($this->user()->id, $this->input('audio_token'));
+    }
+
+    public static function usesAudio(array $row): bool
+    {
+        return in_array($row['stimulus'], [AssessmentBundle::STIMULUS_AUDIO, AssessmentBundle::STIMULUS_AUDIO_IMAGE], true);
     }
 
     /**

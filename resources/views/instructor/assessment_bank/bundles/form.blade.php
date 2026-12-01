@@ -91,8 +91,42 @@
                             @endif
 
                             @if ($hasAudio)
-                                <div class="alert alert-info mb-3" data-audio-placeholder>
-                                    Unggah audio belum tersedia di versi ini. Simpan soalnya dulu; audio bisa ditambahkan setelah fitur unggah audio aktif.
+                                <div class="form-group" data-audio-upload
+                                     data-start-url="{{ route('instructor.assessment-audio.uploads.store') }}"
+                                     data-chunk-url="{{ route('instructor.assessment-audio.uploads.chunks.store', ['upload' => '00000000-0000-0000-0000-000000000000', 'index' => 0]) }}"
+                                     data-complete-url="{{ route('instructor.assessment-audio.uploads.complete', ['upload' => '00000000-0000-0000-0000-000000000000']) }}">
+                                    <label for="audio_file">Audio</label>
+                                    @if ($bundle?->audio_path)
+                                        <div class="mb-2">
+                                            <audio controls preload="none" src="{{ route('instructor.assessment-bank.bundles.audio', $bundle) }}" style="width: 100%"></audio>
+                                            @if ($bundle->audio_duration_sec)
+                                                <small class="form-text text-muted">Durasi: {{ intdiv($bundle->audio_duration_sec, 60) }}:{{ str_pad((string) ($bundle->audio_duration_sec % 60), 2, '0', STR_PAD_LEFT) }}</small>
+                                            @endif
+                                        </div>
+                                        @unless ($locked)
+                                            <div class="form-check mb-2">
+                                                <input type="checkbox" name="remove_audio" value="1" id="remove_audio" class="form-check-input">
+                                                <label for="remove_audio" class="form-check-label">Hapus audio ini</label>
+                                            </div>
+                                        @endunless
+                                    @endif
+
+                                    @if ($locked)
+                                        @unless ($bundle?->audio_path)
+                                            <p class="text-muted mb-0">Bundle ini belum punya audio.</p>
+                                        @endunless
+                                    @else
+                                        <input type="file" id="audio_file" class="form-control" accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a">
+                                        <input type="hidden" name="audio_token" value="{{ old('audio_token') }}" data-audio-token>
+                                        <input type="hidden" name="audio_duration_sec" value="{{ old('audio_duration_sec') }}" data-audio-duration>
+                                        <div class="progress mt-2" style="height: 1.25rem" data-audio-progress hidden>
+                                            <div class="progress-bar" role="progressbar" style="width: 0%" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0%</div>
+                                        </div>
+                                        <div class="small mt-1" data-audio-status aria-live="polite">{{ old('audio_token') ? 'Audio baru sudah diunggah dan akan dipakai saat bundle disimpan.' : '' }}</div>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-audio-cancel hidden>Batalkan unggahan</button>
+                                        <audio controls preload="metadata" class="mt-2" style="width: 100%" data-audio-preview hidden></audio>
+                                        <small class="form-text text-muted">MP3 atau M4A, maksimal 50 MB. File diunggah bertahap; tunggu sampai selesai sebelum menyimpan.{{ $bundle?->audio_path ? ' File baru menggantikan audio yang ada.' : '' }}</small>
+                                    @endif
                                 </div>
                             @endif
 
@@ -191,4 +225,7 @@
     <script src="{{ asset('js/rs-image-shrink.js') }}"></script>
 @endif
 <script src="{{ asset('js/assessment-bundle-editor.js') }}"></script>
+@if ($hasAudio && ! $locked)
+    <script src="{{ asset('js/assessment-audio-upload.js') }}"></script>
+@endif
 @endpush

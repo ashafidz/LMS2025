@@ -8,6 +8,7 @@ use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\FileDownloadController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonationController;
+use App\Http\Controllers\Instructor\AssessmentAudioUploadController;
 use App\Http\Controllers\Instructor\AssessmentBankController;
 use App\Http\Controllers\Instructor\AssessmentBundleController;
 use App\Http\Controllers\Instructor\CourseController;
@@ -389,7 +390,18 @@ Route::middleware(['auth', 'verified', 'role:instructor'])->group(function () {
             Route::put('/bundles/{bundle}', [AssessmentBundleController::class, 'update'])->name('bundles.update');
             Route::post('/bundles/{bundle}/duplicate', [AssessmentBundleController::class, 'duplicate'])->name('bundles.duplicate');
             Route::delete('/bundles/{bundle}', [AssessmentBundleController::class, 'destroy'])->name('bundles.destroy');
+            Route::get('/bundles/{bundle}/audio', [AssessmentBundleController::class, 'audio'])->name('bundles.audio');
         });
+
+        // Unggah audio bundle bertahap (potongan 2 MB), disimpan privat
+        Route::prefix('/instructor/assessment-audio/uploads')->name('instructor.assessment-audio.uploads.')
+            ->middleware('throttle:60,1,assessment-audio')->group(function () {
+                Route::post('/', [AssessmentAudioUploadController::class, 'store'])->name('store');
+                Route::post('/{upload}/chunks/{index}', [AssessmentAudioUploadController::class, 'chunk'])
+                    ->whereUuid('upload')->whereNumber('index')->name('chunks.store');
+                Route::post('/{upload}/complete', [AssessmentAudioUploadController::class, 'complete'])
+                    ->whereUuid('upload')->name('complete');
+            });
 
         // Image upload for the rich text question editor
         Route::post('/instructor/question-images', QuestionImageController::class)

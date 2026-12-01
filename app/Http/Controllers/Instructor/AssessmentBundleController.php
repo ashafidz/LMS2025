@@ -7,13 +7,16 @@ use App\Http\Requests\StoreAssessmentBundleRequest;
 use App\Models\AssessmentBundle;
 use App\Models\AssessmentItem;
 use App\Models\QuestionTopic;
+use App\Services\Assessment\AudioUploads;
 use App\Services\Assessment\Catalog;
 use App\Support\ListQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Bundle (kelompok soal satu stimulus) di Bank Soal Assessment: daftar, buat 3 langkah, edit, gandakan, hapus.
@@ -79,6 +82,7 @@ class AssessmentBundleController extends Controller
         $bundle = DB::transaction(function () use ($request, $topic) {
             $attributes = $request->bundleAttributes() + ['topic_id' => $topic->id];
             $attributes['image_path'] = $this->storeImage($request, null, $request->row());
+            $attributes += $this->audioAttributes($request, null);
 
             $bundle = AssessmentBundle::create($attributes);
             $bundle->items()->createMany($request->itemRows($bundle->settings ?? []));
@@ -121,6 +125,7 @@ class AssessmentBundleController extends Controller
             if ($request->boolean('remove_image') || $request->hasFile('image')) {
                 $attributes['image_path'] = $this->storeImage($request, $bundle->image_path, $request->row());
             }
+            $attributes += $this->audioAttributes($request, $bundle);
 
             $bundle->update($attributes);
 
@@ -165,6 +170,23 @@ class AssessmentBundleController extends Controller
 
         return redirect()->route('instructor.assessment-bank.bundles.index', $topic)
             ->with('success', 'Bundle berhasil dihapus.');
+    }
+
+    /**
+     * Putar audio bundle di editor (hanya pemilik topik). File di disk local, tidak bisa dibuka lewat URL langsung.
+     */
+    public function audio(Request $request, AssessmentBundle $bundle): BinaryFileResponse
+    {
+        $this->authorizeBundle($bundle);
+
+        $path = $bundle->audio_path;
+        abort_if(blank($path) || ! Storage::disk(AudioUploads::DISK)->exists($path), 404);
+
+        // BinaryFileResponse mendukung Range, jadi pemutar bisa melompat tanpa mengunduh ulang seluruh file.
+        return response()->file(Storage::disk(AudioUploads::DISK)->path($path), [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 
     private function authorizeTopic(QuestionTopic $topic): void
@@ -226,6 +248,31 @@ class AssessmentBundleController extends Controller
         }
 
         return $request->boolean('remove_image') ? null : $currentPath;
+    }
+
+    /**
+     * audio_path dan durasi dari token unggahan (milik user ini, sudah dicek Form Request) atau hapus audio.
+     * Tipe tanpa audio selalu kosong. Token dipakai sekali.
+     */
+    private function audioAttributes(StoreAssessmentBundleRequest $request, ?AssessmentBundle $bundle): array
+    {
+        if (! StoreAssessmentBundleRequest::usesAudio($request->row())) {
+            return $bundle ? [] : ['audio_path' => null, 'audio_duration_sec' => null];
+        }
+
+        $path = $request->audioPath();
+        if ($path !== null) {
+            AudioUploads::forgetToken((string) $request->input('audio_token'));
+            $duration = $request->input('audio_duration_sec');
+
+            return ['audio_path' => $path, 'audio_duration_sec' => $duration === null || $duration === '' ? null : (int) $duration];
+        }
+
+        if ($bundle && $request->boolean('remove_audio')) {
+            return ['audio_path' => null, 'audio_duration_sec' => null];
+        }
+
+        return [];
     }
 
     private function pick(mixed $value, array $allowed): ?string

@@ -121,13 +121,23 @@ class BundleCrudTest extends TestCase
             ->assertOk()->assertDontSee('assessment-bundle-editor.js', false);
     }
 
-    public function test_listening_editor_shows_audio_placeholder(): void
+    public function test_listening_editor_shows_audio_upload_field(): void
     {
         $this->as($this->instructor)
             ->get(route('instructor.assessment-bank.bundles.create', [$this->topic, 'exam' => 'ielts', 'section' => 'listening', 'type' => 'ielts.listening.note_completion']))
             ->assertOk()
-            ->assertSee('data-audio-placeholder', false)
+            ->assertSee('data-audio-upload', false)
+            ->assertSee('assessment-audio-upload.js', false)
             ->assertDontSee('data-assessment-rich', false);
+    }
+
+    public function test_reading_editor_has_no_audio_field(): void
+    {
+        $this->as($this->instructor)
+            ->get(route('instructor.assessment-bank.bundles.create', [$this->topic, 'exam' => 'ielts', 'section' => 'reading', 'type' => 'ielts.reading.multiple_choice']))
+            ->assertOk()
+            ->assertDontSee('data-audio-upload', false)
+            ->assertDontSee('assessment-audio-upload.js', false);
     }
 
     // ---------- simpan per mechanism ----------
