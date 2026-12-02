@@ -29,13 +29,15 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  * Pengerjaan Assessment oleh siswa (Run 8a: server). Semua aksi: attempt milik siswa, lesson bisa diakses
  * (LessonAccess), dan status `in_progress` untuk aksi tulis. Server penentu waktu, kunci part, dan putar audio.
  *
- * Halaman (take, start, result) masih placeholder; tampilan dan JS di Run 8b.
+ * Tampilan dan JS (public/js/assessment-take.js): Run 8b.
  *
  * Endpoint JSON untuk JS (header `Accept: application/json`, `X-CSRF-TOKEN`). Bentuk "state" yang dipakai bersama:
  *   {
  *     "status": "in_progress"|"submitted",
  *     "current_part_id": 12|null,
  *     "part_deadlines": {"12": "2026-12-01T10:30:00+00:00", "13": null},   // kunci ada = part sudah dimasuki; null = tanpa batas
+ *     "effective_deadlines": {"12": ISO, "13": null, "14": ISO},   // ujian: + part belum dimasuki, berantai dari deadline
+ *                                                                   // part sebelumnya (tanpa jeda); latihan = part_deadlines
  *     "locked_part_ids": [11],
  *     "server_now": "2026-12-01T10:00:00+00:00",
  *     "server_now_ms": 1764583200000
@@ -392,6 +394,7 @@ class StudentAssessmentController extends Controller
             'status' => $attempt->status,
             'current_part_id' => $attempt->current_part_id ? (int) $attempt->current_part_id : null,
             'part_deadlines' => (object) ($attempt->part_deadlines ?? []),
+            'effective_deadlines' => (object) AttemptService::effectiveDeadlines($attempt),
             'locked_part_ids' => AttemptService::lockedIds($attempt),
             'server_now' => now()->utc()->toIso8601String(),
             'server_now_ms' => now()->getTimestampMs(),

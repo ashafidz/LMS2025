@@ -27,6 +27,8 @@ class Assessment extends Model
 
     public const KINDS = [self::KIND_PRACTICE, self::KIND_EXAM, self::KIND_PLACEMENT];
 
+    public const KIND_LABELS = [self::KIND_PRACTICE => 'Latihan', self::KIND_EXAM => 'Ujian', self::KIND_PLACEMENT => 'Tes Awal'];
+
     public const WRITING_IMMEDIATE = 'immediate';
 
     public const WRITING_AFTER_REVIEW = 'after_review';

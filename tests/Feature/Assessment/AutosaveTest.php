@@ -124,6 +124,23 @@ class AutosaveTest extends TestCase
         $this->assertSame(0, AssessmentAnswer::count());
     }
 
+    public function test_beacon_form_body_with_method_override_is_saved(): void
+    {
+        $this->makeAssessment();
+        $attempt = $this->beginAttempt();
+        $this->enter($attempt, 'reading');
+        $this->save($attempt, [$this->items['R1']->id => 'libary'])->assertOk();
+
+        // Bentuk navigator.sendBeacon dari assessment-take.js: POST form, _method=PATCH, '' = kosongkan.
+        $this->asStudent()->post(route('student.assessment.answers', $attempt), [
+            '_method' => 'PATCH',
+            'answers' => [$this->items['R1']->id => '', $this->items['R2']->id => ['A', 'C']],
+        ])->assertOk();
+
+        $this->assertNull($this->responseOf($attempt, 'R1'));
+        $this->assertSame(['A', 'C'], $this->responseOf($attempt, 'R2'));
+    }
+
     public function test_saving_after_submit_is_refused(): void
     {
         $this->makeAssessment();

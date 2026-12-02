@@ -110,6 +110,63 @@ class TimerTest extends TestCase
         $this->assertSame(AssessmentAttempt::STATUS_SUBMITTED, $mixed->fresh()->status);
     }
 
+    public function test_abandoned_exam_is_closed_after_total_minutes_of_all_parts(): void
+    {
+        Carbon::setTestNow('2026-12-01 10:00:00');
+        $this->makeAssessment(['kind' => Assessment::KIND_EXAM]);
+        $attempt = $this->beginAttempt();
+        $this->enter($attempt, 'listening')
+            ->assertJsonPath('effective_deadlines.'.$this->parts['reading']->id, '2026-12-01T11:30:00+00:00');
+        $this->save($attempt, [$this->items['L1']->id => 'B'])->assertOk();
+
+        // Ditinggal setelah part 1. Reading dianggap mulai 10:30 (tanpa jeda), berakhir 11:30.
+        Carbon::setTestNow('2026-12-01 11:30:30');
+        $this->artisan('assessments:close-expired')->expectsOutput('Attempt ditutup: 0')->assertSuccessful();
+
+        Carbon::setTestNow('2026-12-01 11:30:31');
+        $this->artisan('assessments:close-expired')->expectsOutput('Attempt ditutup: 1')->assertSuccessful();
+
+        $attempt->refresh();
+        $this->assertSame(AssessmentAttempt::SUBMITTED_BY_TIMER, $attempt->submitted_by);
+        $this->assertEquals(1.0, $attempt->total_points);
+    }
+
+    public function test_exam_part_entered_late_keeps_its_chained_deadline(): void
+    {
+        Carbon::setTestNow('2026-12-01 10:00:00');
+        $this->makeAssessment(['kind' => Assessment::KIND_EXAM]);
+        $attempt = $this->beginAttempt();
+        $this->enter($attempt, 'listening');
+
+        // Kembali 10:50: reading berakhir 11:30 (10:30 + 60), bukan 11:50.
+        Carbon::setTestNow('2026-12-01 10:50:00');
+        $this->enter($attempt, 'reading')->assertOk()->assertJsonPath('deadline', '2026-12-01T11:30:00+00:00');
+
+        // Selesai listening lebih cepat: reading dihitung dari saat masuk.
+        Carbon::setTestNow('2026-12-01 10:00:00');
+        $early = $this->beginAttempt($this->makeStudentIn());
+        $this->asStudent($early->student)->postJson(route('student.assessment.part.enter', [$early, $this->parts['listening']->id]))->assertOk();
+        Carbon::setTestNow('2026-12-01 10:10:00');
+        $this->asStudent($early->student)->postJson(route('student.assessment.part.enter', [$early, $this->parts['reading']->id]))
+            ->assertOk()->assertJsonPath('deadline', '2026-12-01T11:10:00+00:00');
+    }
+
+    public function test_abandoned_practice_is_not_chained(): void
+    {
+        Carbon::setTestNow('2026-12-01 10:00:00');
+        $this->makeAssessment();
+        $attempt = $this->beginAttempt();
+        $this->enter($attempt, 'listening')
+            ->assertJsonPath('effective_deadlines', [$this->parts['listening']->id => '2026-12-01T10:30:00+00:00']);
+
+        Carbon::setTestNow('2026-12-01 13:00:00');
+        $this->artisan('assessments:close-expired')->expectsOutput('Attempt ditutup: 0')->assertSuccessful();
+        $this->assertSame(AssessmentAttempt::STATUS_IN_PROGRESS, $attempt->fresh()->status);
+
+        // Latihan: masuk reading kapan pun tetap mendapat menit penuh.
+        $this->enter($attempt, 'reading')->assertJsonPath('deadline', '2026-12-01T14:00:00+00:00');
+    }
+
     public function test_close_expired_is_scheduled_every_minute(): void
     {
         $event = collect(app(Schedule::class)->events())

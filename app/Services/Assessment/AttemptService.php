@@ -107,9 +107,13 @@ class AttemptService
 
             $deadlines = $locked->part_deadlines ?? [];
             if (! array_key_exists($part->id, $deadlines)) {
-                $deadlines[$part->id] = $part->time_limit_minutes
-                    ? now()->utc()->addMinutes((int) $part->time_limit_minutes)->toIso8601String()
-                    : null;
+                $deadline = $part->time_limit_minutes ? now()->utc()->addMinutes((int) $part->time_limit_minutes) : null;
+                // Ujian: part yang dimasuki terlambat tetap berakhir di deadline berantainya.
+                $chained = self::effectiveDeadlines($locked)[$part->id] ?? null;
+                if ($deadline !== null && $chained !== null && CarbonImmutable::parse($chained)->lt($deadline)) {
+                    $deadline = CarbonImmutable::parse($chained);
+                }
+                $deadlines[$part->id] = $deadline?->utc()->toIso8601String();
             }
 
             $locked->update([
@@ -160,7 +164,8 @@ class AttemptService
             }
 
             $lockedIds = self::lockedIds($locked);
-            $deadlines = $locked->part_deadlines ?? [];
+            $entered = $locked->part_deadlines ?? [];
+            $deadlines = self::effectiveDeadlines($locked);
             $saved = [];
             $rejected = [];
             $rows = [];
@@ -171,7 +176,7 @@ class AttemptService
 
                 $reason = match (true) {
                     in_array($part->id, $lockedIds, true) => self::REJECT_LOCKED,
-                    ! array_key_exists($part->id, $deadlines) => self::REJECT_NOT_ENTERED,
+                    ! array_key_exists($part->id, $entered) => self::REJECT_NOT_ENTERED,
                     self::pastGrace($deadlines[$part->id]) => self::REJECT_EXPIRED,
                     default => null,
                 };
@@ -276,14 +281,49 @@ class AttemptService
     }
 
     /**
-     * Attempt yang waktunya habis untuk ditutup timer: part terakhir lewat deadline + toleransi dan tidak ada part
-     * lain yang masih berjalan (dimasuki, tidak terkunci, deadline di masa depan). Tanpa deadline = tidak pernah.
+     * Deadline yang berlaku per part. Latihan: sama dengan `part_deadlines`. Ujian (tanpa jeda antar part): part
+     * yang belum dimasuki dianggap mulai di deadline part sebelumnya, jadi deadline N+1 = deadline N + menit N+1.
+     * Rantai putus di part tanpa menit atau sebelum part pertama yang dimasuki.
      * Butuh relasi `assessment.parts`.
+     *
+     * @return array<int|string, string|null> part_id => ISO UTC | null
+     */
+    public static function effectiveDeadlines(AssessmentAttempt $attempt): array
+    {
+        $deadlines = $attempt->part_deadlines ?? [];
+        $assessment = $attempt->assessment;
+        if ($assessment?->kind !== Assessment::KIND_EXAM || $deadlines === []) {
+            return $deadlines;
+        }
+
+        $previous = null;
+        foreach ($assessment->parts as $part) {
+            if (array_key_exists($part->id, $deadlines)) {
+                $previous = $deadlines[$part->id] === null ? null : CarbonImmutable::parse($deadlines[$part->id]);
+
+                continue;
+            }
+
+            $previous = $previous !== null && $part->time_limit_minutes
+                ? $previous->addMinutes((int) $part->time_limit_minutes)
+                : null;
+            if ($previous !== null) {
+                $deadlines[$part->id] = $previous->utc()->toIso8601String();
+            }
+        }
+
+        return $deadlines;
+    }
+
+    /**
+     * Attempt yang waktunya habis untuk ditutup timer: part terakhir lewat deadline + toleransi dan tidak ada part
+     * lain yang masih berjalan (tidak terkunci, deadline di masa depan). Memakai deadline berlaku (ujian berantai),
+     * jadi ujian yang ditinggal tetap ditutup. Tanpa deadline = tidak pernah. Butuh relasi `assessment.parts`.
      */
     public static function isExpired(AssessmentAttempt $attempt): bool
     {
         $parts = $attempt->assessment?->parts;
-        $deadlines = $attempt->part_deadlines ?? [];
+        $deadlines = self::effectiveDeadlines($attempt);
         if ($parts === null || $parts->isEmpty() || $deadlines === []) {
             return false;
         }

@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Models\AssessmentAttempt;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\Module;
 use App\Models\PointHistory;
+use App\Services\Assessment\Profiles;
 use App\Services\BadgeService;
 use App\Services\LessonAccess;
 use App\Services\PointService;
@@ -223,6 +225,22 @@ class CourseController extends Controller
             }
             // AKHIR LOGIKA YANG DIPERBARUI
 
+        } elseif ($lessonType === 'assessment' && ! $is_preview_for_view) {
+            // Pratinjau pengelola tetap memakai tampilan instructor (Run 9).
+            $viewName = 'student.assessments.partials._assessment_in_lesson';
+            $assessment = $lesson->lessonable;
+            $assessment->load('parts');
+            $attempts = $assessment->attempts()->where('student_id', $user->id)->latest('id')->get();
+
+            $data += [
+                'assessment' => $assessment,
+                'profile' => Profiles::find((string) $assessment->profile_key),
+                'attempts' => $attempts,
+                'ongoing' => $attempts->firstWhere('status', AssessmentAttempt::STATUS_IN_PROGRESS),
+                'attemptsLeft' => $assessment->max_attempts ? max(0, $assessment->max_attempts - $attempts->count()) : null,
+                'isAvailable' => (! $assessment->available_from || now()->gte($assessment->available_from))
+                    && (! $assessment->available_to || now()->lte($assessment->available_to)),
+            ];
         } elseif ($lessonType === 'lessonpoint') {
             // Pastikan nama file Anda adalah '_lessonpoint.blade.php' (tanpa s)
             $viewName = 'instructor.lessons.previews._lessonpoint';
