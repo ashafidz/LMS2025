@@ -230,6 +230,16 @@
                                                         required></div>
                                             </div>
                                             <div class="form-group row">
+                                                <label class="col-sm-3 col-form-label">Poin Menyelesaikan Assessment</label>
+                                                <div class="col-sm-9">
+                                                    <input type="number" name="points_for_assessment"
+                                                        class="form-control" min="0"
+                                                        value="{{ old('points_for_assessment', $settings->points_for_assessment ?? 0) }}"
+                                                        required>
+                                                    <small class="form-text text-muted">Diberikan sekali per lesson saat siswa mengirim assessment, tanpa syarat nilai.</small>
+                                                </div>
+                                            </div>
+                                            <div class="form-group row">
                                                 <label class="col-sm-3 col-form-label">Rasio Konversi Poin ke
                                                     Diamond</label>
                                                 <div class="col-sm-9">

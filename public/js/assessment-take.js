@@ -437,9 +437,27 @@
         navigator.sendBeacon(data.answers_url, form);
     }
 
+    // Deteksi pindah tab (hanya bila assessment.tab_detection: server mengirim tab_violation_url).
+    // Beacon karena halaman sedang disembunyikan; server mengabaikan attempt yang sudah dikirim.
+    var tabLeft = false;
+
+    function reportTabLeave() {
+        if (!data.tab_violation_url || finished || !navigator.sendBeacon) {
+            return;
+        }
+        var form = new FormData();
+        form.append('_token', csrfToken());
+        navigator.sendBeacon(data.tab_violation_url, form);
+        tabLeft = true;
+    }
+
     document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'hidden') {
             sendBeacon();
+            reportTabLeave();
+        } else if (tabLeft && !finished) {
+            tabLeft = false;
+            showMessage('Anda meninggalkan halaman Assessment. Perpindahan tab ini dicatat.', 'warning');
         }
     });
     window.addEventListener('pagehide', sendBeacon);

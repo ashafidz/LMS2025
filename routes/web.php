@@ -182,6 +182,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/bundles/{bundle}/audio', [StudentAssessmentController::class, 'startAudio'])->name('audio.start');
         Route::get('/bundles/{bundle}/audio', [StudentAssessmentController::class, 'playAudio'])->middleware('signed')->name('audio.play');
         Route::post('/submit', [StudentAssessmentController::class, 'submit'])->name('submit');
+        Route::post('/tab-violation', [StudentAssessmentController::class, 'logTabViolation'])->middleware('throttle:30,1,assessment-tab')->name('tab_violation');
         Route::get('/result', [StudentAssessmentController::class, 'result'])->name('result');
     });
 });

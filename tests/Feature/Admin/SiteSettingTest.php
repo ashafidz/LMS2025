@@ -96,6 +96,31 @@ class SiteSettingTest extends TestCase
         ]);
     }
 
+    public function test_admin_sets_assessment_points_and_old_form_without_field_keeps_it(): void
+    {
+        $admin = $this->makeAdmin();
+
+        $this->actingAs($admin)->withSession(['active_role' => 'admin'])
+            ->get(route('admin.settings.edit'))
+            ->assertOk()
+            ->assertSee('name="points_for_assessment"', false);
+
+        $this->actingAs($admin)->withSession(['active_role' => 'admin'])
+            ->put(route('admin.settings.update'), $this->validPayload(['points_for_assessment' => 12]))
+            ->assertSessionHas('success');
+        $this->assertSame(12, (int) SiteSetting::first()->points_for_assessment);
+
+        // Form lama (tanpa field) tidak mengubah nilainya; nilai negatif ditolak.
+        $this->actingAs($admin)->withSession(['active_role' => 'admin'])
+            ->put(route('admin.settings.update'), $this->validPayload())
+            ->assertSessionHas('success');
+        $this->assertSame(12, (int) SiteSetting::first()->points_for_assessment);
+
+        $this->actingAs($admin)->withSession(['active_role' => 'admin'])
+            ->put(route('admin.settings.update'), $this->validPayload(['points_for_assessment' => -1]))
+            ->assertSessionHasErrors('points_for_assessment');
+    }
+
     public function test_superadmin_can_update_hero_video_url_and_settings(): void
     {
         $superadmin = $this->makeSuperadmin();

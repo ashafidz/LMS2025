@@ -130,6 +130,10 @@ class PointService
                 $pointsToAdd = (int) ($settings?->points_for_wordcloud ?? 0);
                 $description = 'Mengisi word cloud: '.$description_meta;
                 break;
+            case 'complete_assessment':
+                $pointsToAdd = (int) ($settings?->points_for_assessment ?? 0);
+                $description = 'Menyelesaikan assessment: '.$description_meta;
+                break;
         }
 
         // LOG: Catat ke storage/logs/laravel.log untuk keperluan debugging produksi

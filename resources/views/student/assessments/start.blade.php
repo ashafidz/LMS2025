@@ -54,6 +54,9 @@
                                             @endif
                                             <li>Jawaban tersimpan otomatis. Saat waktu habis, jawaban yang ada dikirim otomatis.</li>
                                             <li>Gunakan koneksi internet yang stabil dan jangan membuka Assessment ini di dua tab.</li>
+                                            @if ($assessment->tab_detection)
+                                                <li>Setiap kali Anda berpindah tab atau jendela selama pengerjaan, perpindahan itu dicatat dan bisa dilihat pengajar.</li>
+                                            @endif
                                         </ul>
                                     </div>
                                 </div>

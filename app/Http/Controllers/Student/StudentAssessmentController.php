@@ -57,6 +57,9 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  * POST submit        200 {"status": "submitted", "submitted_by", "redirect": URL hasil}; idempoten (kirim ulang = 200 sama).
  *                    Tanpa header JSON: redirect ke hasil.
  * GET  audio.play    file audio (dukung Range), hanya lewat URL bertanda tangan dari audio.start.
+ * POST tab_violation (Run 9, hanya bila `tab_detection`; JSON atau form sendBeacon dengan `_token`)
+ *                    200 {"tab_violations": n}; 403 deteksi tidak aktif; 409 {"message"} attempt sudah dikirim.
+ *                    Throttle 30/menit seperti kuis.
  */
 class StudentAssessmentController extends Controller
 {
@@ -236,6 +239,26 @@ class StudentAssessmentController extends Controller
         return redirect($redirect);
     }
 
+    /**
+     * Pindah tab (Run 9, pola logTabViolation kuis tanpa kamera dan tanpa batas blokir): hanya menambah
+     * `tab_violations`. Increment dengan syarat status di query, jadi attempt yang baru dikirim tidak berubah.
+     */
+    public function logTabViolation(AssessmentAttempt $attempt): JsonResponse
+    {
+        $assessment = $this->authorizeAttempt($attempt);
+        abort_unless($assessment->tab_detection, 403, 'Deteksi pindah tab tidak aktif.');
+
+        $updated = AssessmentAttempt::whereKey($attempt->getKey())
+            ->where('status', AssessmentAttempt::STATUS_IN_PROGRESS)
+            ->increment('tab_violations');
+
+        if ($updated === 0) {
+            return response()->json(['message' => 'Assessment ini sudah dikirim.'], 409);
+        }
+
+        return response()->json(['tab_violations' => (int) $attempt->fresh()->tab_violations]);
+    }
+
     public function result(AssessmentAttempt $attempt): View|RedirectResponse
     {
         $assessment = $this->authorizeAttempt($attempt);
@@ -314,6 +337,7 @@ class StudentAssessmentController extends Controller
             'answers_url' => route('student.assessment.answers', $attempt),
             'submit_url' => route('student.assessment.submit', $attempt),
             'result_url' => route('student.assessment.result', $attempt),
+            'tab_violation_url' => $assessment->tab_detection ? route('student.assessment.tab_violation', $attempt) : null,
             'state' => $this->state($attempt),
             'responses' => (object) $responses->all(),
             'parts' => $parts,

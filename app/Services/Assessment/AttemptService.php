@@ -7,7 +7,9 @@ use App\Models\AssessmentAnswer;
 use App\Models\AssessmentAttempt;
 use App\Models\AssessmentItem;
 use App\Models\AssessmentPart;
+use App\Models\PointHistory;
 use App\Models\User;
+use App\Services\PointService;
 use App\Services\StudentWriteLock;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -207,12 +209,17 @@ class AttemptService
     /**
      * Kirim dan nilai. Idempoten: attempt yang sudah terkirim dikembalikan apa adanya (graded = false).
      * Status dicek ulang setelah baris attempt dikunci, jadi dua kirim bersamaan hanya menilai sekali.
+     * Panggilan yang menilai juga menandai lesson selesai dan memberi poin (sekali per lesson), lihat completeLesson().
+     *
+     * Urutan kunci: baris siswa (StudentWriteLock, sama dengan begin() dan sinkronisasi poin), lalu baris attempt.
      *
      * @return array{0: AssessmentAttempt, 1: bool} [attempt, dinilai oleh panggilan ini]
      */
     public static function submit(AssessmentAttempt $attempt, string $by): array
     {
-        return DB::transaction(function () use ($attempt, $by) {
+        $student = User::findOrFail($attempt->student_id);
+
+        return StudentWriteLock::run($student, function () use ($attempt, $by, $student) {
             $locked = AssessmentAttempt::whereKey($attempt->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== AssessmentAttempt::STATUS_IN_PROGRESS) {
@@ -276,8 +283,39 @@ class AttemptService
                 'writing_status' => $writingSections === [] ? AssessmentAttempt::WRITING_NONE : AssessmentAttempt::WRITING_PENDING,
             ]);
 
+            self::completeLesson($student, $assessment, $locked);
+
             return [$locked, true];
         });
+    }
+
+    /**
+     * Lesson selesai + poin (Run 9). Semua jenis assessment, siswa maupun timer, tanpa syarat nilai dan tanpa
+     * menunggu Writing. Poin hanya bila siswa belum punya baris riwayat poin untuk lesson ini (pola kuis), jadi
+     * attempt kedua tidak menambah poin. Evaluasi badge berjalan lewat PointService::addPoints.
+     * Dipanggil di dalam kunci siswa + attempt dari submit(), jadi hanya sekali per attempt.
+     */
+    private static function completeLesson(User $student, Assessment $assessment, AssessmentAttempt $attempt): void
+    {
+        $lesson = $assessment->lesson()->with('module.course')->first();
+        $course = $lesson?->module?->course;
+        if ($course === null) {
+            return;
+        }
+
+        $student->completedLessons()->syncWithoutDetaching($lesson->id);
+
+        if (PointHistory::where('user_id', $student->id)->where('lesson_id', $lesson->id)->exists()) {
+            return;
+        }
+
+        PointService::addPoints(
+            user: $student,
+            course: $course,
+            activity: 'complete_assessment',
+            lesson: $lesson,
+            description_meta: $assessment->title,
+        );
     }
 
     /**

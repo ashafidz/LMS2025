@@ -46,6 +46,8 @@ class SiteSettingController extends Controller
             'points_for_assignment' => 'required|integer|min:0',
             'points_for_polling' => 'required|integer|min:0',
             'points_for_wordcloud' => 'required|integer|min:0',
+            // sometimes: form lama (tab yang masih terbuka saat deploy) tidak mengirim field ini
+            'points_for_assessment' => 'sometimes|required|integer|min:0',
 
             // Validasi konversi poin ke diamond
             'point_to_diamond_rate' => 'required|numeric|min:0',
