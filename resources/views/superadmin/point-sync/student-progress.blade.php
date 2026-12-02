@@ -51,6 +51,7 @@
                                         elseif ($t == 'LessonAssignment') $modulePotential += $siteSettings->points_for_assignment;
                                         elseif ($t == 'LessonPolling') $modulePotential += $siteSettings->points_for_polling;
                                         elseif ($t == 'LessonWordcloud') $modulePotential += $siteSettings->points_for_wordcloud;
+                                        elseif ($t == 'Assessment') $modulePotential += $siteSettings->points_for_assessment;
                                     }
                                 @endphp
                             <div class="card shadow-sm mb-4" style="border-radius: 12px;">
@@ -94,6 +95,9 @@
                                                 } elseif ($typeStr == 'LessonWordcloud') {
                                                     $potentialPoints = $siteSettings->points_for_wordcloud;
                                                     $displayType = 'Word Cloud';
+                                                } elseif ($typeStr == 'Assessment') {
+                                                    $potentialPoints = $siteSettings->points_for_assessment;
+                                                    $displayType = 'Assessment';
                                                 }
                                                 
                                                 $syncDescription = '';
@@ -104,6 +108,7 @@
                                                 elseif ($typeStr == 'LessonAssignment') $syncDescription = 'Mengirimkan tugas: ' . $lesson->title;
                                                 elseif ($typeStr == 'LessonPolling') $syncDescription = 'Mengisi polling: ' . $lesson->title;
                                                 elseif ($typeStr == 'LessonWordcloud') $syncDescription = 'Mengisi word cloud: ' . $lesson->title;
+                                                elseif ($typeStr == 'Assessment') $syncDescription = 'Menyelesaikan assessment: ' . $lesson->title;
                                                 // Check for assignment submission status if it's an assignment
                                                 $assignmentStatus = null;
                                                 if ($typeStr == 'LessonAssignment' && isset($assignmentSubmissions[$lesson->lessonable_id])) {

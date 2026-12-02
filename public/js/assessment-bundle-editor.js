@@ -470,6 +470,13 @@
         form.dispatchEvent(new CustomEvent('question:blocked'));
     }
 
+    // Pratinjau (assessment-preview.js) meminta isi Jodit terbaru sebelum membaca form.
+    form.addEventListener('bundle:sync', function () {
+        if (passageEditor) {
+            passage.value = passageEditor.getEditorValue();
+        }
+    });
+
     form.addEventListener('submit', function (e) {
         if (passageEditor) {
             // Jodit menyalin isi ke textarea setelah debounce; salin sekarang agar ketikan terakhir ikut tersimpan.

@@ -12,6 +12,7 @@ use App\Http\Controllers\Instructor\AssessmentAudioUploadController;
 use App\Http\Controllers\Instructor\AssessmentBankController;
 use App\Http\Controllers\Instructor\AssessmentBundleController;
 use App\Http\Controllers\Instructor\AssessmentPartController;
+use App\Http\Controllers\Instructor\AssessmentPreviewController;
 use App\Http\Controllers\Instructor\CourseController;
 use App\Http\Controllers\Instructor\InstructorAssignmentController;
 use App\Http\Controllers\Instructor\InstructorDashboardController;
@@ -408,6 +409,11 @@ Route::middleware(['auth', 'verified', 'role:instructor'])->group(function () {
             Route::post('/bundles/{bundle}/duplicate', [AssessmentBundleController::class, 'duplicate'])->name('bundles.duplicate');
             Route::delete('/bundles/{bundle}', [AssessmentBundleController::class, 'destroy'])->name('bundles.destroy');
             Route::get('/bundles/{bundle}/audio', [AssessmentBundleController::class, 'audio'])->name('bundles.audio');
+
+            // Pratinjau (Run 9b): tanpa simpan. Editor mengirim data form yang belum disimpan.
+            Route::post('/topics/{topic}/bundles/preview', [AssessmentPreviewController::class, 'draft'])->middleware('throttle:60,1,assessment-preview')->name('bundles.preview');
+            Route::get('/bundles/{bundle}/preview', [AssessmentPreviewController::class, 'showBundle'])->name('bundles.preview.show');
+            Route::post('/bundles/{bundle}/preview', [AssessmentPreviewController::class, 'gradeBundle'])->middleware('throttle:60,1,assessment-preview')->name('bundles.preview.grade');
         });
 
         // Kelola Soal Assessment: part, bundle per part, tabel konversi (pemilik kursus)
@@ -419,6 +425,8 @@ Route::middleware(['auth', 'verified', 'role:instructor'])->group(function () {
             Route::delete('/parts/{part}', [AssessmentPartController::class, 'destroyPart'])->whereNumber('part')->name('parts.destroy');
             Route::put('/parts/{part}/bundles', [AssessmentPartController::class, 'syncBundles'])->whereNumber('part')->name('parts.bundles.sync');
             Route::put('/conversion', [AssessmentPartController::class, 'updateConversion'])->name('conversion.update');
+            Route::get('/preview', [AssessmentPreviewController::class, 'showAssessment'])->name('preview');
+            Route::post('/preview', [AssessmentPreviewController::class, 'gradeAssessment'])->middleware('throttle:60,1,assessment-preview')->name('preview.grade');
         });
 
         // Unggah audio bundle bertahap (potongan 2 MB), disimpan privat

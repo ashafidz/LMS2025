@@ -6,6 +6,10 @@
     $step = $exam === null ? 1 : ($section === null ? 2 : 3);
 @endphp
 
+@push('styles')
+    @include('student.assessments.partials._styles')
+@endpush
+
 @section('content')
 <div class="pcoded-content">
     <x-dash.page-head :crumbs="[
@@ -70,6 +74,12 @@
                                             </div>
                                             <a href="{{ route('instructor.assessment-bank.bundles.create', [$topic, 'exam' => $exam, 'section' => $section, 'type' => $key]) }}" class="btn btn-primary btn-sm">Pilih</a>
                                         </div>
+                                        <details class="mt-2">
+                                            <summary class="small">Lihat contoh tampilan siswa</summary>
+                                            <div class="mt-2">
+                                                @include('student.assessments.partials._bundle', ['bundle' => \App\Services\Assessment\BundleView::sample($type), 'isExam' => false])
+                                            </div>
+                                        </details>
                                     </div>
                                 @endforeach
                             </div>

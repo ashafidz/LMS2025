@@ -4,6 +4,8 @@
     use App\Services\Assessment\Catalog;
 @endphp
 
+@include('instructor.assessments.preview._assets')
+
 @section('content')
 <div class="pcoded-content">
     <x-dash.page-head :crumbs="[
@@ -78,6 +80,8 @@
                                                             @endif
                                                         </td>
                                                         <td class="text-center text-nowrap">
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm" title="Pratinjau bundle"
+                                                                    data-preview-open="{{ route('instructor.assessment-bank.bundles.preview.show', $bundle) }}" data-preview-label="{{ $bundle->title }}"><i class="fa fa-search"></i> Pratinjau</button>
                                                             <a href="{{ route('instructor.assessment-bank.bundles.edit', $bundle) }}" class="btn btn-secondary btn-sm" title="{{ $bundle->is_locked ? 'Lihat bundle' : 'Edit bundle' }}"><i class="fa {{ $bundle->is_locked ? 'fa-eye' : 'fa-pencil' }}"></i></a>
                                                             <form action="{{ route('instructor.assessment-bank.bundles.duplicate', $bundle) }}" method="POST" class="d-inline">
                                                                 @csrf

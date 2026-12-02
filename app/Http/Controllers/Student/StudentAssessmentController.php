@@ -7,13 +7,13 @@ use App\Models\Assessment;
 use App\Models\AssessmentAttempt;
 use App\Models\AssessmentAudioPlay;
 use App\Models\AssessmentBundle;
-use App\Models\AssessmentItem;
 use App\Models\AssessmentPart;
 use App\Models\Lesson;
 use App\Services\Assessment\AttemptException;
 use App\Services\Assessment\AttemptService;
 use App\Services\Assessment\AudioGate;
 use App\Services\Assessment\AudioUploads;
+use App\Services\Assessment\BundleView;
 use App\Services\Assessment\Numbering;
 use App\Services\Assessment\Profiles;
 use App\Services\LessonAccess;
@@ -275,8 +275,7 @@ class StudentAssessmentController extends Controller
     }
 
     /**
-     * Data halaman pengerjaan untuk JS 8b. Tanpa kunci jawaban (`answer`) dan pembahasan; hanya `choose`
-     * (multi_pick) dan `max_words` (fill) yang diambil dari `answer` karena tampil di soal.
+     * Data halaman pengerjaan untuk JS 8b. Bentuk bundle dari BundleView (tanpa kunci jawaban dan pembahasan).
      *
      * @return array<string, mixed>
      */
@@ -298,24 +297,12 @@ class StudentAssessmentController extends Controller
                         continue;
                     }
                     $seen[$item->id] = true;
-                    $items[] = $this->itemPayload($item, $bundle, $numbers[$item->id] ?? null);
+                    $items[] = $item;
                 }
 
-                return [
-                    'id' => $bundle->id,
-                    'title' => $bundle->title,
-                    'instructions' => $bundle->instructions,
-                    'stimulus_type' => $bundle->stimulus_type,
-                    'passage' => $bundle->passage,
-                    'image_url' => $bundle->image_path ? Storage::disk('public')->url($bundle->image_path) : null,
-                    'has_audio' => (bool) $bundle->audio_path,
+                return BundleView::bundle($bundle, $items, $numbers) + [
                     'audio_start_url' => $bundle->audio_path ? route('student.assessment.audio.start', [$attempt, $bundle]) : null,
                     'audio_played' => in_array($bundle->id, $played),
-                    'pool' => $bundle->pool,
-                    'settings' => array_intersect_key((array) ($bundle->settings ?? []), array_flip([
-                        'options_reusable', 'max_words', 'answer_format', 'options_audio_only', 'preset', 'task_kind', 'min_words',
-                    ])),
-                    'items' => $items,
                 ];
             })->values()->all();
 
@@ -341,27 +328,6 @@ class StudentAssessmentController extends Controller
             'state' => $this->state($attempt),
             'responses' => (object) $responses->all(),
             'parts' => $parts,
-        ];
-    }
-
-    /**
-     * @param  array{0: int, 1: int}|null  $number
-     * @return array<string, mixed>
-     */
-    private function itemPayload(AssessmentItem $item, AssessmentBundle $bundle, ?array $number): array
-    {
-        $answer = (array) ($item->answer ?? []);
-
-        return [
-            'id' => $item->id,
-            'number' => $number,
-            'mechanism' => $item->mechanism,
-            'prompt' => $item->prompt,
-            'options' => in_array($item->mechanism, [AssessmentItem::MECHANISM_CHOICE, AssessmentItem::MECHANISM_MULTI_PICK], true) ? $item->options : null,
-            'choose' => $item->mechanism === AssessmentItem::MECHANISM_MULTI_PICK ? (int) ($answer['choose'] ?? 1) : null,
-            'max_words' => $item->mechanism === AssessmentItem::MECHANISM_FILL
-                ? ($answer['max_words'] ?? ($bundle->settings['max_words'] ?? null))
-                : null,
         ];
     }
 

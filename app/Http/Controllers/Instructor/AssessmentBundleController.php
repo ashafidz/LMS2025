@@ -173,11 +173,12 @@ class AssessmentBundleController extends Controller
     }
 
     /**
-     * Putar audio bundle di editor (hanya pemilik topik). File di disk local, tidak bisa dibuka lewat URL langsung.
+     * Putar audio bundle di editor dan pratinjau: pemilik topik, atau pengelola kursus yang memakai bundle (Run 9b).
+     * File di disk local, tidak bisa dibuka lewat URL langsung.
      */
     public function audio(Request $request, AssessmentBundle $bundle): BinaryFileResponse
     {
-        $this->authorizeBundle($bundle);
+        abort_unless(AssessmentPreviewController::canPreviewBundle($bundle), 403);
 
         $path = $bundle->audio_path;
         abort_if(blank($path) || ! Storage::disk(AudioUploads::DISK)->exists($path), 404);

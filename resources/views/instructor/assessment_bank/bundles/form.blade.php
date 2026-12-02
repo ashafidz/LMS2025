@@ -1,5 +1,7 @@
 @extends('layouts.app-layout')
 
+@include('instructor.assessments.preview._assets')
+
 @php
     use App\Services\Assessment\Catalog;
 
@@ -45,8 +47,19 @@
                     </div>
                 @endif
 
+                <ul class="nav nav-tabs mb-3" role="tablist">
+                    <li class="nav-item"><a href="#" class="nav-link active" role="tab" aria-selected="true" data-editor-tab="edit">Edit</a></li>
+                    <li class="nav-item"><a href="#" class="nav-link" role="tab" aria-selected="false" data-editor-tab="preview">Pratinjau</a></li>
+                </ul>
+                <div id="bundle-preview-pane" class="card card-body mb-3" hidden></div>
+
                 <form id="assessment-bundle-form" class="rs-form" method="POST" enctype="multipart/form-data"
                       action="{{ $isEdit ? route('instructor.assessment-bank.bundles.update', $bundle) : route('instructor.assessment-bank.bundles.store', $topic) }}"
+                      data-preview-url="{{ route('instructor.assessment-bank.bundles.preview', $topic) }}"
+                      @if ($isEdit)
+                          data-preview-show-url="{{ route('instructor.assessment-bank.bundles.preview.show', $bundle) }}"
+                          data-bundle-id="{{ $bundle->id }}" data-exam="{{ $exam }}" data-section="{{ $section }}" data-catalog-key="{{ $row['key'] }}"
+                      @endif
                       data-locked="{{ $locked ? '1' : '0' }}"
                       data-image-upload-url="{{ route('instructor.question-bank.images.store') }}"
                       data-csrf="{{ csrf_token() }}">

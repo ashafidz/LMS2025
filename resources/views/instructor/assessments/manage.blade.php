@@ -21,6 +21,8 @@
     };
 @endphp
 
+@include('instructor.assessments.preview._assets')
+
 @section('content')
     <div class="pcoded-content">
         <x-dash.page-head :crumbs="[['__home', route('instructor.dashboard')], ['Kursus Saya', route('instructor.courses.index')], [\Illuminate\Support\Str::limit($course->title, 30), route('instructor.courses.modules.index', $course)], ['Daftar Pelajaran', route('instructor.modules.lessons.index', $module)], ['Kelola Soal', null]]">
@@ -43,6 +45,9 @@
                                         <h5>Part</h5>
                                         <span>Seret bundle dari Bank Soal ke part, seret di dalam part untuk mengurutkan.
                                             @unless ($isCustom) Judul dan section mengikuti profil; menit boleh diubah. @endunless</span>
+                                        <div class="card-header-right">
+                                            <a href="{{ route('instructor.assessments.preview', $assessment) }}" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">Pratinjau Assessment</a>
+                                        </div>
                                     </div>
                                     <div class="card-block">
                                         @if ($parts->isEmpty())
@@ -120,7 +125,10 @@
                                                                             @endif
                                                                         </div>
                                                                     </div>
-                                                                    <button type="button" class="btn btn-outline-danger btn-sm js-remove-bundle" title="Lepas dari part"><i class="fa fa-times"></i></button>
+                                                                    <div class="text-nowrap">
+                                                                        <button type="button" class="btn btn-outline-secondary btn-sm" title="Pratinjau bundle" data-preview-open="{{ route('instructor.assessment-bank.bundles.preview.show', $bundle) }}" data-preview-label="{{ $bundle->title }}"><i class="fa fa-search"></i></button>
+                                                                        <button type="button" class="btn btn-outline-danger btn-sm js-remove-bundle" title="Lepas dari part"><i class="fa fa-times"></i></button>
+                                                                    </div>
                                                                 </li>
                                                             @endforeach
                                                         </ul>
@@ -218,9 +226,12 @@
                                                                 @endif
                                                             </div>
                                                         </div>
-                                                        @unless ($used)
-                                                            <button type="button" class="btn btn-outline-primary btn-sm js-attach-bundle">Pasang</button>
-                                                        @endunless
+                                                        <div class="text-nowrap">
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm" title="Pratinjau bundle" data-preview-open="{{ route('instructor.assessment-bank.bundles.preview.show', $bundle) }}" data-preview-label="{{ $bundle->title }}"><i class="fa fa-search"></i></button>
+                                                            @unless ($used)
+                                                                <button type="button" class="btn btn-outline-primary btn-sm js-attach-bundle">Pasang</button>
+                                                            @endunless
+                                                        </div>
                                                     </li>
                                                 @empty
                                                     <li class="list-group-item text-muted">Tidak ada bundle yang cocok.

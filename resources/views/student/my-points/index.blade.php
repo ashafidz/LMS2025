@@ -80,9 +80,13 @@
                                             <span class="text-muted" style="font-size: var(--rs-fs-xs);">Isi Polling</span>
                                             <span class="badge badge-light-success text-success font-weight-bold">+{{ $siteSettings->points_for_polling ? number_format($siteSettings->points_for_polling, 0, ',', '.') : '0' }} Poin</span>
                                         </div>
-                                        <div class="d-flex justify-content-between align-items-center">
+                                        <div class="d-flex justify-content-between align-items-center border-bottom pb-2">
                                             <span class="text-muted" style="font-size: var(--rs-fs-xs);">Isi Word Cloud</span>
                                             <span class="badge badge-light-success text-success font-weight-bold">+{{ $siteSettings->points_for_wordcloud ? number_format($siteSettings->points_for_wordcloud, 0, ',', '.') : '0' }} Poin</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="text-muted" style="font-size: var(--rs-fs-xs);">Kerjakan Assessment</span>
+                                            <span class="badge badge-light-success text-success font-weight-bold">+{{ $siteSettings->points_for_assessment ? number_format($siteSettings->points_for_assessment, 0, ',', '.') : '0' }} Poin</span>
                                         </div>
                                     </div>
                                 </div>
