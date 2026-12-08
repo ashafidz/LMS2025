@@ -96,7 +96,7 @@ return [
 
     'ielts.listening.table_completion' => [
         'exam' => 'ielts', 'sections' => ['listening'], 'name' => 'Table Completion',
-        'mechanism' => 'fill', 'stimulus' => 'audio',
+        'mechanism' => 'fill', 'stimulus' => 'audio', 'builder' => 'table',
         'description' => 'Peserta melengkapi celah pada tabel dengan kata dari rekaman.',
         'default_instructions' => 'Complete the table below. Write your answers in the gaps.', // bukan kutipan resmi
         'default_settings' => $fillSettings,
@@ -105,7 +105,7 @@ return [
 
     'ielts.listening.flow_chart_completion' => [
         'exam' => 'ielts', 'sections' => ['listening'], 'name' => 'Flow-chart Completion',
-        'mechanism' => 'fill', 'stimulus' => 'audio',
+        'mechanism' => 'fill', 'stimulus' => 'audio', 'builder' => 'flowchart',
         'description' => 'Peserta melengkapi celah pada diagram alur dengan kata dari rekaman.',
         'default_instructions' => 'Complete the flow-chart below. Write your answers in the gaps.', // bukan kutipan resmi
         'default_settings' => $fillSettings,
@@ -251,7 +251,7 @@ return [
 
     'ielts.reading.table_completion' => [
         'exam' => 'ielts', 'sections' => ['reading'], 'name' => 'Table Completion',
-        'mechanism' => 'fill', 'stimulus' => 'passage',
+        'mechanism' => 'fill', 'stimulus' => 'passage', 'builder' => 'table',
         'description' => 'Peserta melengkapi tabel dengan kata dari teks bacaan.',
         'default_instructions' => 'Complete the table below. Write your answers in the gaps.', // bukan kutipan resmi
         'default_settings' => $fillSettings,
@@ -261,7 +261,7 @@ return [
 
     'ielts.reading.flow_chart_completion' => [
         'exam' => 'ielts', 'sections' => ['reading'], 'name' => 'Flow-chart Completion',
-        'mechanism' => 'fill', 'stimulus' => 'passage',
+        'mechanism' => 'fill', 'stimulus' => 'passage', 'builder' => 'flowchart',
         'description' => 'Peserta melengkapi diagram alur dengan kata dari teks bacaan.',
         'default_instructions' => 'Complete the flow-chart below. Write your answers in the gaps.', // bukan kutipan resmi
         'default_settings' => $fillSettings,

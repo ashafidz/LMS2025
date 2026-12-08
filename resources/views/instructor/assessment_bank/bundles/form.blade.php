@@ -15,10 +15,15 @@
     $typeLabel = Catalog::label($exam, $section, $row['key']);
 @endphp
 
-@if ($builder === 'inline_gaps')
+@if ($builder !== null)
     @push('styles')
         <style>
             .rs-gap-chip { display: inline-block; padding: 1px 8px; margin: 0 2px; border-radius: 4px; background: #e0f2fe; border: 1px solid #0284c7; color: #0369a1; font-weight: 700; font-size: .88em; user-select: none; }
+            .rs-builder-table th, .rs-builder-table td { vertical-align: top; min-width: 150px; }
+            .rs-builder-table .rs-builder-row-ctrl { min-width: 118px; width: 118px; background: #f8fafc; }
+            .rs-builder-table .rs-builder-header-row td { background: #eef2f7; }
+            .rs-builder-cell { min-height: 58px; resize: vertical; font-size: .9rem; }
+            .rs-builder-flow-arrow { display: flex; justify-content: center; padding: 4px 0; color: #64748b; }
         </style>
     @endpush
 @endif
@@ -245,6 +250,73 @@
                                     <textarea name="layout[body]" id="layout_body" class="form-control" rows="10" @disabled($locked)>{{ $layoutBody }}</textarea>
                                     <small class="form-text text-muted">Letakkan kursor di posisi celah lalu klik "+ Sisip Kotak Kosong". Nomor celah diperbarui otomatis sesuai urutan baca.</small>
                                 </div>
+                                <hr>
+                                <h6 class="mb-3">Kunci Jawaban &amp; Pembahasan</h6>
+                                <div id="builder-gap-keys"></div>
+                            </div>
+                        </div>
+                    @elseif ($builder === 'table')
+                        @php
+                            $layoutState = old('layout', $bundle?->layout);
+                            $layoutTitle = is_array($layoutState) ? ($layoutState['title'] ?? '') : '';
+                            $layoutHasHeader = is_array($layoutState) && array_key_exists('has_header', $layoutState)
+                                ? (bool) $layoutState['has_header']
+                                : true;
+                        @endphp
+                        <div class="card" id="bundle-table-card">
+                            <div class="card-header">
+                                <h5>Susunan Tabel &amp; Kunci Jawaban</h5>
+                                <span>Isi teks sel tabel lalu sisipkan kotak kosong di posisi jawaban siswa.</span>
+                            </div>
+                            <div class="card-block">
+                                <input type="hidden" name="layout[type]" value="table">
+                                <div class="form-group">
+                                    <label for="layout_title">Judul tabel (opsional)</label>
+                                    <input type="text" name="layout[title]" id="layout_title" class="form-control" maxlength="255"
+                                           placeholder="contoh: Community Centre Schedule"
+                                           value="{{ $layoutTitle }}" @disabled($locked)>
+                                </div>
+                                <div class="form-check mb-3">
+                                    <input type="hidden" name="layout[has_header]" value="0" @disabled($locked)>
+                                    <input type="checkbox" name="layout[has_header]" value="1" id="layout_has_header" class="form-check-input"
+                                           @checked($layoutHasHeader) @disabled($locked)>
+                                    <label for="layout_has_header" class="form-check-label">Baris pertama adalah header kolom</label>
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center mb-2" style="gap: .5rem">
+                                    <button type="button" id="builder-table-add-row" class="btn btn-outline-secondary btn-sm" @disabled($locked)>+ Baris</button>
+                                    <button type="button" id="builder-table-add-col" class="btn btn-outline-secondary btn-sm" @disabled($locked)>+ Kolom</button>
+                                    <button type="button" id="builder-table-insert-gap" class="btn btn-outline-primary btn-sm" @disabled($locked)>+ Sisip Kotak Kosong</button>
+                                </div>
+                                <div id="builder-table-grid" class="table-responsive"></div>
+                                <small class="form-text text-muted">Klik sel yang diinginkan lalu tekan "+ Sisip Kotak Kosong". Maksimal 15 baris dan 8 kolom.</small>
+                                <div id="builder-serialized-inputs"></div>
+                                <hr>
+                                <h6 class="mb-3">Kunci Jawaban &amp; Pembahasan</h6>
+                                <div id="builder-gap-keys"></div>
+                            </div>
+                        </div>
+                    @elseif ($builder === 'flowchart')
+                        @php
+                            $layoutState = old('layout', $bundle?->layout);
+                            $layoutTitle = is_array($layoutState) ? ($layoutState['title'] ?? '') : '';
+                        @endphp
+                        <div class="card" id="bundle-flowchart-card">
+                            <div class="card-header">
+                                <h5>Susunan Diagram Alur &amp; Kunci Jawaban</h5>
+                                <span>Susun tahapan proses secara berurutan dari atas ke bawah, lalu sisipkan kotak kosong di dalam isi tahap.</span>
+                            </div>
+                            <div class="card-block">
+                                <input type="hidden" name="layout[type]" value="flowchart">
+                                <div class="form-group">
+                                    <label for="layout_title">Judul diagram alur (opsional)</label>
+                                    <input type="text" name="layout[title]" id="layout_title" class="form-control" maxlength="255"
+                                           placeholder="contoh: Paper Recycling Process"
+                                           value="{{ $layoutTitle }}" @disabled($locked)>
+                                </div>
+                                <div id="builder-flowchart-steps"></div>
+                                <button type="button" id="builder-flow-add-step" class="btn btn-outline-secondary btn-sm mt-2" @disabled($locked)>+ Tambah langkah</button>
+                                <small class="form-text text-muted">Maksimal 15 langkah. Nomor celah diperbarui otomatis mengikuti urutan dari atas ke bawah.</small>
+                                <div id="builder-serialized-inputs"></div>
                                 <hr>
                                 <h6 class="mb-3">Kunci Jawaban &amp; Pembahasan</h6>
                                 <div id="builder-gap-keys"></div>

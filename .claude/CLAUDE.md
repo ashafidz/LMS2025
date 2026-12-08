@@ -1,7 +1,9 @@
 # CLAUDE.md
 
 Binding rules and instructions for coding agents and engineers.
-Project overview, environment, and verification commands: see [AGENTS.md](../AGENTS.md).
+Project overview, environment, verification commands, and agent skills config (issue tracker = Obsidian vault):
+
+@../AGENTS.md
 
 ---
 

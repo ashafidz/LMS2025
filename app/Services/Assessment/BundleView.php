@@ -107,11 +107,45 @@ class BundleView
         $pool = null;
         $layout = null;
         $settings = [];
-        if (($row['builder'] ?? null) === 'inline_gaps') {
+        $builder = $row['builder'] ?? null;
+        if ($builder === 'inline_gaps') {
             $layout = self::inlineGapsSample($row['key']);
             $items = [
                 $item(1, '', maxWords: 2),
                 $item(2, '', maxWords: 2),
+            ];
+            $settings = ['max_words' => 2, 'answer_format' => 'NO MORE THAN TWO WORDS'];
+        } elseif ($builder === 'table') {
+            $layout = [
+                'type' => 'table',
+                'title' => 'Community Facilities',
+                'has_header' => true,
+                'rows' => [
+                    ['Facility', 'Opening hours', 'Main feature'],
+                    ['Library', '9am - {{0}}', 'Quiet study rooms'],
+                    ['Sports hall', '7am - 10pm', 'New {{1}} and {{2}}'],
+                ],
+            ];
+            $items = [
+                $item(1, '', maxWords: 2),
+                $item(2, '', maxWords: 2),
+                $item(3, '', maxWords: 2),
+            ];
+            $settings = ['max_words' => 2, 'answer_format' => 'NO MORE THAN TWO WORDS'];
+        } elseif ($builder === 'flowchart') {
+            $layout = [
+                'type' => 'flowchart',
+                'title' => 'Paper Recycling Process',
+                'steps' => [
+                    ['heading' => 'Stage 1: Collection', 'body' => 'Used paper is gathered from local {{0}} every week.'],
+                    ['heading' => 'Stage 2: Sorting', 'body' => 'Workers separate paper by grade and remove {{1}}.'],
+                    ['heading' => 'Stage 3: Pulping', 'body' => 'Clean sheets are mixed with warm water to form {{2}}.'],
+                ],
+            ];
+            $items = [
+                $item(1, '', maxWords: 2),
+                $item(2, '', maxWords: 2),
+                $item(3, '', maxWords: 2),
             ];
             $settings = ['max_words' => 2, 'answer_format' => 'NO MORE THAN TWO WORDS'];
         } else {

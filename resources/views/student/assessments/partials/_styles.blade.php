@@ -56,6 +56,14 @@
     .rs-at__gap-flag { border: 0; background: transparent; color: #94a3b8; padding: 0 3px; line-height: 1; font-size: .95rem; cursor: pointer; }
     .rs-at__gap-flag[aria-pressed="true"], .rs-at__gap-flag.is-flagged { color: #d97706; }
     .rs-at__gap-words { font-size: .78rem; font-weight: 600; }
+    .rs-at__table { background: #fff; margin-bottom: 0; }
+    .rs-at__table th, .rs-at__table td { vertical-align: middle; line-height: 1.75; }
+    .rs-at__table thead th { background: #eef2f7; font-weight: 700; color: #1e293b; }
+    .rs-at__flow { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+    .rs-at__flow-step { background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px 14px; }
+    .rs-at__flow-heading { font-weight: 700; color: #1e293b; margin-bottom: 4px; }
+    .rs-at__flow-body { line-height: 1.9; }
+    .rs-at__flow-arrow { display: flex; justify-content: center; align-items: center; padding: 4px 0; color: #64748b; }
     .rs-pv__layout-keys { display: grid; gap: 6px; }
     @media (max-width: 480px) {
         .rs-at__gap-input { width: 120px; }

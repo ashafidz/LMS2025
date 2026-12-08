@@ -21,9 +21,9 @@ class Catalog
     public const BUILDERS = ['inline_gaps', 'table', 'flowchart', 'diagram_pins'];
 
     /**
-     * Builder visual yang sudah aktif di editor (Run 9c: inline_gaps; table/flowchart di 9d; diagram_pins di 9e).
+     * Builder visual yang sudah aktif di editor (Run 9c: inline_gaps; Run 9d: table, flowchart; diagram_pins di 9e).
      */
-    public const EDITABLE_BUILDERS = ['inline_gaps'];
+    public const EDITABLE_BUILDERS = ['inline_gaps', 'table', 'flowchart'];
 
     /**
      * Tipe builder aktif untuk baris katalog, atau null bila memakai editor kartu biasa.

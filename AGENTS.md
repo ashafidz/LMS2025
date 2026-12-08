@@ -74,3 +74,19 @@ npm run build              # Vite build
 # Plain ASCII punctuation check on the files you changed
 git diff --name-only develop... | xargs -r grep -nP '[\x{2014}\x{2013}\x{201C}\x{201D}\x{2018}\x{2019}\x{2026}]'
 ```
+
+---
+
+## Agent skills
+
+### Issue tracker
+
+Obsidian vault only: `~/Works/second-brain/1_Projects/LMS2025/Tasks/<feature-slug>/` (`<PREFIX> Spec.md` + `issues/<PREFIX>-NN <Title>.md`). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five canonical triage roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context (`GLOSSARY.md` and `docs/adr/` at repo root). See `docs/agents/domain.md`.

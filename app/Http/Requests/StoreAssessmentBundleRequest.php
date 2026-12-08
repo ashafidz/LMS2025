@@ -24,6 +24,18 @@ class StoreAssessmentBundleRequest extends FormRequest
 
     public const MAX_LAYOUT_BODY_BYTES = 204800;
 
+    public const MAX_TABLE_ROWS = 15;
+
+    public const MAX_TABLE_COLS = 8;
+
+    public const MAX_CELL_CHARS = 1000;
+
+    public const MAX_FLOW_STEPS = 15;
+
+    public const MAX_FLOW_HEADING_CHARS = 150;
+
+    public const MAX_FLOW_BODY_CHARS = 1000;
+
     public const MAX_ITEMS = 50;
 
     private ?array $catalogRow = null;
@@ -80,6 +92,26 @@ class StoreAssessmentBundleRequest extends FormRequest
                 'layout.type' => ['required', 'string', Rule::in(['inline_gaps'])],
                 'layout.title' => ['nullable', 'string', 'max:255'],
                 'layout.body' => ['required', 'string', 'max:'.self::MAX_LAYOUT_BODY_BYTES],
+            ];
+        } elseif ($builder === 'table') {
+            $rules += [
+                'layout' => ['required', 'array'],
+                'layout.type' => ['required', 'string', Rule::in(['table'])],
+                'layout.title' => ['nullable', 'string', 'max:255'],
+                'layout.has_header' => ['nullable', 'boolean'],
+                'layout.rows' => ['required', 'array', 'min:1', 'max:'.self::MAX_TABLE_ROWS],
+                'layout.rows.*' => ['required', 'array', 'min:1', 'max:'.self::MAX_TABLE_COLS],
+                'layout.rows.*.*' => ['nullable', 'string', 'max:'.self::MAX_CELL_CHARS],
+            ];
+        } elseif ($builder === 'flowchart') {
+            $rules += [
+                'layout' => ['required', 'array'],
+                'layout.type' => ['required', 'string', Rule::in(['flowchart'])],
+                'layout.title' => ['nullable', 'string', 'max:255'],
+                'layout.steps' => ['required', 'array', 'min:1', 'max:'.self::MAX_FLOW_STEPS],
+                'layout.steps.*' => ['required', 'array'],
+                'layout.steps.*.heading' => ['nullable', 'string', 'max:'.self::MAX_FLOW_HEADING_CHARS],
+                'layout.steps.*.body' => ['required', 'string', 'max:'.self::MAX_FLOW_BODY_CHARS],
             ];
         }
 
@@ -164,6 +196,19 @@ class StoreAssessmentBundleRequest extends FormRequest
             'layout.title.max' => 'Judul kotak/catatan maksimal :max karakter.',
             'layout.body.required' => 'Teks isi celah wajib diisi.',
             'layout.body.max' => 'Teks isi celah terlalu besar (maksimal 200 KB).',
+            'layout.rows.required' => 'Tabel harus memiliki minimal 1 baris.',
+            'layout.rows.min' => 'Tabel harus memiliki minimal :min baris.',
+            'layout.rows.max' => 'Tabel maksimal memiliki :max baris.',
+            'layout.rows.*.required' => 'Setiap baris tabel harus memiliki minimal 1 kolom.',
+            'layout.rows.*.min' => 'Setiap baris tabel harus memiliki minimal :min kolom.',
+            'layout.rows.*.max' => 'Tabel maksimal memiliki :max kolom.',
+            'layout.rows.*.*.max' => 'Isi setiap sel tabel maksimal :max karakter.',
+            'layout.steps.required' => 'Diagram alur harus memiliki minimal 1 langkah.',
+            'layout.steps.min' => 'Diagram alur harus memiliki minimal :min langkah.',
+            'layout.steps.max' => 'Diagram alur maksimal memiliki :max langkah.',
+            'layout.steps.*.heading.max' => 'Label tahap maksimal :max karakter.',
+            'layout.steps.*.body.required' => 'Isi setiap langkah diagram alur wajib diisi.',
+            'layout.steps.*.body.max' => 'Isi setiap langkah diagram alur maksimal :max karakter.',
         ];
     }
 
@@ -195,7 +240,8 @@ class StoreAssessmentBundleRequest extends FormRequest
             }
 
             $items = array_values((array) $this->input('items', []));
-            if ($this->builder($row) === 'inline_gaps') {
+            $builder = $this->builder($row);
+            if ($builder === 'inline_gaps') {
                 $rawBody = (string) $this->input('layout.body', '');
                 if (strlen($rawBody) > self::MAX_LAYOUT_BODY_BYTES) {
                     $validator->errors()->add('layout.body', 'Teks isi celah terlalu besar (maksimal 200 KB).');
@@ -204,6 +250,10 @@ class StoreAssessmentBundleRequest extends FormRequest
                     $validator->errors()->add('layout.body', 'Gambar base64 tidak diperbolehkan pada kotak/catatan.');
                 }
                 $this->validateInlineGapTokens($validator, $this->cleanLayoutBody(), count($items));
+            } elseif ($builder === 'table') {
+                $this->validateTableLayout($validator, $this->normalizedTableRows(), count($items));
+            } elseif ($builder === 'flowchart') {
+                $this->validateFlowchartLayout($validator, $this->normalizedFlowchartSteps(), count($items));
             }
 
             $poolLetters = self::letters(count((array) $this->input('pool', [])));
@@ -298,12 +348,28 @@ class StoreAssessmentBundleRequest extends FormRequest
             : null;
 
         $layout = null;
-        if ($this->builder($row) === 'inline_gaps') {
+        $builder = $this->builder($row);
+        if ($builder === 'inline_gaps') {
             $layoutTitle = trim((string) $this->input('layout.title', ''));
             $layout = [
                 'type' => 'inline_gaps',
                 'title' => $layoutTitle === '' ? null : $layoutTitle,
                 'body' => $this->cleanLayoutBody(),
+            ];
+        } elseif ($builder === 'table') {
+            $layoutTitle = trim((string) $this->input('layout.title', ''));
+            $layout = [
+                'type' => 'table',
+                'title' => $layoutTitle === '' ? null : $layoutTitle,
+                'has_header' => $this->boolean('layout.has_header'),
+                'rows' => $this->normalizedTableRows(),
+            ];
+        } elseif ($builder === 'flowchart') {
+            $layoutTitle = trim((string) $this->input('layout.title', ''));
+            $layout = [
+                'type' => 'flowchart',
+                'title' => $layoutTitle === '' ? null : $layoutTitle,
+                'steps' => $this->normalizedFlowchartSteps(),
             ];
         }
 
@@ -340,6 +406,8 @@ class StoreAssessmentBundleRequest extends FormRequest
         $preset = $row['default_settings']['preset'] ?? null;
         $builder = $this->builder($row);
         $cleanLayoutBody = $builder === 'inline_gaps' ? $this->cleanLayoutBody() : '';
+        $tableRows = $builder === 'table' ? $this->normalizedTableRows() : [];
+        $flowSteps = $builder === 'flowchart' ? $this->normalizedFlowchartSteps() : [];
         $rows = [];
 
         foreach (array_values((array) $this->input('items')) as $i => $item) {
@@ -372,9 +440,15 @@ class StoreAssessmentBundleRequest extends FormRequest
             }
 
             $prompt = trim((string) ($item['prompt'] ?? ''));
-            $cleanPrompt = $builder === 'inline_gaps' && $prompt === ''
-                ? e($this->inlineGapPrompt($cleanLayoutBody, $i))
-                : HtmlSanitizer::clean($prompt);
+            if ($prompt === '' && $builder === 'inline_gaps') {
+                $cleanPrompt = e($this->inlineGapPrompt($cleanLayoutBody, $i));
+            } elseif ($prompt === '' && $builder === 'table') {
+                $cleanPrompt = e($this->tableGapPrompt($tableRows, $i));
+            } elseif ($prompt === '' && $builder === 'flowchart') {
+                $cleanPrompt = e($this->flowchartGapPrompt($flowSteps, $i));
+            } else {
+                $cleanPrompt = HtmlSanitizer::clean($prompt);
+            }
 
             $rows[] = [
                 'position' => $i + 1,
@@ -453,23 +527,177 @@ class StoreAssessmentBundleRequest extends FormRequest
     private function validateInlineGapTokens(Validator $validator, string $cleanBody, int $itemCount): void
     {
         preg_match_all('/\{\{(\d+)\}\}/', $cleanBody, $matches);
-        $tokens = $matches[1];
+        $this->validateTokensBijection(
+            $validator,
+            $matches[1],
+            $itemCount,
+            'layout.body',
+            'Sisipkan minimal satu kotak kosong (celah) di dalam teks.',
+        );
+    }
 
+    /**
+     * @param  list<list<string>>  $rows
+     */
+    private function validateTableLayout(Validator $validator, array $rows, int $itemCount): void
+    {
+        if ($rows === []) {
+            $validator->errors()->add('layout.rows', 'Tabel harus memiliki minimal 1 baris.');
+
+            return;
+        }
+
+        $expectedCols = count($rows[0]);
+        foreach ($rows as $row) {
+            if (count($row) !== $expectedCols) {
+                $validator->errors()->add('layout.rows', 'Semua baris tabel harus memiliki jumlah kolom yang sama.');
+
+                return;
+            }
+        }
+
+        $tokens = [];
+        foreach ($rows as $row) {
+            foreach ($row as $cell) {
+                preg_match_all('/\{\{(\d+)\}\}/', $cell, $matches);
+                array_push($tokens, ...$matches[1]);
+            }
+        }
+
+        $this->validateTokensBijection(
+            $validator,
+            $tokens,
+            $itemCount,
+            'layout.rows',
+            'Sisipkan minimal satu kotak kosong (celah) di dalam sel tabel.',
+        );
+    }
+
+    /**
+     * @param  list<array{heading: ?string, body: string}>  $steps
+     */
+    private function validateFlowchartLayout(Validator $validator, array $steps, int $itemCount): void
+    {
+        $tokens = [];
+        foreach ($steps as $step) {
+            preg_match_all('/\{\{(\d+)\}\}/', $step['body'], $matches);
+            array_push($tokens, ...$matches[1]);
+        }
+
+        $this->validateTokensBijection(
+            $validator,
+            $tokens,
+            $itemCount,
+            'layout.steps',
+            'Sisipkan minimal satu kotak kosong (celah) di dalam langkah diagram alur.',
+        );
+    }
+
+    /**
+     * @param  list<string>  $tokens
+     */
+    private function validateTokensBijection(Validator $validator, array $tokens, int $itemCount, string $field, string $emptyMessage): void
+    {
         if (count($tokens) < 1) {
-            $validator->errors()->add('layout.body', 'Sisipkan minimal satu kotak kosong (celah) di dalam teks.');
+            $validator->errors()->add($field, $emptyMessage);
 
             return;
         }
         if (count($tokens) > self::MAX_ITEMS) {
-            $validator->errors()->add('layout.body', 'Satu bundle berisi paling banyak '.self::MAX_ITEMS.' kotak kosong.');
+            $validator->errors()->add($field, 'Satu bundle berisi paling banyak '.self::MAX_ITEMS.' kotak kosong.');
 
             return;
         }
 
         $expected = $itemCount > 0 ? array_map('strval', range(0, $itemCount - 1)) : [];
         if ($tokens !== $expected) {
-            $validator->errors()->add('layout.body', 'Urutan kotak kosong di teks tidak cocok dengan daftar kunci jawaban (harus berurutan tanpa duplikat).');
+            $validator->errors()->add($field, 'Urutan kotak kosong tidak cocok dengan daftar kunci jawaban (harus berurutan tanpa duplikat).');
         }
+    }
+
+    /**
+     * @return list<list<string>>
+     */
+    private function normalizedTableRows(): array
+    {
+        $rows = [];
+        foreach (array_values((array) $this->input('layout.rows', [])) as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $rows[] = array_map(fn ($cell) => (string) ($cell ?? ''), array_values($row));
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return list<array{heading: ?string, body: string}>
+     */
+    private function normalizedFlowchartSteps(): array
+    {
+        $steps = [];
+        foreach (array_values((array) $this->input('layout.steps', [])) as $step) {
+            if (! is_array($step)) {
+                continue;
+            }
+            $heading = trim((string) ($step['heading'] ?? ''));
+            $steps[] = [
+                'heading' => $heading === '' ? null : $heading,
+                'body' => (string) ($step['body'] ?? ''),
+            ];
+        }
+
+        return $steps;
+    }
+
+    /**
+     * @param  list<list<string>>  $rows
+     */
+    private function tableGapPrompt(array $rows, int $index): string
+    {
+        $token = '{{'.$index.'}}';
+        foreach ($rows as $rIdx => $row) {
+            foreach ($row as $cIdx => $cell) {
+                if (! str_contains($cell, $token)) {
+                    continue;
+                }
+                $normalized = trim((string) preg_replace('/\s+/', ' ', $cell));
+                $withBlank = trim((string) preg_replace('/\{\{\d+\}\}/', '___', $normalized));
+
+                if ($withBlank === '' || $withBlank === '___') {
+                    return 'Baris '.($rIdx + 1).', Kolom '.($cIdx + 1);
+                }
+
+                return Str::limit($withBlank, 255, '');
+            }
+        }
+
+        return 'Celah '.($index + 1).': ___';
+    }
+
+    /**
+     * @param  list<array{heading: ?string, body: string}>  $steps
+     */
+    private function flowchartGapPrompt(array $steps, int $index): string
+    {
+        $token = '{{'.$index.'}}';
+        foreach ($steps as $sIdx => $step) {
+            if (! str_contains($step['body'], $token)) {
+                continue;
+            }
+            $normalized = trim((string) preg_replace('/\s+/', ' ', $step['body']));
+            $withBlank = trim((string) preg_replace('/\{\{\d+\}\}/', '___', $normalized));
+            $prefix = $step['heading'] ? $step['heading'].': ' : '';
+
+            if ($withBlank === '' || $withBlank === '___') {
+                return $step['heading'] ? Str::limit($step['heading'].': ___', 255, '') : 'Langkah '.($sIdx + 1);
+            }
+
+            return Str::limit($prefix.$withBlank, 255, '');
+        }
+
+        return 'Langkah '.($index + 1).': ___';
     }
 
     /**

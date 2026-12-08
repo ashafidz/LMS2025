@@ -78,6 +78,26 @@
                     @if ($preview)
                         @include('instructor.assessments.preview._layout_keys', ['bundle' => $bundle, 'keys' => $keys ?? []])
                     @endif
+                @elseif ($layoutType === 'table')
+                    <div class="rs-at__box rs-at__box--table">
+                        @if (! empty($layout['title']))
+                            <h6 class="rs-at__box-title">{{ $layout['title'] }}</h6>
+                        @endif
+                        {!! \App\Services\Assessment\LayoutRenderer::renderTable($bundle) !!}
+                    </div>
+                    @if ($preview)
+                        @include('instructor.assessments.preview._layout_keys', ['bundle' => $bundle, 'keys' => $keys ?? []])
+                    @endif
+                @elseif ($layoutType === 'flowchart')
+                    <div class="rs-at__box rs-at__box--flowchart">
+                        @if (! empty($layout['title']))
+                            <h6 class="rs-at__box-title">{{ $layout['title'] }}</h6>
+                        @endif
+                        {!! \App\Services\Assessment\LayoutRenderer::renderFlowchart($bundle) !!}
+                    </div>
+                    @if ($preview)
+                        @include('instructor.assessments.preview._layout_keys', ['bundle' => $bundle, 'keys' => $keys ?? []])
+                    @endif
                 @else
                     @foreach ($bundle['items'] as $item)
                         @php $num = $numberLabel($item['number']); @endphp
