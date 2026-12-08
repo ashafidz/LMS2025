@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -21,6 +22,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Semua URL yang dibangkitkan memakai https di produksi (di balik proxy cPanel)
+        if ($this->app->environment('production')) {
+            URL::forceScheme('https');
+        }
+
         // $siteSettings untuk semua view disediakan oleh ViewComposerServiceProvider (sekali per request)
 
         // Register Blade directives untuk Hashids

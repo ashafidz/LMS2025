@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.4.0] - 2026-12-08
+
+### Added
+
+- **Assessment (Tes Bergaya IELTS)**: Jenis pelajaran baru "Assessment" untuk tes Listening dan Reading bergaya IELTS di dalam kursus. Assessment terdiri dari beberapa part dengan batas menit masing-masing dan memakai profil ujian (IELTS Academic, IELTS General Training, atau Custom). Mode Latihan bebas berpindah part dan audionya bisa diputar ulang; mode Ujian dikerjakan berurutan tanpa jeda antar part dan audio hanya bisa diputar satu kali. Instruktur mengatur jadwal buka, batas jumlah pengerjaan, tampil tidaknya kunci jawaban, dan deteksi pindah tab.
+- **Bank Soal Assessment**: Bank soal terpisah dari Bank Soal Kuis. Soal disusun per bundle (satu audio, bacaan, gambar, atau gabungan bacaan dan gambar dengan butir-butirnya), dibuat lewat tiga langkah: pilih ujian, section, lalu tipe soal. Tipe IELTS Listening dan Reading yang didukung: isian (completion, short answer), pilihan ganda, TRUE/FALSE/NOT GIVEN dan YES/NO/NOT GIVEN, pilih beberapa jawaban, matching (heading, information, features), dan labelling denah/diagram. Bundle yang dipakai assessment aktif terkunci dan bisa digandakan.
+- **Builder Visual Soal Assessment**: Editor visual khusus untuk tipe soal IELTS: Form/Note/Summary Completion dengan celah inline langsung di teks, Table Completion dengan kisi baris/kolom bercelah, Flow-chart Completion dengan langkah berurutan dan panah, serta Diagram/Plan/Map Labelling dengan penempatan pin bernomor langsung di atas gambar (termasuk pratinjau gambar lokal sebelum disimpan dan interaksi dua arah antara pin dan kotak jawaban siswa).
+- **Audio Listening Bertahap**: Audio diunggah bertahap (potongan 2 MB, maksimal 50 MB, MP3/M4A) dan disimpan privat, tidak bisa dibuka lewat alamat langsung.
+- **Kelola Soal Assessment**: Instruktur menyeret bundle dari bank ke part, mengurutkannya, mengatur menit part, dan mengisi tabel konversi skor mentah ke perkiraan band. Nomor soal dihitung otomatis lintas part.
+- **Pratinjau Soal**: Instruktur bisa melihat bundle persis seperti tampilan siswa dari daftar bundle, tab "Pratinjau" di editor (termasuk isian yang belum disimpan), dan "Pratinjau Assessment" di Kelola Soal. Jawaban coba langsung dinilai dan tidak disimpan; kunci bisa ditampilkan. Pemilih tipe soal menampilkan contoh tampilan siswa.
+- **Halaman Pengerjaan Siswa**: Kartu Assessment di pelajaran, halaman persiapan dengan tes suara, timer yang dihitung server, navigasi nomor (terjawab, belum, ditandai), bacaan dan soal berdampingan, serta simpan otomatis. Jawaban yang belum terkirim disimpan sementara di peramban dan dikirim ulang. Saat waktu habis jawaban dikirim otomatis, juga bila halaman sudah ditutup.
+- **Hasil Assessment**: Skor mentah per bagian, perkiraan band (diberi label perkiraan, bukan skor resmi), dan benar/salah per nomor. Kunci jawaban hanya tampil bila diizinkan instruktur. Writing tampil "sedang dinilai".
+- **Assessment di Poin dan Progres**: Mengirim Assessment menandai pelajaran selesai dan memberi poin sekali per pelajaran (pengaturan baru "Poin Menyelesaikan Assessment"), juga bila dikirim otomatis karena waktu habis. Sinkronisasi poin dan halaman progres mengenali Assessment.
+- **Masuk sebagai User**: Superadmin, dan admin yang diberi izin superadmin, bisa membuka akun siswa atau instruktur dari daftar Siswa dan daftar Pendaftar instruktur (yang disetujui) untuk membantu. Banner kuning menunjukkan sisa waktu dan tombol "Kembali ke akun saya". Aksi akun, keamanan, dan pembayaran (profil, password, 2FA, keranjang, kupon, checkout, beli dengan diamond, tukar poin, pengajuan instruktur) diblokir selama masuk sebagai user. Batas waktu sesi diatur superadmin di Pengaturan situs (5-240 menit, bawaan 30). Izin per admin diatur di form Admin, dan semua sesi tercatat di menu superadmin "Log masuk sebagai".
+
+### Security
+
+- **HTTPS di Produksi**: Semua alamat yang dibuat aplikasi di produksi memakai HTTPS.
+- **Header Keamanan**: Setiap halaman kini mengirim header X-Frame-Options, X-Content-Type-Options, Referrer-Policy, dan Permissions-Policy, serta Content-Security-Policy dalam mode laporan (belum memblokir; pelanggaran dicatat di log).
+- **Aset CDN Terkunci**: Skrip dan gaya dari CDN dipin ke versi pasti dengan Subresource Integrity, jadi peramban menolak file yang berubah.
+- **Logo Tanpa SVG**: Unggahan logo situs kini menolak SVG.
+- **security.txt**: Alamat kontak untuk melaporkan celah keamanan tersedia di `/.well-known/security.txt`.
+- **Pembaruan Keamanan Dependensi**: Paket Composer (`laravel/framework` 12.75.0, Symfony 7.4.24/25, `spomky-labs/*`, `web-auth/webauthn-lib`) dan npm (`@tailwindcss/vite` & `tailwindcss` 4.3.5) diperbarui untuk menutup advisory keamanan terbaru (`composer audit` dan `npm audit` bersih).
+
 ## [2.3.1] - 2026-11-24
 
 ### Fixed

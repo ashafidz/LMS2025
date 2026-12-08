@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Instructor;
 
 use App\Http\Controllers\Controller;
+use App\Models\Assessment;
 use App\Models\Lesson;
 use App\Models\LessonArticle;
 use App\Models\LessonAssignment;
@@ -12,6 +13,7 @@ use App\Models\LessonLinkCollection;
 use App\Models\LessonVideo;
 use App\Models\Module;
 use App\Models\Quiz;
+use App\Services\Assessment\Profiles;
 use App\Services\CourseMediaCleanupService;
 use App\Services\PointLedger;
 use App\Support\HtmlSanitizer;
@@ -21,6 +23,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class LessonController extends Controller
 {
@@ -46,7 +50,7 @@ class LessonController extends Controller
 
         $type = $request->query('type');
         // Diperbarui: Mengganti 'powerpoint' menjadi 'document'
-        $validTypes = ['article', 'video', 'quiz', 'assignment', 'document', 'link', 'lessonpoin', 'polling', 'wordcloud'];
+        $validTypes = ['article', 'video', 'quiz', 'assessment', 'assignment', 'document', 'link', 'lessonpoin', 'polling', 'wordcloud'];
 
         if (! in_array($type, $validTypes)) {
             abort(404, 'Tipe pelajaran tidak valid.');
@@ -67,7 +71,7 @@ class LessonController extends Controller
         $request->validate([
             'title' => 'required|string|max:255',
             // Diperbarui: Mengganti 'powerpoint' menjadi 'document'
-            'lesson_type' => 'required|in:article,video,quiz,assignment,document,link,lessonpoin,polling,wordcloud',
+            'lesson_type' => 'required|in:article,video,quiz,assessment,assignment,document,link,lessonpoin,polling,wordcloud',
         ]);
 
         $lessonType = $request->input('lesson_type');
@@ -157,6 +161,13 @@ class LessonController extends Controller
                             'available_to' => $validated['available_to'], // Tambahkan validasi
 
                         ]);
+                        break;
+
+                    case 'assessment':
+                        $lessonable = Assessment::create(
+                            ['title' => $request->input('title')] + $this->assessmentAttributes($request)
+                        );
+                        Profiles::makeParts($lessonable);
                         break;
 
                     case 'assignment':
@@ -405,6 +416,19 @@ class LessonController extends Controller
                     ]);
                     break;
 
+                case 'assessment':
+                    $attributes = $this->assessmentAttributes($request, $lessonable);
+                    $profileChanged = $attributes['profile_key'] !== $lessonable->profile_key;
+                    $lessonable->update(['title' => $request->input('title')] + $attributes);
+
+                    // Profil baru (hanya bila belum ada attempt): part dan tabel konversi lama tidak berlaku lagi.
+                    if ($profileChanged) {
+                        $lessonable->parts()->delete();
+                        $lessonable->update(['conversion' => null]);
+                        Profiles::makeParts($lessonable);
+                    }
+                    break;
+
                 case 'lessonassignment':
                     $validated = $request->validate(['instructions' => 'required|string', 'due_date' => 'nullable|date', 'pass_mark' => 'required|integer|min:0|max:100']);
 
@@ -565,6 +589,44 @@ class LessonController extends Controller
         });
 
         return back()->with('success', 'Pelajaran berhasil dihapus.');
+    }
+
+    /**
+     * Atribut Assessment dari form create/edit (judul = judul pelajaran). Profil terkunci setelah ada attempt.
+     *
+     * @return array<string, mixed>
+     */
+    private function assessmentAttributes(Request $request, ?Assessment $assessment = null): array
+    {
+        $validated = $request->validate([
+            'description' => 'nullable|string|max:5000',
+            'profile_key' => ['required', 'string', Rule::in(array_keys(Profiles::profiles()))],
+            // "Tes Awal" (placement) ditambah di Run 15.
+            'kind' => ['required', Rule::in([Assessment::KIND_PRACTICE, Assessment::KIND_EXAM])],
+            'writing_visibility' => ['nullable', Rule::in(Assessment::WRITING_VISIBILITIES)],
+            'max_attempts' => 'nullable|integer|min:1|max:1000',
+            'available_from' => 'nullable|date',
+            'available_to' => 'nullable|date|after_or_equal:available_from',
+            'reveal_answers' => 'required|boolean',
+            'tab_detection' => 'required|boolean',
+        ]);
+
+        if ($assessment && $validated['profile_key'] !== $assessment->profile_key && $assessment->attempts()->exists()) {
+            throw ValidationException::withMessages([
+                'profile_key' => 'Profil tidak bisa diganti karena Assessment ini sudah dikerjakan siswa.',
+            ]);
+        }
+
+        $timezone = Auth::user()->timezone ?? config('app.timezone');
+        foreach (['available_from', 'available_to'] as $field) {
+            $validated[$field] = empty($validated[$field]) ? null : Carbon::parse($validated[$field], $timezone)->utc();
+        }
+
+        $validated['writing_visibility'] ??= Assessment::defaultWritingVisibility($validated['kind']);
+        $validated['description'] ??= null;
+        $validated['max_attempts'] ??= null;
+
+        return $validated;
     }
 
     /**

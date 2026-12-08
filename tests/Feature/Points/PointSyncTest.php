@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Points;
 
+use App\Models\Assessment;
 use App\Models\Course;
 use App\Models\CourseUser;
 use App\Models\Lesson;
@@ -35,7 +36,7 @@ class PointSyncTest extends TestCase
     {
         parent::setUp();
         $this->seedRoles();
-        SiteSetting::create(['site_name' => 'ruangstudi.id', 'points_for_article' => 3]);
+        SiteSetting::create(['site_name' => 'ruangstudi.id', 'points_for_article' => 3, 'points_for_assessment' => 15]);
         cache()->forget('site_settings');
 
         $this->course = Course::factory()->create(['instructor_id' => $this->makeInstructor()->id]);
@@ -91,6 +92,44 @@ class PointSyncTest extends TestCase
         $this->asSuperadmin()->post(route('superadmin.point-sync.mass-sync.execute', $this->course))->assertRedirect();
 
         $this->assertSame(3, $this->total());
+    }
+
+    public function test_missing_assessment_points_are_found_and_written_without_touching_correct_ones(): void
+    {
+        $assessmentLesson = function (string $title): Lesson {
+            $assessment = Assessment::factory()->create(['title' => $title]);
+
+            return Lesson::factory()->create([
+                'module_id' => $this->module->id, 'title' => $title,
+                'lessonable_id' => $assessment->id, 'lessonable_type' => Assessment::class,
+            ]);
+        };
+        $done = $assessmentLesson('Tes IELTS Satu');
+        $missing = $assessmentLesson('Tes IELTS Dua');
+        $this->student->completedLessons()->syncWithoutDetaching([$done->id, $missing->id]);
+        $this->history($this->article, 3);
+        PointHistory::create([
+            'user_id' => $this->student->id, 'course_id' => $this->course->id, 'lesson_id' => $done->id,
+            'points' => 15, 'description' => 'Menyelesaikan assessment: Tes IELTS Satu',
+        ]);
+        CourseUser::create(['user_id' => $this->student->id, 'course_id' => $this->course->id, 'points_earned' => 18]);
+        $doneRowId = PointHistory::where('lesson_id', $done->id)->value('id');
+
+        $this->asSuperadmin()->get(route('superadmin.point-sync.mass-sync.preview', $this->course))
+            ->assertOk()->assertSee('Tes IELTS Dua')->assertDontSee('Tes IELTS Satu');
+
+        // Halaman progres mengenali Assessment: jenis, dan sinkron per lesson memakai deskripsi addPoints.
+        $this->asSuperadmin()->get(route('superadmin.point-sync.student-progress', [$this->course, $this->student]))
+            ->assertOk()->assertSee('Assessment')->assertSee('Menyelesaikan assessment: Tes IELTS Dua');
+
+        $this->asSuperadmin()->post(route('superadmin.point-sync.mass-sync.execute', $this->course))->assertRedirect();
+
+        $this->assertSame([$doneRowId], PointHistory::where('lesson_id', $done->id)->pluck('id')->all());
+        $this->assertDatabaseHas('point_histories', [
+            'user_id' => $this->student->id, 'lesson_id' => $missing->id, 'points' => 15,
+            'description' => 'Menyelesaikan assessment: Tes IELTS Dua',
+        ]);
+        $this->assertSame(33, $this->total());
     }
 
     public function test_manual_points_lessons_with_several_rows_are_not_anomalies(): void

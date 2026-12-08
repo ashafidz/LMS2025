@@ -17,6 +17,7 @@
                         <hr><p class="text-muted">Kosongkan password jika tidak ingin mengubahnya.</p>
                         <div class="form-group row"><label class="col-sm-2 col-form-label">Password Baru</label><div class="col-sm-10"><input type="password" name="password" class="form-control"></div></div>
                         <div class="form-group row"><label class="col-sm-2 col-form-label">Konfirmasi Password Baru</label><div class="col-sm-10"><input type="password" name="password_confirmation" class="form-control"></div></div>
+                        <div class="form-group row"><div class="col-sm-10 offset-sm-2"><div class="form-check"><input class="form-check-input" type="checkbox" id="can_impersonate" name="can_impersonate" value="1" {{ old('can_impersonate', $admin->can_impersonate) ? 'checked' : '' }}><label class="form-check-label" for="can_impersonate">Boleh masuk sebagai user (impersonation)</label></div><small class="form-text text-muted">Admin bisa membuka akun siswa atau instruktur untuk membantu. Semua sesi tercatat di log.</small></div></div>
                                                 <div class="rs-form-actions">
                             <a href="{{ route('superadmin.admins.index') }}" class="btn btn-secondary">Batal</a><button type="submit" class="btn btn-primary">Simpan Perubahan</button>
                         </div>

@@ -23,6 +23,7 @@ class Lesson extends Model
         'lessonarticle' => 'Artikel', 'lessonvideo' => 'Video', 'lessondocument' => 'Dokumen',
         'lessonlinkcollection' => 'Tautan', 'lessonpoint' => 'Poin', 'lessonpolling' => 'Polling',
         'lessonwordcloud' => 'Word Cloud', 'lessonassignment' => 'Tugas', 'quiz' => 'Kuis',
+        'assessment' => 'Assessment',
     ];
 
     /**

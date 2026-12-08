@@ -30,6 +30,7 @@ class AdminManagementController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'can_impersonate' => ['boolean'],
         ]);
 
         $user = User::create([
@@ -37,6 +38,7 @@ class AdminManagementController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'email_verified_at' => now(),
+            'can_impersonate' => $request->boolean('can_impersonate'),
         ]);
 
         $user->assignRole('admin');
@@ -55,10 +57,12 @@ class AdminManagementController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users')->ignore($admin->id)],
             'password' => ['nullable', 'confirmed', Rules\Password::defaults()],
+            'can_impersonate' => ['boolean'],
         ]);
 
         $admin->name = $request->name;
         $admin->email = $request->email;
+        $admin->can_impersonate = $request->boolean('can_impersonate');
 
         if ($request->filled('password')) {
             $admin->password = Hash::make($request->password);

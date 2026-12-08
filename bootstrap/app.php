@@ -13,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->validateCsrfTokens(except: [
             'xendit/callback',
+            'csp-report',
         ]);
 
         $middleware->alias([
@@ -26,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Add the ConfigureSessionDomain middleware to the web middleware group
         $middleware->web(\App\Http\Middleware\ConfigureSessionDomain::class);
         $middleware->web(\App\Http\Middleware\ProtectAuthForms::class);
+        $middleware->web(\App\Http\Middleware\SecurityHeaders::class);
+        $middleware->web(\App\Http\Middleware\ImpersonationGuard::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

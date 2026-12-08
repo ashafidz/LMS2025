@@ -2,12 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Models\AssessmentBundle;
 use App\Models\AssignmentSubmission;
 use App\Models\Certificate;
 use App\Models\Course;
 use App\Models\LessonDocument;
 use App\Models\LessonVideo;
 use App\Models\MonitoringLog;
+use App\Services\Assessment\AudioUploads;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 
@@ -15,10 +17,13 @@ class PruneCourseMediaFiles extends Command
 {
     protected $signature = 'files:prune-course-media {--dry-run : Tampilkan file yang akan dihapus tanpa menghapus}';
 
-    protected $description = 'Hapus file media (dokumen, video, tugas, screenshot, thumbnail, cache sertifikat) dari kursus yang sudah dihapus atau tidak terpakai';
+    protected $description = 'Hapus file media (dokumen, video, tugas, screenshot, thumbnail, cache sertifikat, audio assessment) dari kursus yang sudah dihapus atau tidak terpakai';
 
     /** File di disk yang tidak tercatat di DB diberi jeda 1 jam agar unggahan yang sedang berjalan tidak terhapus. */
     private const ORPHAN_MIN_AGE_SECONDS = 3600;
+
+    /** Potongan unggahan audio dan audio yang belum dipakai bundle disimpan 24 jam (token unggahan berlaku 2 jam). */
+    private const AUDIO_MIN_AGE_SECONDS = 86400;
 
     public function handle(): int
     {
@@ -110,6 +115,9 @@ class PruneCourseMediaFiles extends Command
         // 3. Bersihkan cache PDF sertifikat untuk kursus yang sudah di-soft-delete
         $deletedCount += $this->pruneCachedCertificates($dryRun, $cutoff);
 
+        // 4. Audio Bank Soal Assessment: folder potongan lama dan file yang tidak dirujuk bundle mana pun
+        $deletedCount += $this->pruneAssessmentAudio($dryRun, time() - self::AUDIO_MIN_AGE_SECONDS);
+
         $this->info(sprintf('%s%d file media tak terpakai.', $dryRun ? '[DRY RUN] Akan dihapus ' : 'Dihapus ', $deletedCount));
 
         return self::SUCCESS;
@@ -153,6 +161,46 @@ class PruneCourseMediaFiles extends Command
 
             if ($matchesTrashed || $storage->lastModified($path) < $cutoff) {
                 $this->deleteOrReport('local', $path, $dryRun);
+                $deletedCount++;
+            }
+        }
+
+        return $deletedCount;
+    }
+
+    /**
+     * Bundle yang di-soft-delete tetap menyimpan audionya (attempt lama bisa merujuknya). Yang dihapus hanya file
+     * tanpa bundle sama sekali (bundle dihapus permanen, audio diganti, atau unggahan yang tidak pernah disimpan).
+     */
+    private function pruneAssessmentAudio(bool $dryRun, int $cutoff): int
+    {
+        $storage = Storage::disk(AudioUploads::DISK);
+        $deletedCount = 0;
+
+        if ($storage->exists(AudioUploads::TMP_DIR)) {
+            foreach ($storage->directories(AudioUploads::TMP_DIR) as $dir) {
+                $newest = collect($storage->allFiles($dir))->map(fn (string $file) => $storage->lastModified($file))->max();
+                if (($newest ?? 0) < $cutoff) {
+                    $this->line(sprintf('%s[%s] %s/', $dryRun ? '[DRY RUN] Hapus ' : 'Hapus ', AudioUploads::DISK, $dir));
+                    if (! $dryRun) {
+                        $storage->deleteDirectory($dir);
+                    }
+                    $deletedCount++;
+                }
+            }
+        }
+
+        if (! $storage->exists(AudioUploads::AUDIO_DIR)) {
+            return $deletedCount;
+        }
+
+        $used = array_flip(
+            AssessmentBundle::withTrashed()->whereNotNull('audio_path')->pluck('audio_path')->all()
+        );
+
+        foreach ($storage->allFiles(AudioUploads::AUDIO_DIR) as $path) {
+            if (! isset($used[$path]) && $storage->lastModified($path) < $cutoff) {
+                $this->deleteOrReport(AudioUploads::DISK, $path, $dryRun);
                 $deletedCount++;
             }
         }

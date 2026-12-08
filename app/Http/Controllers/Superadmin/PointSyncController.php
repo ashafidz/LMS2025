@@ -185,6 +185,7 @@ class PointSyncController extends Controller
             'LessonAssignment' => ['points_for_assignment', 'Tugas', 'Mengirimkan tugas: '],
             'LessonPolling' => ['points_for_polling', 'Polling', 'Mengisi polling: '],
             'LessonWordcloud' => ['points_for_wordcloud', 'Word Cloud', 'Mengisi word cloud: '],
+            'Assessment' => ['points_for_assessment', 'Assessment', 'Menyelesaikan assessment: '],
         ];
 
         $drift = PointLedger::drift($course->id)->keyBy('user_id');

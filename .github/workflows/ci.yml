@@ -5,12 +5,11 @@ on:
     branches:
       - main
       - develop
-      - development-ai
+      - 'release/*'
   pull_request:
     branches:
       - main
       - develop
-      - development-ai
 
 jobs:
   test-and-lint:
@@ -61,6 +60,11 @@ jobs:
 
       - name: 🏗️ Build Vite Assets
         run: npm run build
+
+      - name: 🔍 Check First-Party JS & Run JS Unit Tests
+        run: |
+          find public/js -maxdepth 1 -type f -name '*.js' -print0 | xargs -0 -n1 node --check
+          node --test tests/Js/*.test.mjs
 
       - name: 🧹 Run Laravel Pint (Code Style)
         run: vendor/bin/pint --test

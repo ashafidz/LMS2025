@@ -30,6 +30,7 @@ class SiteSettingTest extends TestCase
             'points_for_wordcloud' => 2,
             'point_to_diamond_rate' => 100,
             'diamonds_for_purchase' => 100,
+            'impersonation_minutes' => 30,
             'email' => 'info@ruangstudi.test',
             'facebook_url' => 'https://facebook.com/ruangstudi',
             'twitter_url' => 'https://twitter.com/ruangstudi',
@@ -93,6 +94,31 @@ class SiteSettingTest extends TestCase
             'hero_video_url' => 'https://www.youtube.com/watch?v=customVideoAdmin',
             'site_name' => 'Ruang Studi Test',
         ]);
+    }
+
+    public function test_admin_sets_assessment_points_and_old_form_without_field_keeps_it(): void
+    {
+        $admin = $this->makeAdmin();
+
+        $this->actingAs($admin)->withSession(['active_role' => 'admin'])
+            ->get(route('admin.settings.edit'))
+            ->assertOk()
+            ->assertSee('name="points_for_assessment"', false);
+
+        $this->actingAs($admin)->withSession(['active_role' => 'admin'])
+            ->put(route('admin.settings.update'), $this->validPayload(['points_for_assessment' => 12]))
+            ->assertSessionHas('success');
+        $this->assertSame(12, (int) SiteSetting::first()->points_for_assessment);
+
+        // Form lama (tanpa field) tidak mengubah nilainya; nilai negatif ditolak.
+        $this->actingAs($admin)->withSession(['active_role' => 'admin'])
+            ->put(route('admin.settings.update'), $this->validPayload())
+            ->assertSessionHas('success');
+        $this->assertSame(12, (int) SiteSetting::first()->points_for_assessment);
+
+        $this->actingAs($admin)->withSession(['active_role' => 'admin'])
+            ->put(route('admin.settings.update'), $this->validPayload(['points_for_assessment' => -1]))
+            ->assertSessionHasErrors('points_for_assessment');
     }
 
     public function test_superadmin_can_update_hero_video_url_and_settings(): void

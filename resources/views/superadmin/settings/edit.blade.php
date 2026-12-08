@@ -230,6 +230,16 @@
                                                         required></div>
                                             </div>
                                             <div class="form-group row">
+                                                <label class="col-sm-3 col-form-label">Poin Menyelesaikan Assessment</label>
+                                                <div class="col-sm-9">
+                                                    <input type="number" name="points_for_assessment"
+                                                        class="form-control" min="0"
+                                                        value="{{ old('points_for_assessment', $settings->points_for_assessment ?? 0) }}"
+                                                        required>
+                                                    <small class="form-text text-muted">Diberikan sekali per lesson saat siswa mengirim assessment, tanpa syarat nilai.</small>
+                                                </div>
+                                            </div>
+                                            <div class="form-group row">
                                                 <label class="col-sm-3 col-form-label">Rasio Konversi Poin ke
                                                     Diamond</label>
                                                 <div class="col-sm-9">
@@ -251,6 +261,22 @@
                                                     <small class="form-text text-muted">Hanya untuk pembelian yang dibayar. Pendaftaran gratis atau kupon 100% tidak mendapat diamond.</small>
                                                 </div>
                                             </div>
+
+                                            @if (auth()->user()->hasRole('superadmin'))
+                                                <div class="form-group row">
+                                                    <label class="col-sm-3 col-form-label" for="impersonation_minutes">Durasi masuk sebagai user (menit)</label>
+                                                    <div class="col-sm-9">
+                                                        <input type="number" name="impersonation_minutes" id="impersonation_minutes"
+                                                            class="form-control @error('impersonation_minutes') is-invalid @enderror" min="5" max="240"
+                                                            value="{{ old('impersonation_minutes', $settings->impersonation_minutes ?? 30) }}"
+                                                            required>
+                                                        @error('impersonation_minutes')
+                                                            <div class="invalid-feedback">{{ $message }}</div>
+                                                        @enderror
+                                                        <small class="form-text text-muted">Antara 5 dan 240 menit. Setelah itu sesi "Masuk sebagai" berakhir dan Anda kembali ke akun sendiri.</small>
+                                                    </div>
+                                                </div>
+                                            @endif
 
                                                                                         <div class="rs-form-actions">
                                                 <button type="submit" class="btn btn-primary">Simpan

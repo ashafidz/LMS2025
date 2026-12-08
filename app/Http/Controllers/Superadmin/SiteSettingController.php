@@ -33,7 +33,7 @@ class SiteSettingController extends Controller
             'address' => 'nullable|string',
             'phone' => 'nullable|string|max:20',
             'npwp' => 'nullable|string|max:25',
-            'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048', // Validasi untuk logo
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048', // Validasi untuk logo
             'vat_percentage' => 'required|numeric|min:0|max:100',
             'transaction_fee_fixed' => 'required|numeric|min:0',
             'transaction_fee_percentage' => 'required|numeric|min:0|max:100',
@@ -46,6 +46,8 @@ class SiteSettingController extends Controller
             'points_for_assignment' => 'required|integer|min:0',
             'points_for_polling' => 'required|integer|min:0',
             'points_for_wordcloud' => 'required|integer|min:0',
+            // sometimes: form lama (tab yang masih terbuka saat deploy) tidak mengirim field ini
+            'points_for_assessment' => 'sometimes|required|integer|min:0',
 
             // Validasi konversi poin ke diamond
             'point_to_diamond_rate' => 'required|numeric|min:0',
@@ -57,6 +59,11 @@ class SiteSettingController extends Controller
             'instagram_url' => 'nullable|url|max:255',
             'youtube_url' => 'nullable|url|max:255',
             'hero_video_url' => 'nullable|url|max:255',
+
+            // Durasi "Masuk sebagai" hanya diatur superadmin; admin tidak bisa mengubah batasnya sendiri
+            'impersonation_minutes' => $request->user()->hasRole('superadmin')
+                ? 'required|integer|min:5|max:240'
+                : 'exclude',
         ]);
 
         // Logika untuk menangani unggahan logo

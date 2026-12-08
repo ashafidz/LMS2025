@@ -69,7 +69,11 @@
                                                             <button class="btn btn-secondary btn-sm d-none d-lg-inline-block" type="button" data-toggle="modal" data-target="#previewModal-{{ $lesson->id }}" title="Pratinjau">
                                                                 <i class="bi bi-eye"></i> <span class="d-none d-xl-inline ms-1">Pratinjau</span>
                                                             </button>
-                                                            @if ($lessonType === 'lessonassignment')
+                                                            @if ($lessonType === 'assessment')
+                                                                <a href="{{ route('instructor.assessments.manage', $lesson->lessonable) }}" class="btn btn-primary btn-sm" title="Kelola Soal">
+                                                                    <i class="fa fa-pencil-square"></i> <span class="d-none d-md-inline ms-1">Kelola Soal</span>
+                                                                </a>
+                                                            @elseif ($lessonType === 'lessonassignment')
                                                                 <a href="{{ route('instructor.assignment.submissions', $lesson->lessonable) }}" class="btn btn-secondary btn-sm d-none d-lg-inline-block" title="Lihat Pengumpulan">
                                                                     <i class="fas fa-file-alt"></i> <span class="d-none d-xl-inline ms-1">Pengumpulan</span>
                                                                 </a>
@@ -167,6 +171,7 @@
                         <a href="{{ route('instructor.modules.lessons.create', ['module' => $module, 'type' => 'document']) }}" class="list-group-item list-group-item-action"><i class="bi bi-file-earmark-pdf"></i> <strong>Pelajaran Dokumen (PDF)</strong><br><small>Unggah file PDF sebagai materi pelajaran.</small></a>
                         <a href="{{ route('instructor.modules.lessons.create', ['module' => $module, 'type' => 'link']) }}" class="list-group-item list-group-item-action"><i class="bi bi-folder2-open"></i> <strong>Pelajaran Kumpulan Link</strong><br><small>Bagikan beberapa tautan/referensi eksternal.</small></a>
                         <a href="{{ route('instructor.modules.lessons.create', ['module' => $module, 'type' => 'quiz']) }}" class="list-group-item list-group-item-action"><i class="bi bi-pencil-square"></i> <strong>Kuis</strong><br><small>Buat kuis untuk menguji pemahaman siswa.</small></a>
+                        <a href="{{ route('instructor.modules.lessons.create', ['module' => $module, 'type' => 'assessment']) }}" class="list-group-item list-group-item-action"><i class="bi bi-journal-check"></i> <strong>Assessment</strong><br><small>Tes bergaya IELTS dengan part, batas waktu, dan perkiraan band.</small></a>
                         <a href="{{ route('instructor.modules.lessons.create', ['module' => $module, 'type' => 'assignment']) }}" class="list-group-item list-group-item-action"><i class="bi bi-clipboard2"></i> <strong>Tugas (Assignment)</strong><br><small>Berikan tugas yang memerlukan pengumpulan file.</small></a>
                         <a href="{{ route('instructor.modules.lessons.create', ['module' => $module, 'type' => 'lessonpoin']) }}" class="list-group-item list-group-item-action"><i class="bi bi-chat-left-quote"></i> <strong>LessonPoint</strong><br><small>Buat sesi LessonPoin baru.</small></a>
                         <a href="{{ route('instructor.modules.lessons.create', ['module' => $module, 'type' => 'polling']) }}" class="list-group-item list-group-item-action"><i class="bi bi-bar-chart-fill"></i> <strong>Polling</strong><br><small>Buat polling interaktif untuk siswa.</small></a>
@@ -237,7 +242,7 @@
             z-index: 1050 !important;
         }
     </style>
-    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js" integrity="sha384-eeLEhtwdMwD3X9y+8P3Cn7Idl/M+w8H4uZqkgD/2eJVkWIN1yKzEj6XegJ9dL3q0" crossorigin="anonymous"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             // Pastikan z-index card yang membuka dropdown lebih tinggi agar menu tidak tertutup card di bawahnya

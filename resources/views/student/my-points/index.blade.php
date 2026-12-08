@@ -80,9 +80,13 @@
                                             <span class="text-muted" style="font-size: var(--rs-fs-xs);">Isi Polling</span>
                                             <span class="badge badge-light-success text-success font-weight-bold">+{{ $siteSettings->points_for_polling ? number_format($siteSettings->points_for_polling, 0, ',', '.') : '0' }} Poin</span>
                                         </div>
-                                        <div class="d-flex justify-content-between align-items-center">
+                                        <div class="d-flex justify-content-between align-items-center border-bottom pb-2">
                                             <span class="text-muted" style="font-size: var(--rs-fs-xs);">Isi Word Cloud</span>
                                             <span class="badge badge-light-success text-success font-weight-bold">+{{ $siteSettings->points_for_wordcloud ? number_format($siteSettings->points_for_wordcloud, 0, ',', '.') : '0' }} Poin</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="text-muted" style="font-size: var(--rs-fs-xs);">Kerjakan Assessment</span>
+                                            <span class="badge badge-light-success text-success font-weight-bold">+{{ $siteSettings->points_for_assessment ? number_format($siteSettings->points_for_assessment, 0, ',', '.') : '0' }} Poin</span>
                                         </div>
                                     </div>
                                 </div>
@@ -259,7 +263,7 @@
 
 @push('scripts')
 {{-- Library Chart.js --}}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" integrity="sha384-wFIO1nJgUOP2XDesMi2Xqyej8+jLnzOfBrJbdvz7Pp+UI88xOiL08fKFupi2KqR0" crossorigin="anonymous"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const ctx = document.getElementById('myLineChart');

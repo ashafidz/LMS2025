@@ -42,6 +42,7 @@ class QuizQuestionController extends Controller
 
         // --- LOGIKA BARU UNTUK FILTER TOPIK ---
         $topics = $user->questionTopics()
+            ->quizBank()
             ->where(function ($query) use ($currentCourseId) {
                 // Kondisi 1: Topik tersedia untuk semua kursus
                 $query->where('available_for_all_courses', true)
@@ -62,7 +63,7 @@ class QuizQuestionController extends Controller
         // Jika ada parameter 'topic_id', tampilkan juga soal-soal dari topik tersebut
         $questionsInTopic = null;
         if ($request->has('topic_id')) {
-            $selectedTopic = QuestionTopic::findOrFail($request->topic_id);
+            $selectedTopic = QuestionTopic::quizBank()->findOrFail($request->topic_id);
             // Pastikan instruktur adalah pemilik topik yang dipilih
             if ($user->id == $selectedTopic->instructor_id) {
                 $questionsInTopic = $selectedTopic->questions()
@@ -87,7 +88,8 @@ class QuizQuestionController extends Controller
 
         $ownedQuestionsCount = Question::whereIn('id', $validated['question_ids'])
             ->whereHas('topic', function ($query) {
-                $query->where('instructor_id', Auth::id());
+                // Hanya soal dari Bank Soal Kuis milik instruktur ini
+                $query->where('instructor_id', Auth::id())->quizBank();
             })
             ->count();
 

@@ -7,6 +7,12 @@ use App\Http\Controllers\Admin\ContactMessageController as AdminContactMessageCo
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\FileDownloadController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ImpersonationController;
+use App\Http\Controllers\Instructor\AssessmentAudioUploadController;
+use App\Http\Controllers\Instructor\AssessmentBankController;
+use App\Http\Controllers\Instructor\AssessmentBundleController;
+use App\Http\Controllers\Instructor\AssessmentPartController;
+use App\Http\Controllers\Instructor\AssessmentPreviewController;
 use App\Http\Controllers\Instructor\CourseController;
 use App\Http\Controllers\Instructor\InstructorAssignmentController;
 use App\Http\Controllers\Instructor\InstructorDashboardController;
@@ -42,6 +48,7 @@ use App\Http\Controllers\Student\DiamondConversionController;
 use App\Http\Controllers\Student\DiamondPurchaseController;
 use App\Http\Controllers\Student\GamificationController;
 use App\Http\Controllers\Student\LessonDiscussionController;
+use App\Http\Controllers\Student\StudentAssessmentController;
 use App\Http\Controllers\Student\StudentAssignmentController;
 use App\Http\Controllers\Student\StudentBadgeController;
 use App\Http\Controllers\Student\StudentCertificateController;
@@ -50,6 +57,7 @@ use App\Http\Controllers\Student\StudentQuizController;
 use App\Http\Controllers\Student\StudentReviewController;
 use App\Http\Controllers\Student\TransactionHistoryController;
 use App\Http\Controllers\Superadmin\AdminManagementController;
+use App\Http\Controllers\Superadmin\ImpersonationLogController;
 use App\Http\Controllers\Superadmin\PointSyncController; // Tambahkan ini
 use App\Http\Controllers\Superadmin\SiteSettingController;
 use App\Http\Controllers\Superadmin\SuperAdminDashboardController;
@@ -114,7 +122,16 @@ Route::post('/xendit/callback', [XenditCallbackController::class, 'handle'])
     ->middleware('throttle:60,1')
     ->name('xendit.callback');
 
+// Laporan pelanggaran Content-Security-Policy-Report-Only dari browser (tanpa CSRF)
+Route::post('/csp-report', [\App\Http\Controllers\CspReportController::class, 'store'])
+    ->middleware('throttle:30,1')
+    ->name('csp.report');
+
 Route::middleware(['auth'])->group(function () {
+    // "Masuk sebagai" user (ADR-017). Bukan grup role: saat stop yang login adalah target.
+    Route::post('/impersonate/{user}', [ImpersonationController::class, 'start'])->middleware(['verified', 'throttle:10,1'])->name('impersonate.start');
+    Route::post('/impersonate-stop', [ImpersonationController::class, 'stop'])->name('impersonate.stop');
+
     // File privat: dokumen lesson, tugas siswa, screenshot kuis
     Route::get('/files/lessons/{lesson}/document', [FileDownloadController::class, 'lessonDocument'])->name('files.lesson.document');
     Route::get('/files/submissions/{submission}', [FileDownloadController::class, 'submission'])->name('files.submission');
@@ -154,6 +171,21 @@ Route::middleware(['auth'])->group(function () {
 
     // RUTE UNTUK LOG CAMERA VIOLATION
     Route::post('/student/quiz/attempt/{attempt}/log-camera-violation', [StudentQuizController::class, 'logCameraViolation'])->middleware('throttle:30,1,quiz-camera')->name('student.quiz.log_camera_violation');
+
+    // Assessment siswa (IELTS/TOEFL/TOEIC). Kepemilikan attempt dan akses lesson dicek di controller.
+    Route::get('/student/assessments/{assessment}/start', [StudentAssessmentController::class, 'start'])->name('student.assessment.start');
+    Route::post('/student/assessments/{assessment}/begin', [StudentAssessmentController::class, 'begin'])->name('student.assessment.begin');
+    Route::prefix('/student/assessment-attempts/{attempt}')->name('student.assessment.')->group(function () {
+        Route::get('/', [StudentAssessmentController::class, 'take'])->middleware('prevent.caching')->name('take');
+        Route::patch('/answers', [StudentAssessmentController::class, 'saveAnswers'])->middleware('throttle:120,1,assessment-answers')->name('answers');
+        Route::post('/parts/{part}/enter', [StudentAssessmentController::class, 'enterPart'])->whereNumber('part')->name('part.enter');
+        Route::post('/parts/{part}/finish', [StudentAssessmentController::class, 'finishPart'])->whereNumber('part')->name('part.finish');
+        Route::post('/bundles/{bundle}/audio', [StudentAssessmentController::class, 'startAudio'])->name('audio.start');
+        Route::get('/bundles/{bundle}/audio', [StudentAssessmentController::class, 'playAudio'])->middleware('signed')->name('audio.play');
+        Route::post('/submit', [StudentAssessmentController::class, 'submit'])->name('submit');
+        Route::post('/tab-violation', [StudentAssessmentController::class, 'logTabViolation'])->middleware('throttle:30,1,assessment-tab')->name('tab_violation');
+        Route::get('/result', [StudentAssessmentController::class, 'result'])->name('result');
+    });
 });
 
 // * group route for superadmin
@@ -238,6 +270,7 @@ Route::middleware(['auth', 'verified', 'role:superadmin'])->group(function () {
     Route::resource('/superadmin/admins', AdminManagementController::class, [
         'as' => 'superadmin',
     ])->except(['show']);
+    Route::get('/superadmin/impersonation-logs', [ImpersonationLogController::class, 'index'])->name('superadmin.impersonation-logs.index');
 
     // --- RUTE SINKRONISASI POIN ---
     Route::get('/superadmin/point-sync', [PointSyncController::class, 'index'])->name('superadmin.point-sync.index');
@@ -358,6 +391,53 @@ Route::middleware(['auth', 'verified', 'role:instructor'])->group(function () {
         Route::put('/instructor/question-topics/{topic}', [QuestionTopicController::class, 'update'])->name('instructor.question-bank.topics.update');
         Route::patch('/instructor/question-topics/{topic}', [QuestionTopicController::class, 'update']); // Patch route for update
         Route::delete('/instructor/question-topics/{topic}', [QuestionTopicController::class, 'destroy'])->name('instructor.question-bank.topics.destroy');
+
+        // Bank Soal Assessment (topik dengan bank = assessment), terpisah dari Bank Soal Kuis
+        Route::prefix('/instructor/assessment-bank')->name('instructor.assessment-bank.')->group(function () {
+            Route::get('/topics', [AssessmentBankController::class, 'index'])->name('topics.index');
+            Route::get('/topics/create', [AssessmentBankController::class, 'create'])->name('topics.create');
+            Route::post('/topics', [AssessmentBankController::class, 'store'])->name('topics.store');
+            Route::get('/topics/{topic}/edit', [AssessmentBankController::class, 'edit'])->name('topics.edit');
+            Route::put('/topics/{topic}', [AssessmentBankController::class, 'update'])->name('topics.update');
+            Route::delete('/topics/{topic}', [AssessmentBankController::class, 'destroy'])->name('topics.destroy');
+
+            Route::get('/topics/{topic}/bundles', [AssessmentBundleController::class, 'index'])->name('bundles.index');
+            Route::get('/topics/{topic}/bundles/create', [AssessmentBundleController::class, 'create'])->name('bundles.create');
+            Route::post('/topics/{topic}/bundles', [AssessmentBundleController::class, 'store'])->name('bundles.store');
+            Route::get('/bundles/{bundle}/edit', [AssessmentBundleController::class, 'edit'])->name('bundles.edit');
+            Route::put('/bundles/{bundle}', [AssessmentBundleController::class, 'update'])->name('bundles.update');
+            Route::post('/bundles/{bundle}/duplicate', [AssessmentBundleController::class, 'duplicate'])->name('bundles.duplicate');
+            Route::delete('/bundles/{bundle}', [AssessmentBundleController::class, 'destroy'])->name('bundles.destroy');
+            Route::get('/bundles/{bundle}/audio', [AssessmentBundleController::class, 'audio'])->name('bundles.audio');
+
+            // Pratinjau (Run 9b): tanpa simpan. Editor mengirim data form yang belum disimpan.
+            Route::post('/topics/{topic}/bundles/preview', [AssessmentPreviewController::class, 'draft'])->middleware('throttle:60,1,assessment-preview')->name('bundles.preview');
+            Route::get('/bundles/{bundle}/preview', [AssessmentPreviewController::class, 'showBundle'])->name('bundles.preview.show');
+            Route::post('/bundles/{bundle}/preview', [AssessmentPreviewController::class, 'gradeBundle'])->middleware('throttle:60,1,assessment-preview')->name('bundles.preview.grade');
+        });
+
+        // Kelola Soal Assessment: part, bundle per part, tabel konversi (pemilik kursus)
+        Route::prefix('/instructor/assessments/{assessment}')->name('instructor.assessments.')->group(function () {
+            Route::get('/manage', [AssessmentPartController::class, 'manage'])->name('manage');
+            Route::post('/parts', [AssessmentPartController::class, 'storePart'])->name('parts.store');
+            Route::post('/parts/reorder', [AssessmentPartController::class, 'reorderParts'])->name('parts.reorder');
+            Route::put('/parts/{part}', [AssessmentPartController::class, 'updatePart'])->whereNumber('part')->name('parts.update');
+            Route::delete('/parts/{part}', [AssessmentPartController::class, 'destroyPart'])->whereNumber('part')->name('parts.destroy');
+            Route::put('/parts/{part}/bundles', [AssessmentPartController::class, 'syncBundles'])->whereNumber('part')->name('parts.bundles.sync');
+            Route::put('/conversion', [AssessmentPartController::class, 'updateConversion'])->name('conversion.update');
+            Route::get('/preview', [AssessmentPreviewController::class, 'showAssessment'])->name('preview');
+            Route::post('/preview', [AssessmentPreviewController::class, 'gradeAssessment'])->middleware('throttle:60,1,assessment-preview')->name('preview.grade');
+        });
+
+        // Unggah audio bundle bertahap (potongan 2 MB), disimpan privat
+        Route::prefix('/instructor/assessment-audio/uploads')->name('instructor.assessment-audio.uploads.')
+            ->middleware('throttle:60,1,assessment-audio')->group(function () {
+                Route::post('/', [AssessmentAudioUploadController::class, 'store'])->name('store');
+                Route::post('/{upload}/chunks/{index}', [AssessmentAudioUploadController::class, 'chunk'])
+                    ->whereUuid('upload')->whereNumber('index')->name('chunks.store');
+                Route::post('/{upload}/complete', [AssessmentAudioUploadController::class, 'complete'])
+                    ->whereUuid('upload')->name('complete');
+            });
 
         // Image upload for the rich text question editor
         Route::post('/instructor/question-images', QuestionImageController::class)

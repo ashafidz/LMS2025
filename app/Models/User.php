@@ -99,6 +99,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'diamond_balance',
         'equipped_badge_id',
         'email_verified_at',
+        'can_impersonate',
     ];
 
     /**
@@ -263,6 +264,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'can_impersonate' => 'boolean',
         ];
     }
 }

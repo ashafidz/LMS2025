@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Instructor;
 
 use App\Http\Controllers\Controller;
+use App\Models\Assessment;
 use App\Models\Course;
 use App\Models\CourseCategory;
 use App\Services\CourseMediaCleanupService;
@@ -225,6 +226,10 @@ class CourseController extends Controller
                             $newLessonable->push(); // Simpan kuis baru untuk mendapatkan ID
                             $questionIds = $lessonable->questions()->pluck('questions.id');
                             $newLessonable->questions()->sync($questionIds);
+                        } elseif ($lesson->lessonable_type === Assessment::class) {
+                            // Profil, jenis, jadwal dan tabel konversi ikut replicate(); attempt tidak disalin
+                            $newLessonable->save();
+                            $this->cloneAssessmentParts($lessonable, $newLessonable);
                         } else {
                             $newLessonable->save();
                         }
@@ -246,6 +251,23 @@ class CourseController extends Controller
         }
 
         return redirect()->route('instructor.courses.index')->with('success', 'Kursus berhasil di-clone.');
+    }
+
+    /**
+     * Part (judul, section, menit, posisi) dan susunan bundle-nya ke assessment hasil clone. Bundle tetap bundle
+     * yang sama di bank soal (bukan salinan); bundle yang sudah dihapus (soft delete) dilewati.
+     */
+    private function cloneAssessmentParts(Assessment $source, Assessment $target): void
+    {
+        foreach ($source->parts()->with('bundles')->get() as $part) {
+            $newPart = $part->replicate();
+            $newPart->assessment_id = $target->id;
+            $newPart->save();
+
+            $newPart->bundles()->attach(
+                $part->bundles->mapWithKeys(fn ($bundle) => [$bundle->id => ['position' => $bundle->pivot->position]])->all()
+            );
+        }
     }
 
     /**
