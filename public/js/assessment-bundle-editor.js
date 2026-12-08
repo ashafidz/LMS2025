@@ -15,6 +15,7 @@
 
     var state = JSON.parse(stateEl.textContent || '{}');
     var mechanism = state.mechanism;
+    var hasBuilder = !!state.builder;
     var locked = form.getAttribute('data-locked') === '1';
     var itemsEl = document.getElementById('bundle-items');
     var poolEl = document.getElementById('bundle-pool');
@@ -356,18 +357,20 @@
     }
 
     var addButton = document.getElementById('bundle-add-item');
-    if (addButton) {
-        addButton.addEventListener('click', function () {
-            collect();
-            state.items.push(newItem());
-            render();
-        });
-    }
-    if (reusableEl) {
-        reusableEl.addEventListener('change', updateWarning);
-    }
+    if (!hasBuilder && itemsEl) {
+        if (addButton) {
+            addButton.addEventListener('click', function () {
+                collect();
+                state.items.push(newItem());
+                render();
+            });
+        }
+        if (reusableEl) {
+            reusableEl.addEventListener('change', updateWarning);
+        }
 
-    render();
+        render();
+    }
 
     // ---------- teks bacaan (Jodit) ----------
 

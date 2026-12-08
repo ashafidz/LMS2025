@@ -49,6 +49,7 @@ class AssessmentBundle extends Model
         'audio_duration_sec',
         'image_path',
         'pool',
+        'layout',
         'settings',
     ];
 
@@ -57,6 +58,7 @@ class AssessmentBundle extends Model
         return [
             'audio_duration_sec' => 'integer',
             'pool' => 'array',
+            'layout' => 'array',
             'settings' => 'array',
         ];
     }

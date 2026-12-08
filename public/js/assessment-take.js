@@ -228,10 +228,20 @@
             return;
         }
         var max = parseInt(itemEl.getAttribute('data-max-words'), 10);
+        if (!max || isNaN(max)) {
+            counter.hidden = true;
+            return;
+        }
         var count = wordCount(inputsOf(itemEl)[0].value);
         counter.textContent = count + '/' + max + ' kata';
-        counter.classList.toggle('text-danger', count > max);
-        counter.classList.toggle('text-muted', count <= max);
+        if (itemEl.classList.contains('rs-at__gap')) {
+            counter.hidden = count <= max;
+            counter.classList.add('text-danger');
+            counter.classList.remove('text-muted');
+        } else {
+            counter.classList.toggle('text-danger', count > max);
+            counter.classList.toggle('text-muted', count <= max);
+        }
     }
 
     // ---------- Navigasi nomor ----------
@@ -287,7 +297,12 @@
         }
         var button = itemEls[id].querySelector('[data-flag]');
         button.setAttribute('aria-pressed', on ? 'true' : 'false');
-        button.textContent = on ? 'Ditandai' : 'Tandai';
+        if (button.getAttribute('data-flag-compact') === '1') {
+            button.setAttribute('title', on ? 'Ditandai' : 'Tandai');
+            button.classList.toggle('is-flagged', !!on);
+        } else {
+            button.textContent = on ? 'Ditandai' : 'Tandai';
+        }
         updateNav(id);
     }
 
@@ -746,6 +761,12 @@
         }).length;
     }
 
+    function flaggedCount() {
+        return Object.keys(itemEls).filter(function (id) {
+            return !!flags[id];
+        }).length;
+    }
+
     function submit(note) {
         if (finished) {
             return Promise.resolve();
@@ -775,10 +796,20 @@
             return;
         }
         var left = unansweredCount();
+        var flagged = flaggedCount();
+        var notes = [];
+        if (left) {
+            notes.push('Masih ada ' + left + ' soal belum dijawab.');
+        }
+        if (flagged) {
+            notes.push('Ada ' + flagged + ' soal yang masih ditandai.');
+        }
+        notes.push('Setelah dikirim, jawaban tidak bisa diubah. Yakin ingin melanjutkan?');
         confirmDialog({
             title: 'Kirim jawaban?',
-            text: (left ? 'Masih ada ' + left + ' soal belum dijawab. ' : '') + 'Setelah dikirim, jawaban tidak bisa diubah.',
-            confirmText: 'Ya, kirim'
+            text: notes.join(' '),
+            confirmText: 'Ya, kirim',
+            danger: flagged > 0 || left > 0
         }).then(function (ok) {
             if (ok) {
                 submit('Mengirim jawaban...');

@@ -28,4 +28,23 @@
     }
 
     document.querySelectorAll('[data-impersonation-banner] [data-expires]').forEach(start);
+
+    var banner = document.querySelector('[data-impersonation-banner][data-blocked-message]');
+    if (banner) {
+        var blockedMessage = banner.getAttribute('data-blocked-message');
+        var showBlockedModal = function () {
+            if (typeof window.rsAlert === 'function') {
+                window.rsAlert({
+                    title: 'Aksi dibatasi',
+                    text: blockedMessage,
+                    icon: 'warning'
+                });
+            }
+        };
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', showBlockedModal);
+        } else {
+            showBlockedModal();
+        }
+    }
 })();

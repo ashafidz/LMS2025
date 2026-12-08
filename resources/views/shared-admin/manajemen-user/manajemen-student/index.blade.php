@@ -19,31 +19,12 @@
 
                             <!--  project and team member start -->
                             <div class="col-sm-12">
-                                <div class="card table-card">
+                                <div class="card">
                                     <div class="card-header">
                                         <h5>Daftar Siswa</h5>
-                                        <p>Siswa yang terdaftar di Ruang Studi.</p>
-                                        <div class="card-header-right">
-                                            {{-- <ul class="list-unstyled card-option">
-                                                <li>
-                                                    <i class="fa fa fa-wrench open-card-option"></i>
-                                                </li>
-                                                <li>
-                                                    <i class="fa fa-window-maximize full-card"></i>
-                                                </li>
-                                                <li>
-                                                    <i class="fa fa-minus minimize-card"></i>
-                                                </li>
-                                                <li>
-                                                    <i class="fa fa-refresh reload-card"></i>
-                                                </li>
-                                                <li>
-                                                    <i class="fa fa-trash close-card"></i>
-                                                </li>
-                                            </ul> --}}
-                                        </div>
+                                        <span>Siswa yang terdaftar di Ruang Studi.</span>
                                     </div>
-                                    <div class="card-block">
+                                    <div class="card-block table-border-style">
                                         <x-dash.list-toolbar placeholder="Cari nama, email, atau NIM/NIP/NIDN..." label="Cari siswa" />
                                         <div class="table-responsive">
                                             <table class="table table-hover">
@@ -118,11 +99,12 @@
                                                                 </span>
                                                             </td>
                                                             <td>
-                                                                @if ($student_status_data->student_status === 'active') 
-                                                                    <div class="btn-group d-flex justify-content-center" role="group">
+                                                                @if ($student_status_data->student_status === 'active')
+                                                                    <div class="d-flex flex-wrap justify-content-center align-items-center" style="gap: .375rem;">
                                                                         <form
                                                                             action="{{ $actionRouteDeactive }}"
                                                                             method="POST"
+                                                                            class="d-inline"
                                                                             data-confirm="Apakah kamu yakin ingin menonaktifkan student ini?" data-confirm-danger data-confirm-ok="Ya, nonaktifkan">
                                                                             @csrf
                                                                             @method('PATCH')
@@ -132,7 +114,7 @@
                                                                         @include('partials.impersonate-button', ['target' => $student_status_data->user])
                                                                     </div>
                                                                 @elseif ($student_status_data->student_status === 'deactive')
-                                                                    <div class="btn-group d-flex justify-content-center" role="group">
+                                                                    <div class="d-flex justify-content-center">
                                                                         <form
                                                                             action="{{ $actionRouteReactivate }}"
                                                                             method="POST"

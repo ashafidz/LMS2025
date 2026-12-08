@@ -8,6 +8,8 @@
     $preview = $preview ?? false;
     $numberLabel = fn (?array $n) => $n === null ? '?' : ($n[0] === $n[1] ? (string) $n[0] : $n[0].'-'.$n[1]);
     $split = $bundle['passage'] !== null && $bundle['passage'] !== '';
+    $layout = is_array($bundle['layout'] ?? null) ? $bundle['layout'] : null;
+    $layoutType = $layout['type'] ?? null;
 @endphp
 <article class="card rs-at__bundle {{ $split ? 'rs-at__bundle--split' : '' }}" data-bundle-id="{{ $bundle['id'] }}">
     <div class="card-body">
@@ -64,60 +66,74 @@
                     <p class="small text-muted">Format jawaban: {{ $bundle['settings']['answer_format'] }}</p>
                 @endif
 
-                @foreach ($bundle['items'] as $item)
-                    @php $num = $numberLabel($item['number']); @endphp
-                    <div class="rs-at__item" id="rs-at-item-{{ $item['id'] }}" data-item-id="{{ $item['id'] }}"
-                        data-mechanism="{{ $item['mechanism'] }}" data-number="{{ $num }}"
-                        @if ($item['choose']) data-choose="{{ $item['choose'] }}" @endif
-                        @if ($item['max_words']) data-max-words="{{ $item['max_words'] }}" @endif>
-                        <div class="rs-at__item-head">
-                            <span class="rs-at__num">{{ $num }}.</span>
-                            <button type="button" class="btn btn-link btn-sm rs-at__flag" data-flag aria-pressed="false">Tandai</button>
+                @if ($layoutType === 'inline_gaps')
+                    <div class="rs-at__box rs-at__box--notes">
+                        @if (! empty($layout['title']))
+                            <h6 class="rs-at__box-title">{{ $layout['title'] }}</h6>
+                        @endif
+                        <div class="rs-rich rs-at__box-body">
+                            {!! \App\Services\Assessment\LayoutRenderer::renderInlineGaps($bundle) !!}
                         </div>
-                        @if ($item['prompt'])
-                            <div class="rs-rich rs-at__prompt">{!! $item['prompt'] !!}</div>
-                        @endif
-
-                        @switch ($item['mechanism'])
-                            @case ('choice')
-                            @case ('multi_pick')
-                                @php $type = $item['mechanism'] === 'choice' ? 'radio' : 'checkbox'; @endphp
-                                @if ($type === 'checkbox')
-                                    <p class="small text-muted mb-1">Pilih {{ $item['choose'] }} jawaban.</p>
-                                @endif
-                                @foreach ($item['options'] ?? [] as $opt)
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="{{ $type }}" name="rs-at-{{ $item['id'] }}" id="rs-at-{{ $item['id'] }}-{{ $opt['letter'] }}" value="{{ $opt['letter'] }}" data-answer>
-                                        <label class="form-check-label" for="rs-at-{{ $item['id'] }}-{{ $opt['letter'] }}"><strong>{{ $opt['letter'] }}.</strong> <span class="rs-rich">{!! $opt['text'] !!}</span></label>
-                                    </div>
-                                @endforeach
-                                @break
-
-                            @case ('match')
-                                <select class="form-control rs-at__select" data-answer aria-label="Jawaban nomor {{ $num }}">
-                                    <option value="">Pilih</option>
-                                    @foreach ($bundle['pool'] ?? [] as $opt)
-                                        <option value="{{ $opt['letter'] }}">{{ $opt['letter'] }}</option>
-                                    @endforeach
-                                </select>
-                                @break
-
-                            @case ('fill')
-                                <input type="text" class="form-control rs-at__fill" data-answer maxlength="255" autocomplete="off" spellcheck="false" aria-label="Jawaban nomor {{ $num }}">
-                                @if ($item['max_words'])
-                                    <small class="text-muted" data-word-count>0/{{ $item['max_words'] }} kata</small>
-                                @endif
-                                @break
-
-                            @default
-                                {{-- writing dan mechanism lain: teks bebas. Halaman writing lengkap di Run 10. --}}
-                                <textarea class="form-control" rows="8" maxlength="20000" data-answer aria-label="Jawaban nomor {{ $num }}"></textarea>
-                        @endswitch
-                        @if ($preview)
-                            @include('instructor.assessments.preview._item_key', ['key' => $keys[$item['id']] ?? null])
-                        @endif
                     </div>
-                @endforeach
+                    @if ($preview)
+                        @include('instructor.assessments.preview._layout_keys', ['bundle' => $bundle, 'keys' => $keys ?? []])
+                    @endif
+                @else
+                    @foreach ($bundle['items'] as $item)
+                        @php $num = $numberLabel($item['number']); @endphp
+                        <div class="rs-at__item" id="rs-at-item-{{ $item['id'] }}" data-item-id="{{ $item['id'] }}"
+                            data-mechanism="{{ $item['mechanism'] }}" data-number="{{ $num }}"
+                            @if ($item['choose']) data-choose="{{ $item['choose'] }}" @endif
+                            @if ($item['max_words']) data-max-words="{{ $item['max_words'] }}" @endif>
+                            <div class="rs-at__item-head">
+                                <span class="rs-at__num">{{ $num }}.</span>
+                                <button type="button" class="btn btn-link btn-sm rs-at__flag" data-flag aria-pressed="false">Tandai</button>
+                            </div>
+                            @if ($item['prompt'])
+                                <div class="rs-rich rs-at__prompt">{!! $item['prompt'] !!}</div>
+                            @endif
+
+                            @switch ($item['mechanism'])
+                                @case ('choice')
+                                @case ('multi_pick')
+                                    @php $type = $item['mechanism'] === 'choice' ? 'radio' : 'checkbox'; @endphp
+                                    @if ($type === 'checkbox')
+                                        <p class="small text-muted mb-1">Pilih {{ $item['choose'] }} jawaban.</p>
+                                    @endif
+                                    @foreach ($item['options'] ?? [] as $opt)
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="{{ $type }}" name="rs-at-{{ $item['id'] }}" id="rs-at-{{ $item['id'] }}-{{ $opt['letter'] }}" value="{{ $opt['letter'] }}" data-answer>
+                                            <label class="form-check-label" for="rs-at-{{ $item['id'] }}-{{ $opt['letter'] }}"><strong>{{ $opt['letter'] }}.</strong> <span class="rs-rich">{!! $opt['text'] !!}</span></label>
+                                        </div>
+                                    @endforeach
+                                    @break
+
+                                @case ('match')
+                                    <select class="form-control rs-at__select" data-answer aria-label="Jawaban nomor {{ $num }}">
+                                        <option value="">Pilih</option>
+                                        @foreach ($bundle['pool'] ?? [] as $opt)
+                                            <option value="{{ $opt['letter'] }}">{{ $opt['letter'] }}</option>
+                                        @endforeach
+                                    </select>
+                                    @break
+
+                                @case ('fill')
+                                    <input type="text" class="form-control rs-at__fill" data-answer maxlength="255" autocomplete="off" spellcheck="false" aria-label="Jawaban nomor {{ $num }}">
+                                    @if ($item['max_words'])
+                                        <small class="text-muted" data-word-count>0/{{ $item['max_words'] }} kata</small>
+                                    @endif
+                                    @break
+
+                                @default
+                                    {{-- writing dan mechanism lain: teks bebas. Halaman writing lengkap di Run 10. --}}
+                                    <textarea class="form-control" rows="8" maxlength="20000" data-answer aria-label="Jawaban nomor {{ $num }}"></textarea>
+                            @endswitch
+                            @if ($preview)
+                                @include('instructor.assessments.preview._item_key', ['key' => $keys[$item['id']] ?? null])
+                            @endif
+                        </div>
+                    @endforeach
+                @endif
             </div>
         </div>
     </div>

@@ -10,6 +10,7 @@ use App\Services\Assessment\AudioUploads;
 use App\Services\Assessment\Catalog;
 use App\Support\HtmlSanitizer;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -21,9 +22,13 @@ class StoreAssessmentBundleRequest extends FormRequest
 {
     public const MAX_PASSAGE_BYTES = 1048576;
 
+    public const MAX_LAYOUT_BODY_BYTES = 204800;
+
     public const MAX_ITEMS = 50;
 
     private ?array $catalogRow = null;
+
+    private ?string $cleanLayoutBodyCache = null;
 
     public function authorize(): bool
     {
@@ -52,6 +57,7 @@ class StoreAssessmentBundleRequest extends FormRequest
 
         $mechanism = $row['mechanism'];
         $preset = $row['default_settings']['preset'] ?? null;
+        $builder = $this->builder($row);
 
         $rules += [
             'title' => ['required', 'string', 'max:255'],
@@ -64,9 +70,18 @@ class StoreAssessmentBundleRequest extends FormRequest
             'remove_audio' => ['nullable', 'boolean'],
             'items' => ['required', 'array', 'min:1', 'max:'.self::MAX_ITEMS],
             'items.*' => ['array'],
-            'items.*.prompt' => ['required', 'string', 'max:2000'],
+            'items.*.prompt' => [$builder !== null ? 'nullable' : 'required', 'string', 'max:2000'],
             'items.*.explanation' => ['nullable', 'string', 'max:2000'],
         ];
+
+        if ($builder === 'inline_gaps') {
+            $rules += [
+                'layout' => ['required', 'array'],
+                'layout.type' => ['required', 'string', Rule::in(['inline_gaps'])],
+                'layout.title' => ['nullable', 'string', 'max:255'],
+                'layout.body' => ['required', 'string', 'max:'.self::MAX_LAYOUT_BODY_BYTES],
+            ];
+        }
 
         if ($mechanism === AssessmentItem::MECHANISM_FILL) {
             $rules += [
@@ -144,6 +159,11 @@ class StoreAssessmentBundleRequest extends FormRequest
             'settings.max_words.integer' => 'Batas kata harus berupa angka.',
             'settings.max_words.min' => 'Batas kata minimal :min.',
             'settings.max_words.max' => 'Batas kata maksimal :max.',
+            'layout.required' => 'Isi kotak/catatan wajib diisi.',
+            'layout.type.in' => 'Tipe tata letak tidak sesuai.',
+            'layout.title.max' => 'Judul kotak/catatan maksimal :max karakter.',
+            'layout.body.required' => 'Teks isi celah wajib diisi.',
+            'layout.body.max' => 'Teks isi celah terlalu besar (maksimal 200 KB).',
         ];
     }
 
@@ -174,9 +194,21 @@ class StoreAssessmentBundleRequest extends FormRequest
                 $validator->errors()->add('passage', 'Teks bacaan wajib diisi.');
             }
 
+            $items = array_values((array) $this->input('items', []));
+            if ($this->builder($row) === 'inline_gaps') {
+                $rawBody = (string) $this->input('layout.body', '');
+                if (strlen($rawBody) > self::MAX_LAYOUT_BODY_BYTES) {
+                    $validator->errors()->add('layout.body', 'Teks isi celah terlalu besar (maksimal 200 KB).');
+                }
+                if ($this->hasDataImage($rawBody)) {
+                    $validator->errors()->add('layout.body', 'Gambar base64 tidak diperbolehkan pada kotak/catatan.');
+                }
+                $this->validateInlineGapTokens($validator, $this->cleanLayoutBody(), count($items));
+            }
+
             $poolLetters = self::letters(count((array) $this->input('pool', [])));
 
-            foreach (array_values((array) $this->input('items', [])) as $i => $item) {
+            foreach ($items as $i => $item) {
                 $n = $i + 1;
 
                 switch ($row['mechanism']) {
@@ -265,12 +297,23 @@ class StoreAssessmentBundleRequest extends FormRequest
             ? HtmlSanitizer::clean($this->input('passage'))
             : null;
 
+        $layout = null;
+        if ($this->builder($row) === 'inline_gaps') {
+            $layoutTitle = trim((string) $this->input('layout.title', ''));
+            $layout = [
+                'type' => 'inline_gaps',
+                'title' => $layoutTitle === '' ? null : $layoutTitle,
+                'body' => $this->cleanLayoutBody(),
+            ];
+        }
+
         $attributes = [
             'title' => trim($this->input('title')),
             'instructions' => $this->cleanOrNull($this->input('instructions')),
             'stimulus_type' => $row['stimulus'],
             'passage' => $passage,
             'pool' => $mechanism === AssessmentItem::MECHANISM_MATCH ? $this->letterRows((array) $this->input('pool')) : null,
+            'layout' => $layout,
             'settings' => $settings,
         ];
 
@@ -295,6 +338,8 @@ class StoreAssessmentBundleRequest extends FormRequest
         $row = $this->row();
         $mechanism = $row['mechanism'];
         $preset = $row['default_settings']['preset'] ?? null;
+        $builder = $this->builder($row);
+        $cleanLayoutBody = $builder === 'inline_gaps' ? $this->cleanLayoutBody() : '';
         $rows = [];
 
         foreach (array_values((array) $this->input('items')) as $i => $item) {
@@ -326,10 +371,15 @@ class StoreAssessmentBundleRequest extends FormRequest
                     $answer = ['correct' => $item['correct']];
             }
 
+            $prompt = trim((string) ($item['prompt'] ?? ''));
+            $cleanPrompt = $builder === 'inline_gaps' && $prompt === ''
+                ? e($this->inlineGapPrompt($cleanLayoutBody, $i))
+                : HtmlSanitizer::clean($prompt);
+
             $rows[] = [
                 'position' => $i + 1,
                 'mechanism' => $mechanism,
-                'prompt' => HtmlSanitizer::clean($item['prompt']),
+                'prompt' => $cleanPrompt,
                 'options' => $options,
                 'answer' => $answer,
                 'points' => $points,
@@ -384,6 +434,73 @@ class StoreAssessmentBundleRequest extends FormRequest
     private function hasDataImage(string $html): bool
     {
         return (bool) preg_match('/src\s*=\s*["\']?\s*data:/i', $html);
+    }
+
+    private function builder(?array $row): ?string
+    {
+        return $row === null ? null : Catalog::builderOf($row);
+    }
+
+    private function cleanLayoutBody(): string
+    {
+        if ($this->cleanLayoutBodyCache === null) {
+            $this->cleanLayoutBodyCache = HtmlSanitizer::clean((string) $this->input('layout.body', ''));
+        }
+
+        return $this->cleanLayoutBodyCache;
+    }
+
+    private function validateInlineGapTokens(Validator $validator, string $cleanBody, int $itemCount): void
+    {
+        preg_match_all('/\{\{(\d+)\}\}/', $cleanBody, $matches);
+        $tokens = $matches[1];
+
+        if (count($tokens) < 1) {
+            $validator->errors()->add('layout.body', 'Sisipkan minimal satu kotak kosong (celah) di dalam teks.');
+
+            return;
+        }
+        if (count($tokens) > self::MAX_ITEMS) {
+            $validator->errors()->add('layout.body', 'Satu bundle berisi paling banyak '.self::MAX_ITEMS.' kotak kosong.');
+
+            return;
+        }
+
+        $expected = $itemCount > 0 ? array_map('strval', range(0, $itemCount - 1)) : [];
+        if ($tokens !== $expected) {
+            $validator->errors()->add('layout.body', 'Urutan kotak kosong di teks tidak cocok dengan daftar kunci jawaban (harus berurutan tanpa duplikat).');
+        }
+    }
+
+    /**
+     * Buat cuplikan konteks otomatis <= 255 karakter dari teks sekitar token {{i}} untuk kolom prompt.
+     */
+    private function inlineGapPrompt(string $cleanBody, int $index): string
+    {
+        $text = preg_replace('/<\/(?:p|div|li|h[1-6]|tr)>|<br\s*\/?>/i', "\n", $cleanBody) ?? $cleanBody;
+        $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $token = '{{'.$index.'}}';
+
+        foreach (preg_split('/\r?\n+/', $text) ?: [] as $line) {
+            if (! str_contains($line, $token)) {
+                continue;
+            }
+            $normalized = trim((string) preg_replace('/[ \t]+/', ' ', $line));
+            $withBlank = trim((string) preg_replace('/\{\{\d+\}\}/', '___', str_replace($token, '___', $normalized)));
+
+            if (mb_strlen($withBlank) <= 255) {
+                return $withBlank;
+            }
+
+            $pos = mb_strpos($normalized, $token);
+            $start = $pos === false ? 0 : max(0, $pos - 90);
+            $slice = mb_substr($normalized, $start, 220);
+            $snippet = trim((string) preg_replace('/\{\{\d+\}\}/', '___', $slice));
+
+            return Str::limit($snippet, 255, '');
+        }
+
+        return 'Celah '.($index + 1).': ___';
     }
 
     /**

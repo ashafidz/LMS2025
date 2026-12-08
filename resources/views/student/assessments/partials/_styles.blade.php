@@ -1,13 +1,16 @@
 {{-- Gaya tampilan soal Assessment, dipakai halaman pengerjaan siswa dan pratinjau instructor (Run 9b). --}}
 <style>
-    .rs-at__bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 12px; }
-    .rs-at__bar-title { flex: 1 1 240px; min-width: 0; }
-    .rs-at__bar-title strong { display: block; }
-    .rs-at__timer { font-variant-numeric: tabular-nums; font-size: 1.35rem; font-weight: 700; }
-    .rs-at__timer.is-low { color: #c0392b; }
-    .rs-at__save { font-size: .85rem; color: #6c757d; min-width: 140px; }
+    .rs-at__bar { position: sticky; top: 0; z-index: 20; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 16px; margin-bottom: 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 2px 8px rgba(15, 23, 42, .06); }
+    .rs-at__bar-title { flex: 1 1 220px; min-width: 0; }
+    .rs-at__bar-heading { display: block; font-size: 1rem; line-height: 1.3; }
+    .rs-at__bar-sub { display: block; font-size: .85rem; }
+    .rs-at__bar-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 14px; }
+    .rs-at__bar-status { display: flex; align-items: center; gap: 10px; }
+    .rs-at__timer { font-variant-numeric: tabular-nums; font-size: 1.15rem; font-weight: 700; padding: 3px 10px; border-radius: 6px; background: #f1f5f9; color: #1e293b; }
+    .rs-at__timer.is-low { background: #fdecea; color: #c0392b; }
+    .rs-at__save { font-size: .82rem; color: #6c757d; white-space: nowrap; }
     .rs-at__save.is-error { color: #c0392b; }
-    .rs-at__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .rs-at__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .rs-at__nav-wrap { margin-bottom: 12px; }
     .rs-at__nav { display: flex; flex-wrap: wrap; gap: 6px; }
     .rs-at__nav button { min-width: 2.6rem; padding: 4px 6px; border: 1px solid #c8ccd4; border-radius: 4px; background: #fff; font-variant-numeric: tabular-nums; }
@@ -37,5 +40,24 @@
         .rs-at__bundle--split .rs-at__split { grid-template-columns: minmax(0, 1fr); }
         .rs-at__bundle--split .rs-at__passage,
         .rs-at__bundle--split .rs-at__questions { max-height: none; overflow: visible; }
+    }
+    .rs-at__box { background: #f8fafc; border: 1px solid #d8dee6; border-radius: 6px; padding: 14px 16px; }
+    .rs-at__box-title { font-weight: 700; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0; }
+    .rs-at__box-body { line-height: 2; }
+    .rs-at__box-body ul, .rs-at__box-body ol { padding-left: 1.35rem; margin-bottom: .5rem; }
+    .rs-at__gap { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; vertical-align: middle; margin: 2px 3px; }
+    .rs-at__gap.is-rejected { opacity: .7; }
+    .rs-at__gap-num { font-weight: 700; font-size: .85rem; color: #334155; font-variant-numeric: tabular-nums; }
+    .rs-at__gap-input { width: 150px; max-width: 100%; height: 30px; padding: 2px 8px; font-size: .92rem; line-height: 1.3; color: #1e293b; background: #fff; border: 1px solid #94a3b8; border-radius: 4px; }
+    .rs-at__gap-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, .15); }
+    .rs-at__gap.is-correct .rs-at__gap-input { border-color: #2e7d32; background: #f0fdf4; color: #166534; }
+    .rs-at__gap.is-partial .rs-at__gap-input { border-color: #b9770e; background: #fffbeb; color: #92400e; }
+    .rs-at__gap.is-wrong .rs-at__gap-input { border-color: #c0392b; background: #fef2f2; color: #991b1b; }
+    .rs-at__gap-flag { border: 0; background: transparent; color: #94a3b8; padding: 0 3px; line-height: 1; font-size: .95rem; cursor: pointer; }
+    .rs-at__gap-flag[aria-pressed="true"], .rs-at__gap-flag.is-flagged { color: #d97706; }
+    .rs-at__gap-words { font-size: .78rem; font-weight: 600; }
+    .rs-pv__layout-keys { display: grid; gap: 6px; }
+    @media (max-width: 480px) {
+        .rs-at__gap-input { width: 120px; }
     }
 </style>

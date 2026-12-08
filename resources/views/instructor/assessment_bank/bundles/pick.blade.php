@@ -43,6 +43,57 @@
                         @endif
                     </div>
                     <div class="card-block">
+                        @php
+                            $wizardSteps = [
+                                1 => [
+                                    'label' => 'Pilih Ujian',
+                                    'value' => $exam !== null ? Catalog::examLabel($exam) : null,
+                                    'url' => route('instructor.assessment-bank.bundles.create', [$topic]),
+                                ],
+                                2 => [
+                                    'label' => 'Pilih Section',
+                                    'value' => $section !== null ? Catalog::sectionLabel($section) : null,
+                                    'url' => $exam !== null ? route('instructor.assessment-bank.bundles.create', [$topic, 'exam' => $exam]) : null,
+                                ],
+                                3 => [
+                                    'label' => 'Pilih Tipe Soal',
+                                    'value' => null,
+                                    'url' => null,
+                                ],
+                            ];
+                        @endphp
+                        <nav aria-label="Tahapan buat bundle" class="mb-4">
+                            <ol class="list-unstyled d-flex flex-wrap align-items-center mb-0 p-2 rounded border bg-light" style="gap: .5rem .75rem;">
+                                @foreach ($wizardSteps as $num => $meta)
+                                    @php
+                                        $isDone = $num < $step;
+                                        $isCurrent = $num === $step;
+                                    @endphp
+                                    <li class="d-flex align-items-center" style="gap: .4rem;" @if ($isCurrent) aria-current="step" @endif>
+                                        <span class="badge rounded-pill {{ $isCurrent ? 'badge-primary' : ($isDone ? 'badge-success' : 'badge-secondary') }}" style="min-width: 1.5rem;">
+                                            @if ($isDone)
+                                                <i class="fa fa-check" aria-hidden="true"></i>
+                                            @else
+                                                {{ $num }}
+                                            @endif
+                                        </span>
+                                        @if ($isDone && $meta['url'])
+                                            <a href="{{ $meta['url'] }}" class="small font-weight-bold text-dark">
+                                                {{ $meta['label'] }}@if ($meta['value']): <span class="text-primary">{{ $meta['value'] }}</span>@endif
+                                            </a>
+                                        @elseif ($isCurrent)
+                                            <span class="small font-weight-bold text-primary">{{ $meta['label'] }}</span>
+                                        @else
+                                            <span class="small text-muted">{{ $meta['label'] }}</span>
+                                        @endif
+                                    </li>
+                                    @if (! $loop->last)
+                                        <li class="text-muted small" aria-hidden="true">/</li>
+                                    @endif
+                                @endforeach
+                            </ol>
+                        </nav>
+
                         @if ($step === 1)
                             <div class="list-group">
                                 @foreach (Catalog::editorExams() as $option)

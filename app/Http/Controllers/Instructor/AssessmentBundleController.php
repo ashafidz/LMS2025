@@ -301,8 +301,10 @@ class AssessmentBundleController extends Controller
 
         return [
             'mechanism' => $row['mechanism'],
+            'builder' => Catalog::builderOf($row),
             'preset' => $row['default_settings']['preset'] ?? null,
             'presetOptions' => isset($row['default_settings']['preset']) ? Catalog::PRESET_OPTIONS[$row['default_settings']['preset']] : null,
+            'layout' => old('layout', $bundle?->layout),
             'items' => old('items', $items),
             'pool' => old('pool', array_column($bundle?->pool ?? [], 'text')),
             'optionsReusable' => (bool) old('settings.options_reusable', $settings['options_reusable'] ?? false),

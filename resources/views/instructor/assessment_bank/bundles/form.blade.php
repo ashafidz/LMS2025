@@ -7,11 +7,21 @@
 
     $isEdit = $bundle !== null;
     $mechanism = $row['mechanism'];
+    $builder = Catalog::builderOf($row);
+    $needsJodit = $row['stimulus'] === 'passage' || $builder === 'inline_gaps';
     $settings = $bundle?->settings ?? $row['default_settings'];
     $hasImage = in_array($row['stimulus'], ['image', 'audio_image'], true);
     $hasAudio = in_array($row['stimulus'], ['audio', 'audio_image'], true);
     $typeLabel = Catalog::label($exam, $section, $row['key']);
 @endphp
+
+@if ($builder === 'inline_gaps')
+    @push('styles')
+        <style>
+            .rs-gap-chip { display: inline-block; padding: 1px 8px; margin: 0 2px; border-radius: 4px; background: #e0f2fe; border: 1px solid #0284c7; color: #0369a1; font-weight: 700; font-size: .88em; user-select: none; }
+        </style>
+    @endpush
+@endif
 
 @section('content')
 <div class="pcoded-content rs-page-form">
@@ -208,13 +218,47 @@
                         </div>
                     @endif
 
-                    <div class="card">
-                        <div class="card-header"><h5>Butir soal</h5></div>
-                        <div class="card-block">
-                            <div id="bundle-items"></div>
-                            <button type="button" id="bundle-add-item" class="btn btn-outline-primary" @disabled($locked)>Tambah butir</button>
+                    @if ($builder === 'inline_gaps')
+                        @php
+                            $layoutState = old('layout', $bundle?->layout);
+                            $layoutTitle = is_array($layoutState) ? ($layoutState['title'] ?? '') : '';
+                            $layoutBody = is_array($layoutState) ? ($layoutState['body'] ?? '') : '';
+                        @endphp
+                        <div class="card" id="bundle-inline-gaps-card">
+                            <div class="card-header">
+                                <h5>Susunan Kotak / Catatan &amp; Kunci Jawaban</h5>
+                                <span>Sisipkan kotak kosong langsung di dalam teks catatan atau ringkasan.</span>
+                            </div>
+                            <div class="card-block">
+                                <input type="hidden" name="layout[type]" value="inline_gaps">
+                                <div class="form-group">
+                                    <label for="layout_title">Judul kotak/catatan (opsional)</label>
+                                    <input type="text" name="layout[title]" id="layout_title" class="form-control" maxlength="255"
+                                           placeholder="contoh: Hotel Booking Form"
+                                           value="{{ $layoutTitle }}" @disabled($locked)>
+                                </div>
+                                <div class="form-group">
+                                    <div class="d-flex flex-wrap align-items-center justify-content-between mb-2" style="gap: .5rem">
+                                        <label for="layout_body" class="mb-0">Teks kotak/catatan</label>
+                                        <button type="button" id="builder-insert-gap" class="btn btn-outline-primary btn-sm" @disabled($locked)>+ Sisip Kotak Kosong</button>
+                                    </div>
+                                    <textarea name="layout[body]" id="layout_body" class="form-control" rows="10" @disabled($locked)>{{ $layoutBody }}</textarea>
+                                    <small class="form-text text-muted">Letakkan kursor di posisi celah lalu klik "+ Sisip Kotak Kosong". Nomor celah diperbarui otomatis sesuai urutan baca.</small>
+                                </div>
+                                <hr>
+                                <h6 class="mb-3">Kunci Jawaban &amp; Pembahasan</h6>
+                                <div id="builder-gap-keys"></div>
+                            </div>
                         </div>
-                    </div>
+                    @else
+                        <div class="card">
+                            <div class="card-header"><h5>Butir soal</h5></div>
+                            <div class="card-block">
+                                <div id="bundle-items"></div>
+                                <button type="button" id="bundle-add-item" class="btn btn-outline-primary" @disabled($locked)>Tambah butir</button>
+                            </div>
+                        </div>
+                    @endif
 
                     <div class="rs-form-actions">
                         <a href="{{ route('instructor.assessment-bank.bundles.index', $topic) }}" class="btn btn-secondary">Kembali</a>
@@ -232,10 +276,13 @@
 @endsection
 
 @push('scripts')
-@if ($row['stimulus'] === 'passage')
+@if ($needsJodit)
     <link href="{{ asset('vendor/jodit/jodit.min.css') }}" rel="stylesheet">
     <script src="{{ asset('vendor/jodit/jodit.min.js') }}"></script>
     <script src="{{ asset('js/rs-image-shrink.js') }}"></script>
+@endif
+@if ($builder !== null)
+    <script src="{{ asset('js/assessment-bundle-builders.js') }}"></script>
 @endif
 <script src="{{ asset('js/assessment-bundle-editor.js') }}"></script>
 @if ($hasAudio && ! $locked)

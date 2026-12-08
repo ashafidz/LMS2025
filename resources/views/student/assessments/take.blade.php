@@ -28,17 +28,21 @@
 
                             <header class="card rs-at__bar">
                                 <div class="rs-at__bar-title">
-                                    <strong>{{ $assessment->title }}</strong>
-                                    <span class="text-muted" id="rs-at-part-title">Daftar part</span>
+                                    <strong class="rs-at__bar-heading">{{ $assessment->title }}</strong>
+                                    <span class="rs-at__bar-sub text-muted" id="rs-at-part-title">Daftar part</span>
                                 </div>
-                                <div class="rs-at__timer" id="rs-at-timer" title="Sisa waktu" hidden>--:--</div>
-                                <div class="rs-at__save" id="rs-at-save" role="status" aria-live="polite"></div>
-                                <div class="rs-at__actions">
-                                    @unless ($isExam)
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" id="rs-at-overview-btn" hidden>Daftar part</button>
-                                    @endunless
-                                    <button type="button" class="btn btn-outline-primary btn-sm" id="rs-at-finish-part" hidden>Selesai part</button>
-                                    <button type="button" class="btn btn-primary btn-sm" id="rs-at-submit">Kirim</button>
+                                <div class="rs-at__bar-controls">
+                                    <div class="rs-at__bar-status">
+                                        <div class="rs-at__timer" id="rs-at-timer" title="Sisa waktu" hidden>--:--</div>
+                                        <div class="rs-at__save" id="rs-at-save" role="status" aria-live="polite"></div>
+                                    </div>
+                                    <div class="rs-at__actions">
+                                        @unless ($isExam)
+                                            <button type="button" class="btn btn-outline-secondary btn-sm" id="rs-at-overview-btn" hidden>Daftar part</button>
+                                        @endunless
+                                        <button type="button" class="btn btn-outline-primary btn-sm" id="rs-at-finish-part" hidden>Selesai part</button>
+                                        <button type="button" class="btn btn-primary btn-sm" id="rs-at-submit">Kirim</button>
+                                    </div>
                                 </div>
                             </header>
 

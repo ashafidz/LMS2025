@@ -78,7 +78,7 @@ return [
 
     'ielts.listening.form_completion' => [
         'exam' => 'ielts', 'sections' => ['listening'], 'name' => 'Form Completion',
-        'mechanism' => 'fill', 'stimulus' => 'audio',
+        'mechanism' => 'fill', 'stimulus' => 'audio', 'builder' => 'inline_gaps',
         'description' => 'Peserta melengkapi celah pada formulir dengan kata dari rekaman.',
         'default_instructions' => 'Complete the form below. Write your answers in the gaps.', // bukan kutipan resmi
         'default_settings' => $fillSettings,
@@ -87,7 +87,7 @@ return [
 
     'ielts.listening.note_completion' => [
         'exam' => 'ielts', 'sections' => ['listening'], 'name' => 'Note Completion',
-        'mechanism' => 'fill', 'stimulus' => 'audio',
+        'mechanism' => 'fill', 'stimulus' => 'audio', 'builder' => 'inline_gaps',
         'description' => 'Peserta melengkapi celah pada catatan dengan kata dari rekaman.',
         'default_instructions' => 'Complete the notes below. Write your answers in the gaps.', // bukan kutipan resmi
         'default_settings' => $fillSettings,
@@ -231,7 +231,7 @@ return [
 
     'ielts.reading.summary_completion' => [
         'exam' => 'ielts', 'sections' => ['reading'], 'name' => 'Summary Completion',
-        'mechanism' => 'fill', 'stimulus' => 'passage',
+        'mechanism' => 'fill', 'stimulus' => 'passage', 'builder' => 'inline_gaps',
         'description' => 'Peserta melengkapi ringkasan dengan kata dari teks bacaan.',
         'default_instructions' => 'Complete the summary below. Write your answers in the gaps.', // bukan kutipan resmi
         'default_settings' => $fillSettings,
@@ -241,7 +241,7 @@ return [
 
     'ielts.reading.note_completion' => [
         'exam' => 'ielts', 'sections' => ['reading'], 'name' => 'Note Completion',
-        'mechanism' => 'fill', 'stimulus' => 'passage',
+        'mechanism' => 'fill', 'stimulus' => 'passage', 'builder' => 'inline_gaps',
         'description' => 'Peserta melengkapi catatan dengan kata dari teks bacaan.',
         'default_instructions' => 'Complete the notes below. Write your answers in the gaps.', // bukan kutipan resmi
         'default_settings' => $fillSettings,

@@ -37,20 +37,29 @@
 
                                     <x-dash.list-toolbar placeholder="Cari judul bundle..." label="Cari bundle">
                                         @if ($exams->count() > 1 || $sections->count() > 1 || request()->filled('exam') || request()->filled('section'))
-                                            <div class="d-flex flex-wrap mt-2" style="gap: .5rem">
-                                                <select name="exam" class="form-control no-select2" style="max-width: 12rem" aria-label="Filter ujian">
-                                                    <option value="">Semua ujian</option>
-                                                    @foreach ($exams as $option)
-                                                        <option value="{{ $option }}" @selected(request('exam') === $option)>{{ Catalog::examLabel($option) }}</option>
-                                                    @endforeach
-                                                </select>
-                                                <select name="section" class="form-control no-select2" style="max-width: 12rem" aria-label="Filter section">
-                                                    <option value="">Semua section</option>
-                                                    @foreach ($sections as $option)
-                                                        <option value="{{ $option }}" @selected(request('section') === $option)>{{ Catalog::sectionLabel($option) }}</option>
-                                                    @endforeach
-                                                </select>
-                                                <button type="submit" class="btn btn-secondary">Terapkan</button>
+                                            <div class="d-flex flex-wrap align-items-center mt-2 p-2 rounded border bg-light" style="gap: .5rem .75rem;">
+                                                <div class="d-flex align-items-center" style="gap: .375rem;">
+                                                    <label for="bundle-filter-exam" class="mb-0 small text-muted text-nowrap">Ujian:</label>
+                                                    <select id="bundle-filter-exam" name="exam" class="custom-select custom-select-sm no-select2" style="min-width: 10rem; width: auto;" aria-label="Filter ujian">
+                                                        <option value="">Semua ujian</option>
+                                                        @foreach ($exams as $option)
+                                                            <option value="{{ $option }}" @selected(request('exam') === $option)>{{ Catalog::examLabel($option) }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                                <div class="d-flex align-items-center" style="gap: .375rem;">
+                                                    <label for="bundle-filter-section" class="mb-0 small text-muted text-nowrap">Section:</label>
+                                                    <select id="bundle-filter-section" name="section" class="custom-select custom-select-sm no-select2" style="min-width: 10rem; width: auto;" aria-label="Filter section">
+                                                        <option value="">Semua section</option>
+                                                        @foreach ($sections as $option)
+                                                            <option value="{{ $option }}" @selected(request('section') === $option)>{{ Catalog::sectionLabel($option) }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                                <button type="submit" class="btn btn-outline-primary btn-sm">Terapkan</button>
+                                                @if (request()->filled('exam') || request()->filled('section'))
+                                                    <a href="{{ route('instructor.assessment-bank.bundles.index', array_filter([$topic, 'search' => request('search')])) }}" class="btn btn-link btn-sm text-muted px-1">Reset filter</a>
+                                                @endif
                                             </div>
                                         @endif
                                     </x-dash.list-toolbar>

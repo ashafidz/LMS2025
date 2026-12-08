@@ -85,7 +85,7 @@ class AudioUploadTest extends TestCase
         return array_merge([
             'exam' => 'ielts',
             'section' => 'listening',
-            'catalog_key' => 'ielts.listening.note_completion',
+            'catalog_key' => 'ielts.listening.sentence_completion',
             'title' => 'Section 1',
             'items' => [['prompt' => 'Name: ___', 'keys' => 'Smith']],
         ], $extra);

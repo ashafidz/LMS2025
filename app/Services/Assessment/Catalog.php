@@ -18,6 +18,25 @@ class Catalog
      */
     public const EDITABLE_MECHANISMS = ['choice', 'fill', 'multi_pick', 'match'];
 
+    public const BUILDERS = ['inline_gaps', 'table', 'flowchart', 'diagram_pins'];
+
+    /**
+     * Builder visual yang sudah aktif di editor (Run 9c: inline_gaps; table/flowchart di 9d; diagram_pins di 9e).
+     */
+    public const EDITABLE_BUILDERS = ['inline_gaps'];
+
+    /**
+     * Tipe builder aktif untuk baris katalog, atau null bila memakai editor kartu biasa.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function builderOf(array $row): ?string
+    {
+        $builder = $row['builder'] ?? null;
+
+        return is_string($builder) && in_array($builder, self::EDITABLE_BUILDERS, true) ? $builder : null;
+    }
+
     public const EXAM_LABELS = ['ielts' => 'IELTS', 'custom' => 'Custom'];
 
     /**

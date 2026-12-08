@@ -95,8 +95,10 @@
     function showResults(root, body) {
         var results = body.results || {};
         Array.prototype.forEach.call(root.querySelectorAll('[data-item-id]'), function (itemEl) {
-            var slot = itemEl.querySelector('[data-preview-result]');
-            var r = results[itemEl.getAttribute('data-item-id')];
+            var itemId = itemEl.getAttribute('data-item-id');
+            var slot = itemEl.querySelector('[data-preview-result]') || root.querySelector('[data-preview-result-for="' + itemId + '"]');
+            var r = results[itemId];
+            itemEl.classList.remove('is-correct', 'is-partial', 'is-wrong');
             if (!slot) {
                 return;
             }
@@ -105,17 +107,23 @@
                 slot.hidden = true;
                 return;
             }
+            var prefix = slot.hasAttribute('data-preview-result-for') && slot.getAttribute('data-preview-num')
+                ? 'No. ' + slot.getAttribute('data-preview-num') + ': '
+                : '';
             if (r.points === null) {
-                slot.textContent = 'Tidak dinilai otomatis (dinilai pengajar).';
+                slot.textContent = prefix + 'Tidak dinilai otomatis (dinilai pengajar).';
             } else if (r.is_correct) {
-                slot.textContent = 'Benar (' + fmt(r.points) + '/' + fmt(r.max) + ')';
+                slot.textContent = prefix + 'Benar (' + fmt(r.points) + '/' + fmt(r.max) + ')';
                 slot.classList.add('is-correct');
+                itemEl.classList.add('is-correct');
             } else if (r.points > 0) {
-                slot.textContent = 'Sebagian (' + fmt(r.points) + '/' + fmt(r.max) + ')';
+                slot.textContent = prefix + 'Sebagian (' + fmt(r.points) + '/' + fmt(r.max) + ')';
                 slot.classList.add('is-partial');
+                itemEl.classList.add('is-partial');
             } else {
-                slot.textContent = 'Salah (0/' + fmt(r.max) + ')';
+                slot.textContent = prefix + 'Salah (0/' + fmt(r.max) + ')';
                 slot.classList.add('is-wrong');
+                itemEl.classList.add('is-wrong');
             }
             slot.hidden = false;
         });

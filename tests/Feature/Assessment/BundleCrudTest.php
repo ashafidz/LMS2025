@@ -124,7 +124,7 @@ class BundleCrudTest extends TestCase
     public function test_listening_editor_shows_audio_upload_field(): void
     {
         $this->as($this->instructor)
-            ->get(route('instructor.assessment-bank.bundles.create', [$this->topic, 'exam' => 'ielts', 'section' => 'listening', 'type' => 'ielts.listening.note_completion']))
+            ->get(route('instructor.assessment-bank.bundles.create', [$this->topic, 'exam' => 'ielts', 'section' => 'listening', 'type' => 'ielts.listening.sentence_completion']))
             ->assertOk()
             ->assertSee('data-audio-upload', false)
             ->assertSee('assessment-audio-upload.js', false)
@@ -174,7 +174,7 @@ class BundleCrudTest extends TestCase
 
     public function test_fill_bundle_stores_keys_and_max_words(): void
     {
-        $this->store($this->base('ielts', 'listening', 'ielts.listening.note_completion', [
+        $this->store($this->base('ielts', 'listening', 'ielts.listening.sentence_completion', [
             'settings' => ['max_words' => 2, 'answer_format' => 'NO MORE THAN TWO WORDS'],
             'items' => [['prompt' => 'Colour of the door: ___', 'keys' => "colour\ncolor\nColour."]],
         ]))->assertSessionHasNoErrors();
@@ -313,11 +313,11 @@ class BundleCrudTest extends TestCase
 
     public function test_fill_validation_requires_a_key(): void
     {
-        $this->store($this->base('ielts', 'listening', 'ielts.listening.note_completion', [
+        $this->store($this->base('ielts', 'listening', 'ielts.listening.sentence_completion', [
             'items' => [['prompt' => 'Gap ___', 'keys' => " \n . \n"]],
         ]))->assertSessionHasErrors('items.0.keys');
 
-        $this->store($this->base('ielts', 'listening', 'ielts.listening.note_completion', [
+        $this->store($this->base('ielts', 'listening', 'ielts.listening.sentence_completion', [
             'items' => [['prompt' => '', 'keys' => 'x']],
         ]))->assertSessionHasErrors('items.0.prompt');
 

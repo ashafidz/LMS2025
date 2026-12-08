@@ -1,12 +1,17 @@
 @if (! empty($impersonation))
+    @php
+        $impersonationBlocked = session('error') === \App\Services\Impersonation::BLOCKED_MESSAGE;
+    @endphp
     <div class="alert alert-warning mb-0 rounded-0 sticky-top d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3"
-        role="status" data-impersonation-banner style="z-index: 1080;">
+        role="status" data-impersonation-banner
+        @if ($impersonationBlocked) data-blocked-message="{{ \App\Services\Impersonation::BLOCKED_MESSAGE }}" @endif
+        style="z-index: 1080;">
         <span>
             <i class="fa fa-user-secret" aria-hidden="true"></i>
             Anda masuk sebagai <strong>{{ $impersonation['target'] }}</strong>
             (oleh {{ $impersonation['impersonator'] ?? '-' }}).
             Sisa waktu: <span data-expires="{{ $impersonation['expires_at'] }}">--:--</span>
-            @if (session('error') === \App\Services\Impersonation::BLOCKED_MESSAGE)
+            @if ($impersonationBlocked)
                 <br><strong>{{ \App\Services\Impersonation::BLOCKED_MESSAGE }}</strong>
             @endif
         </span>
