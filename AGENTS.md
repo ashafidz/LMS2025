@@ -45,7 +45,7 @@ Read both before starting any non-trivial task.
 
 ## Local Development Environment
 
-- PHP: 8.4 locally via `mise.toml` (CI runs 8.3; do not use syntax newer than 8.3)
+- PHP: 8.4 locally via `mise.toml` (CI runs 8.3; do not use syntax newer than 8.3). In non-interactive shells, prefix commands with `mise exec -- php` (system `php` 8.5 prints deprecation output before HTTP headers and breaks `artisan serve` cookies)
 - Node.js: >= 22 (CI uses 22)
 - Database: MySQL 8 via `docker-compose.yaml` on `localhost:3306`
 - Mail: MailHog via `docker-compose.yaml` (SMTP `1025`, web UI `http://localhost:8025`)
