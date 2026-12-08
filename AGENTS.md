@@ -67,7 +67,8 @@ Run these before opening a pull request or finishing a task:
 ./scripts/verify.sh        # or: composer verify
 
 # Individual steps
-vendor/bin/pint --test     # code style (run vendor/bin/pint to fix)
+vendor/bin/pint --dirty    # fast style fix on changed files before full verify.sh (or: composer pint)
+vendor/bin/pint --test     # code style check (run vendor/bin/pint to fix all)
 php artisan test           # PHPUnit, SQLite in-memory
 npm run build              # Vite build
 node --test tests/Js/*.test.mjs  # first-party public/js unit tests
