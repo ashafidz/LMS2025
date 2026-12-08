@@ -66,34 +66,15 @@
                     <p class="small text-muted">Format jawaban: {{ $bundle['settings']['answer_format'] }}</p>
                 @endif
 
-                @if ($layoutType === 'inline_gaps')
-                    <div class="rs-at__box rs-at__box--notes">
-                        @if (! empty($layout['title']))
+                @php
+                    $layoutBoxClass = \App\Services\Assessment\LayoutRenderer::boxClass(is_string($layoutType) ? $layoutType : null);
+                @endphp
+                @if ($layoutBoxClass !== null)
+                    <div class="rs-at__box {{ $layoutBoxClass }}">
+                        @if (! empty($layout['title']) && is_string($layout['title']))
                             <h6 class="rs-at__box-title">{{ $layout['title'] }}</h6>
                         @endif
-                        <div class="rs-rich rs-at__box-body">
-                            {!! \App\Services\Assessment\LayoutRenderer::renderInlineGaps($bundle) !!}
-                        </div>
-                    </div>
-                    @if ($preview)
-                        @include('instructor.assessments.preview._layout_keys', ['bundle' => $bundle, 'keys' => $keys ?? []])
-                    @endif
-                @elseif ($layoutType === 'table')
-                    <div class="rs-at__box rs-at__box--table">
-                        @if (! empty($layout['title']))
-                            <h6 class="rs-at__box-title">{{ $layout['title'] }}</h6>
-                        @endif
-                        {!! \App\Services\Assessment\LayoutRenderer::renderTable($bundle) !!}
-                    </div>
-                    @if ($preview)
-                        @include('instructor.assessments.preview._layout_keys', ['bundle' => $bundle, 'keys' => $keys ?? []])
-                    @endif
-                @elseif ($layoutType === 'flowchart')
-                    <div class="rs-at__box rs-at__box--flowchart">
-                        @if (! empty($layout['title']))
-                            <h6 class="rs-at__box-title">{{ $layout['title'] }}</h6>
-                        @endif
-                        {!! \App\Services\Assessment\LayoutRenderer::renderFlowchart($bundle) !!}
+                        {!! \App\Services\Assessment\LayoutRenderer::render($bundle) !!}
                     </div>
                     @if ($preview)
                         @include('instructor.assessments.preview._layout_keys', ['bundle' => $bundle, 'keys' => $keys ?? []])

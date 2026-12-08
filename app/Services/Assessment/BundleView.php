@@ -4,6 +4,7 @@ namespace App\Services\Assessment;
 
 use App\Models\AssessmentBundle;
 use App\Models\AssessmentItem;
+use App\Services\Assessment\Layout\LayoutBuilders;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -107,47 +108,16 @@ class BundleView
         $pool = null;
         $layout = null;
         $settings = [];
-        $builder = $row['builder'] ?? null;
-        if ($builder === 'inline_gaps') {
-            $layout = self::inlineGapsSample($row['key']);
-            $items = [
-                $item(1, '', maxWords: 2),
-                $item(2, '', maxWords: 2),
-            ];
-            $settings = ['max_words' => 2, 'answer_format' => 'NO MORE THAN TWO WORDS'];
-        } elseif ($builder === 'table') {
-            $layout = [
-                'type' => 'table',
-                'title' => 'Community Facilities',
-                'has_header' => true,
-                'rows' => [
-                    ['Facility', 'Opening hours', 'Main feature'],
-                    ['Library', '9am - {{0}}', 'Quiet study rooms'],
-                    ['Sports hall', '7am - 10pm', 'New {{1}} and {{2}}'],
-                ],
-            ];
-            $items = [
-                $item(1, '', maxWords: 2),
-                $item(2, '', maxWords: 2),
-                $item(3, '', maxWords: 2),
-            ];
-            $settings = ['max_words' => 2, 'answer_format' => 'NO MORE THAN TWO WORDS'];
-        } elseif ($builder === 'flowchart') {
-            $layout = [
-                'type' => 'flowchart',
-                'title' => 'Paper Recycling Process',
-                'steps' => [
-                    ['heading' => 'Stage 1: Collection', 'body' => 'Used paper is gathered from local {{0}} every week.'],
-                    ['heading' => 'Stage 2: Sorting', 'body' => 'Workers separate paper by grade and remove {{1}}.'],
-                    ['heading' => 'Stage 3: Pulping', 'body' => 'Clean sheets are mixed with warm water to form {{2}}.'],
-                ],
-            ];
-            $items = [
-                $item(1, '', maxWords: 2),
-                $item(2, '', maxWords: 2),
-                $item(3, '', maxWords: 2),
-            ];
-            $settings = ['max_words' => 2, 'answer_format' => 'NO MORE THAN TWO WORDS'];
+        $builder = is_string($row['builder'] ?? null) ? $row['builder'] : null;
+        $layoutBuilder = LayoutBuilders::for($builder);
+        if ($layoutBuilder !== null) {
+            $sampleLayout = $layoutBuilder->sample($row['key']);
+            $layout = $sampleLayout['layout'];
+            $maxWords = $mechanism === AssessmentItem::MECHANISM_FILL ? 2 : null;
+            $itemCount = max(0, (int) $sampleLayout['item_count']);
+            $items = $itemCount > 0
+                ? array_map(fn (int $n) => $item($n, '', maxWords: $maxWords), range(1, $itemCount))
+                : [];
         } else {
             $items = match ($mechanism) {
                 AssessmentItem::MECHANISM_FILL => [
@@ -188,34 +158,6 @@ class BundleView
             'layout' => $layout,
             'settings' => $settings,
             'items' => $items,
-        ];
-    }
-
-    /**
-     * @return array{type: string, title: string, body: string}
-     */
-    private static function inlineGapsSample(string $catalogKey): array
-    {
-        if (str_contains($catalogKey, 'form_completion')) {
-            return [
-                'type' => 'inline_gaps',
-                'title' => 'Library Membership Form',
-                'body' => '<p>Applicant name: {{0}}</p><p>Preferred branch: {{1}} (open daily)</p>',
-            ];
-        }
-
-        if (str_contains($catalogKey, 'summary_completion')) {
-            return [
-                'type' => 'inline_gaps',
-                'title' => 'Early Farming Changes',
-                'body' => '<p>In the early 1900s, local farmers adopted {{0}} to save time, although transporting goods to the coast remained costly until the {{1}} opened.</p>',
-            ];
-        }
-
-        return [
-            'type' => 'inline_gaps',
-            'title' => 'Community Centre Notes',
-            'body' => '<ul><li>Opening time on weekdays: {{0}}</li><li>Leave large bags at the {{1}}</li></ul>',
         ];
     }
 }
