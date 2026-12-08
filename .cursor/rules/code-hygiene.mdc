@@ -15,7 +15,7 @@ alwaysApply: true
 
 ## 3. Timezone & DateTime Safety
 - Store timestamps in UTC (`config/app.php` timezone is `UTC`).
-- Convert to the user's `users.timezone` only when displaying.
+- Use the `App\Traits\HasLocalDates` trait on models with display timestamps so `users.timezone` -> `session('user_timezone')` -> `config('app.timezone')` applies automatically; avoid manual `->timezone(...)` conversions in Blade views (enforced by `LocalDateHygieneTest`).
 - For calendar dates without time components (birth date, availability dates), use `Y-m-d` strings or `date` casts to avoid off-by-one errors.
 
 ## 4. Error Handling & Security
