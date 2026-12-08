@@ -107,16 +107,22 @@ class BundleView
 
         $pool = null;
         $layout = null;
+        $sampleImageUrl = null;
         $settings = [];
         $builder = is_string($row['builder'] ?? null) ? $row['builder'] : null;
         $layoutBuilder = LayoutBuilders::for($builder);
         if ($layoutBuilder !== null) {
             $sampleLayout = $layoutBuilder->sample($row['key']);
             $layout = $sampleLayout['layout'];
+            $sampleImageUrl = is_string($sampleLayout['image_url'] ?? null) ? $sampleLayout['image_url'] : null;
+            $samplePrompts = is_array($sampleLayout['prompts'] ?? null) ? array_values($sampleLayout['prompts']) : [];
             $maxWords = $mechanism === AssessmentItem::MECHANISM_FILL ? 2 : null;
             $itemCount = max(0, (int) $sampleLayout['item_count']);
             $items = $itemCount > 0
-                ? array_map(fn (int $n) => $item($n, '', maxWords: $maxWords), range(1, $itemCount))
+                ? array_map(
+                    fn (int $n) => $item($n, (string) ($samplePrompts[$n - 1] ?? ''), maxWords: $maxWords),
+                    range(1, $itemCount),
+                )
                 : [];
         } else {
             $items = match ($mechanism) {
@@ -149,10 +155,10 @@ class BundleView
             'title' => 'Contoh: '.$row['name'],
             'instructions' => ($row['default_instructions'] ?? null) ? '<p>'.e(strip_tags((string) $row['default_instructions'])).'</p>' : null,
             'stimulus_type' => $row['stimulus'],
-            'passage' => $row['stimulus'] === AssessmentBundle::STIMULUS_PASSAGE
+            'passage' => in_array($row['stimulus'], [AssessmentBundle::STIMULUS_PASSAGE, AssessmentBundle::STIMULUS_PASSAGE_IMAGE], true)
                 ? '<p><strong>A</strong> Farmers in the region began to use new tools in the early 1900s.</p><p><strong>B</strong> Moving goods to the coast was expensive until the railway opened.</p>'
                 : null,
-            'image_url' => null,
+            'image_url' => $sampleImageUrl,
             'has_audio' => false,
             'pool' => $pool,
             'layout' => $layout,

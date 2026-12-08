@@ -44,6 +44,14 @@ choose N, matching headings, labelling), a timer per part and an estimated band.
 - **Preview uses the student partial (Run 9b).** `student/assessments/partials/_bundle.blade.php` renders a bundle for the
   take page and for every instructor preview (bundle list modal, editor tab with unsaved form data, whole assessment from
   Kelola Soal). Preview answers are graded by `Grader` and never stored. Answer keys appear only in instructor responses.
+- **Visual layout builders on `assessment_bundles.layout` (K-19, Run 9c-9e).** Four visual builders (`inline_gaps` for
+  Form/Note/Summary Completion, `table` for Table Completion, `flowchart` for Flow-chart Completion, and `diagram_pins`
+  for Diagram Label Completion and Plan/Map/Diagram Labelling) store their structure in the nullable JSON column
+  `assessment_bundles.layout` (`null` falls back to the classic item cards). Each inline gap token (`{{0}}..{{N-1}}`) or
+  image pin coordinate (`x%`, `y%`) maps 1-to-1 to ordered `assessment_items` rows, so `Grader`, `Numbering`,
+  `AttemptService`, and the answer schema remain unchanged. Stimulus `passage_image` combines a reading passage with a
+  diagram image so split-screen reading works alongside pins; in the editor draft preview, a newly selected local diagram
+  image is injected via `URL.createObjectURL` so pin placement is visible before saving.
 - **Integration with the course.** Submitting (by the student or the timer) marks the lesson complete and gives
   `points_for_assessment` once per lesson through `PointService` (the ledger of ADR-016), which also queues badge
   evaluation. No score threshold, and no wait for Writing. Tab switches are counted when `tab_detection` is on.

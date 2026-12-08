@@ -93,6 +93,9 @@
                 return input.value;
             });
         }
+        if (!itemsEl) {
+            return;
+        }
         state.items = Array.prototype.map.call(itemsEl.querySelectorAll('[data-item]'), function (card) {
             var item = {
                 prompt: card.querySelector('[data-field="prompt"]').value,
@@ -324,6 +327,7 @@
         poolEl.appendChild(button('Tambah pilihan bersama', 'btn btn-outline-primary btn-sm', function () {
             state.pool.push('');
         }, pool.length >= LIMITS.pool.max));
+        form.dispatchEvent(new CustomEvent('bundle:pool-change', { detail: { pool: asArray(state.pool) } }));
     }
 
     function updateWarning() {
@@ -331,7 +335,9 @@
             return;
         }
         var poolCount = poolEl ? poolEl.querySelectorAll('[data-pool-text]').length : 0;
-        var itemCount = itemsEl.querySelectorAll('[data-item]').length;
+        var itemCount = itemsEl
+            ? itemsEl.querySelectorAll('[data-item]').length
+            : form.querySelectorAll('[data-pin-row], [data-gap-row]').length;
         var reusable = reusableEl && reusableEl.checked;
         warningEl.hidden = reusable || poolCount >= itemCount;
     }
@@ -340,18 +346,20 @@
         if (mechanism === 'match' && asArray(state.pool).length === 0) {
             state.pool = ['', '', ''];
         }
-        state.items = asArray(state.items);
-        if (state.items.length === 0) {
-            state.items = [newItem()];
-        }
         renderPool();
-        itemsEl.innerHTML = '';
-        state.items.forEach(function (item, i) {
-            itemsEl.appendChild(itemCard(item, i));
-        });
-        var add = document.getElementById('bundle-add-item');
-        if (add) {
-            add.disabled = locked || state.items.length >= LIMITS.items;
+        if (itemsEl) {
+            state.items = asArray(state.items);
+            if (state.items.length === 0) {
+                state.items = [newItem()];
+            }
+            itemsEl.innerHTML = '';
+            state.items.forEach(function (item, i) {
+                itemsEl.appendChild(itemCard(item, i));
+            });
+            var add = document.getElementById('bundle-add-item');
+            if (add) {
+                add.disabled = locked || state.items.length >= LIMITS.items;
+            }
         }
         updateWarning();
     }
@@ -369,6 +377,12 @@
             reusableEl.addEventListener('change', updateWarning);
         }
 
+        render();
+    } else if (hasBuilder && poolEl) {
+        if (reusableEl) {
+            reusableEl.addEventListener('change', updateWarning);
+        }
+        form.addEventListener('bundle:items-count-change', updateWarning);
         render();
     }
 

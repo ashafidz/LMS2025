@@ -64,6 +64,16 @@
     .rs-at__flow-heading { font-weight: 700; color: #1e293b; margin-bottom: 4px; }
     .rs-at__flow-body { line-height: 1.9; }
     .rs-at__flow-arrow { display: flex; justify-content: center; align-items: center; padding: 4px 0; color: #64748b; }
+    .rs-at__diagram-wrap { text-align: center; }
+    .rs-at__diagram { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+    .rs-at__diagram-img { display: block; max-width: 100%; height: auto; border: 1px solid #d8dee6; border-radius: 6px; }
+    .rs-at__pin { position: absolute; transform: translate(-50%, -50%); min-width: 28px; height: 28px; padding: 0 6px; border-radius: 999px; border: 2px solid #fff; background: #2563eb; color: #fff; font-weight: 700; font-size: .82rem; line-height: 24px; text-align: center; box-shadow: 0 2px 6px rgba(15, 23, 42, .35); cursor: pointer; z-index: 2; transition: transform .12s ease, background-color .12s ease, box-shadow .12s ease; }
+    .rs-at__pin:hover, .rs-at__pin:focus-visible { outline: none; transform: translate(-50%, -50%) scale(1.12); z-index: 4; }
+    .rs-at__pin.is-active { background: #1d4ed8; box-shadow: 0 0 0 3px rgba(37, 99, 235, .35), 0 2px 6px rgba(15, 23, 42, .35); transform: translate(-50%, -50%) scale(1.14); z-index: 5; }
+    .rs-at__pin.is-answered { background: #2e7d32; }
+    .rs-at__pin.is-correct { background: #16a34a; }
+    .rs-at__pin.is-partial { background: #d97706; }
+    .rs-at__pin.is-wrong { background: #dc2626; }
     .rs-pv__layout-keys { display: grid; gap: 6px; }
     @media (max-width: 480px) {
         .rs-at__gap-input { width: 120px; }

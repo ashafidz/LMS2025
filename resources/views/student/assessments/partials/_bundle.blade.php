@@ -41,11 +41,18 @@
                     </div>
                 @endif
 
-                @if ($bundle['image_url'])
-                    <img src="{{ $bundle['image_url'] }}" alt="Gambar soal {{ $bundle['title'] }}" class="img-fluid mb-3">
-                @endif
-                @if ($preview && ! empty($bundle['image_note']))
-                    <p class="small text-muted">{{ $bundle['image_note'] }}</p>
+                @if ($layoutType === 'diagram_pins')
+                    {!! \App\Services\Assessment\LayoutRenderer::render($bundle) !!}
+                    @if ($preview && ! empty($bundle['image_note']))
+                        <p class="small text-muted" data-diagram-image-note>{{ $bundle['image_note'] }}</p>
+                    @endif
+                @else
+                    @if ($bundle['image_url'])
+                        <img src="{{ $bundle['image_url'] }}" alt="Gambar soal {{ $bundle['title'] }}" class="img-fluid mb-3">
+                    @endif
+                    @if ($preview && ! empty($bundle['image_note']))
+                        <p class="small text-muted">{{ $bundle['image_note'] }}</p>
+                    @endif
                 @endif
 
                 @if (! empty($bundle['pool']))

@@ -209,7 +209,7 @@ class AssessmentPreviewController extends Controller
             }
         }
 
-        if (in_array($row['stimulus'], [AssessmentBundle::STIMULUS_IMAGE, AssessmentBundle::STIMULUS_AUDIO_IMAGE], true)) {
+        if (StoreAssessmentBundleRequest::usesImage($row)) {
             if ($request->boolean('image_selected')) {
                 $media['image_note'] = 'Gambar baru tampil di pratinjau setelah bundle disimpan.';
             } elseif ($saved?->image_path && ! $request->boolean('remove_image')) {

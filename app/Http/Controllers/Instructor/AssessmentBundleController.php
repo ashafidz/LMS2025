@@ -240,7 +240,7 @@ class AssessmentBundleController extends Controller
      */
     private function storeImage(StoreAssessmentBundleRequest $request, ?string $currentPath, array $row): ?string
     {
-        if (! in_array($row['stimulus'], [AssessmentBundle::STIMULUS_IMAGE, AssessmentBundle::STIMULUS_AUDIO_IMAGE], true)) {
+        if (! StoreAssessmentBundleRequest::usesImage($row)) {
             return null;
         }
 
@@ -305,6 +305,7 @@ class AssessmentBundleController extends Controller
             'preset' => $row['default_settings']['preset'] ?? null,
             'presetOptions' => isset($row['default_settings']['preset']) ? Catalog::PRESET_OPTIONS[$row['default_settings']['preset']] : null,
             'layout' => old('layout', $bundle?->layout),
+            'imageUrl' => $bundle?->image_path ? Storage::disk('public')->url($bundle->image_path) : null,
             'items' => old('items', $items),
             'pool' => old('pool', array_column($bundle?->pool ?? [], 'text')),
             'optionsReusable' => (bool) old('settings.options_reusable', $settings['options_reusable'] ?? false),

@@ -9,7 +9,7 @@ class Catalog
 {
     public const MECHANISMS = ['fill', 'choice', 'multi_pick', 'match', 'letters', 'order', 'writing'];
 
-    public const STIMULI = ['none', 'audio', 'passage', 'image', 'audio_image'];
+    public const STIMULI = ['none', 'audio', 'passage', 'image', 'audio_image', 'passage_image'];
 
     public const EXAM_CUSTOM = 'custom';
 
@@ -21,9 +21,9 @@ class Catalog
     public const BUILDERS = ['inline_gaps', 'table', 'flowchart', 'diagram_pins'];
 
     /**
-     * Builder visual yang sudah aktif di editor (Run 9c: inline_gaps; Run 9d: table, flowchart; diagram_pins di 9e).
+     * Builder visual yang sudah aktif di editor (Run 9c: inline_gaps; Run 9d: table, flowchart; Run 9e: diagram_pins).
      */
-    public const EDITABLE_BUILDERS = ['inline_gaps', 'table', 'flowchart'];
+    public const EDITABLE_BUILDERS = ['inline_gaps', 'table', 'flowchart', 'diagram_pins'];
 
     /**
      * Tipe builder aktif untuk baris katalog, atau null bila memakai editor kartu biasa.

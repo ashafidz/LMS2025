@@ -13,7 +13,7 @@ abstract class LayoutBuilder
 {
     abstract public function type(): string;
 
-    abstract public function boxClass(): string;
+    abstract public function boxClass(): ?string;
 
     /**
      * Render badan konten layout untuk tampilan siswa dan pratinjau instructor.

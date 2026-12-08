@@ -8,9 +8,10 @@
     $isEdit = $bundle !== null;
     $mechanism = $row['mechanism'];
     $builder = Catalog::builderOf($row);
-    $needsJodit = $row['stimulus'] === 'passage' || $builder === 'inline_gaps';
+    $hasPassage = in_array($row['stimulus'], ['passage', 'passage_image'], true);
+    $needsJodit = $hasPassage || $builder === 'inline_gaps';
     $settings = $bundle?->settings ?? $row['default_settings'];
-    $hasImage = in_array($row['stimulus'], ['image', 'audio_image'], true);
+    $hasImage = in_array($row['stimulus'], ['image', 'audio_image', 'passage_image'], true);
     $hasAudio = in_array($row['stimulus'], ['audio', 'audio_image'], true);
     $typeLabel = Catalog::label($exam, $section, $row['key']);
 @endphp
@@ -24,6 +25,13 @@
             .rs-builder-table .rs-builder-header-row td { background: #eef2f7; }
             .rs-builder-cell { min-height: 58px; resize: vertical; font-size: .9rem; }
             .rs-builder-flow-arrow { display: flex; justify-content: center; padding: 4px 0; color: #64748b; }
+            .rs-pin-editor { text-align: center; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 6px; padding: 12px; }
+            .rs-pin-canvas { position: relative; display: inline-block; max-width: 100%; line-height: 0; user-select: none; touch-action: none; cursor: crosshair; }
+            .rs-pin-canvas.is-locked { cursor: default; }
+            .rs-pin-canvas img { display: block; max-width: 100%; max-height: 460px; height: auto; pointer-events: none; }
+            .rs-pin-marker { position: absolute; transform: translate(-50%, -50%); min-width: 28px; height: 28px; padding: 0 6px; border-radius: 999px; border: 2px solid #fff; background: #2563eb; color: #fff; font-weight: 700; font-size: .82rem; line-height: 24px; text-align: center; box-shadow: 0 2px 6px rgba(15, 23, 42, .35); cursor: grab; z-index: 2; }
+            .rs-pin-marker.is-dragging { cursor: grabbing; background: #1d4ed8; transform: translate(-50%, -50%) scale(1.12); z-index: 4; }
+            .rs-pin-canvas.is-locked .rs-pin-marker { cursor: default; }
         </style>
     @endpush
 @endif
@@ -110,7 +118,7 @@
                     <div class="card">
                         <div class="card-header"><h5>Stimulus</h5></div>
                         <div class="card-block">
-                            @if ($row['stimulus'] === 'passage')
+                            @if ($hasPassage)
                                 <div class="form-group">
                                     <label for="passage">Teks bacaan</label>
                                     <textarea name="passage" id="passage" data-assessment-rich="passage" class="form-control" rows="12" @disabled($locked)>{{ old('passage', $bundle?->passage) }}</textarea>
@@ -320,6 +328,34 @@
                                 <hr>
                                 <h6 class="mb-3">Kunci Jawaban &amp; Pembahasan</h6>
                                 <div id="builder-gap-keys"></div>
+                            </div>
+                        </div>
+                    @elseif ($builder === 'diagram_pins')
+                        <div class="card" id="bundle-diagram-pins-card">
+                            <div class="card-header">
+                                <h5>Pin Koordinat di Atas Gambar &amp; Kunci Jawaban</h5>
+                                <span>Klik pada gambar untuk menambah pin bernomor; seret pin untuk menggeser posisinya.</span>
+                            </div>
+                            <div class="card-block">
+                                <input type="hidden" name="layout[type]" value="diagram_pins">
+                                <div class="rs-pin-editor mb-3">
+                                    <p id="builder-pin-empty" class="text-muted mb-0 py-4">
+                                        Pilih atau unggah gambar di bagian Stimulus di atas untuk mulai menempatkan pin soal.
+                                    </p>
+                                    <div id="builder-pin-canvas" class="rs-pin-canvas {{ $locked ? 'is-locked' : '' }}" hidden>
+                                        <img id="builder-pin-img" src="" alt="Kanvas pin gambar diagram" draggable="false">
+                                        <div id="builder-pin-layer"></div>
+                                    </div>
+                                </div>
+                                <small class="form-text text-muted mb-3">
+                                    {{ $locked
+                                        ? 'Bundle terkunci: posisi pin hanya bisa dilihat.'
+                                        : 'Klik di atas gambar untuk menambah pin baru (maksimal 50). Seret pin yang sudah ada untuk mengatur posisinya.' }}
+                                </small>
+                                <div id="builder-serialized-inputs"></div>
+                                <hr>
+                                <h6 class="mb-3">Daftar Pin &amp; Kunci Jawaban</h6>
+                                <div id="builder-pin-list"></div>
                             </div>
                         </div>
                     @else

@@ -245,6 +245,10 @@ class BundleCrudTest extends TestCase
         $this->store($this->base('ielts', 'listening', 'ielts.listening.plan_map_diagram_labelling', [
             'image' => UploadedFile::fake()->image('map.png', 400, 300),
             'pool' => ['Library', 'Cafe'],
+            'layout' => [
+                'type' => 'diagram_pins',
+                'pins' => [['x' => 45.5, 'y' => 30.25]],
+            ],
             'items' => [['prompt' => 'Number 1', 'correct' => 'B']],
         ]))->assertSessionHasNoErrors();
 

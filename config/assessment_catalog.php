@@ -67,7 +67,7 @@ return [
 
     'ielts.listening.plan_map_diagram_labelling' => [
         'exam' => 'ielts', 'sections' => ['listening'], 'name' => 'Plan, Map, Diagram Labelling',
-        'mechanism' => 'match', 'stimulus' => 'audio_image',
+        'mechanism' => 'match', 'stimulus' => 'audio_image', 'builder' => 'diagram_pins',
         'description' => 'Peserta melabeli denah, peta, atau diagram dengan memilih jawaban dari daftar.',
         'default_instructions' => 'Label the plan below. Choose the correct letter for each question.', // bukan kutipan resmi
         'default_settings' => [
@@ -271,7 +271,7 @@ return [
 
     'ielts.reading.diagram_label_completion' => [
         'exam' => 'ielts', 'sections' => ['reading'], 'name' => 'Diagram Label Completion',
-        'mechanism' => 'fill', 'stimulus' => 'passage',
+        'mechanism' => 'fill', 'stimulus' => 'passage_image', 'builder' => 'diagram_pins',
         'description' => 'Peserta melengkapi label diagram dengan kata dari teks bacaan.',
         'default_instructions' => 'Label the diagram below. Write your answers in the gaps.', // bukan kutipan resmi
         'default_settings' => $fillSettings,

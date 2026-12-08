@@ -250,7 +250,16 @@
         return ui.nav.querySelector('[data-nav-item="' + id + '"]');
     }
 
+    function updatePin(id) {
+        var pin = root.querySelector('[data-pin-for="' + id + '"]');
+        if (!pin || !itemEls[id]) {
+            return;
+        }
+        pin.classList.toggle('is-answered', isAnswered(getValue(itemEls[id])));
+    }
+
     function updateNav(id) {
+        updatePin(id);
         var button = navButton(id);
         if (!button) {
             return;
@@ -286,6 +295,44 @@
         var first = itemEl.querySelector('[data-answer]');
         if (first && !first.disabled) {
             first.focus({ preventScroll: true });
+        }
+    });
+
+    root.addEventListener('click', function (e) {
+        var pin = e.target.closest('[data-pin-for]');
+        if (!pin) {
+            return;
+        }
+        var itemEl = itemEls[pin.getAttribute('data-pin-for')];
+        if (!itemEl) {
+            return;
+        }
+        itemEl.scrollIntoView({ block: 'center' });
+        var first = itemEl.querySelector('[data-answer]');
+        if (first && !first.disabled) {
+            first.focus({ preventScroll: true });
+        }
+    });
+
+    root.addEventListener('focusin', function (e) {
+        var itemEl = e.target.closest('[data-item-id]');
+        if (!itemEl) {
+            return;
+        }
+        var pin = root.querySelector('[data-pin-for="' + itemEl.getAttribute('data-item-id') + '"]');
+        if (pin) {
+            pin.classList.add('is-active');
+        }
+    });
+
+    root.addEventListener('focusout', function (e) {
+        var itemEl = e.target.closest('[data-item-id]');
+        if (!itemEl) {
+            return;
+        }
+        var pin = root.querySelector('[data-pin-for="' + itemEl.getAttribute('data-item-id') + '"]');
+        if (pin) {
+            pin.classList.remove('is-active');
         }
     });
 
@@ -988,6 +1035,7 @@
             setValue(itemEl, value);
         }
         updateWordCount(itemEl);
+        updatePin(id);
         if (flags[id]) {
             setFlag(id, true);
         }

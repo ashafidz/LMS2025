@@ -97,8 +97,12 @@
         Array.prototype.forEach.call(root.querySelectorAll('[data-item-id]'), function (itemEl) {
             var itemId = itemEl.getAttribute('data-item-id');
             var slot = itemEl.querySelector('[data-preview-result]') || root.querySelector('[data-preview-result-for="' + itemId + '"]');
+            var pin = root.querySelector('[data-pin-for="' + itemId + '"]');
             var r = results[itemId];
             itemEl.classList.remove('is-correct', 'is-partial', 'is-wrong');
+            if (pin) {
+                pin.classList.remove('is-correct', 'is-partial', 'is-wrong');
+            }
             if (!slot) {
                 return;
             }
@@ -116,14 +120,23 @@
                 slot.textContent = prefix + 'Benar (' + fmt(r.points) + '/' + fmt(r.max) + ')';
                 slot.classList.add('is-correct');
                 itemEl.classList.add('is-correct');
+                if (pin) {
+                    pin.classList.add('is-correct');
+                }
             } else if (r.points > 0) {
                 slot.textContent = prefix + 'Sebagian (' + fmt(r.points) + '/' + fmt(r.max) + ')';
                 slot.classList.add('is-partial');
                 itemEl.classList.add('is-partial');
+                if (pin) {
+                    pin.classList.add('is-partial');
+                }
             } else {
                 slot.textContent = prefix + 'Salah (0/' + fmt(r.max) + ')';
                 slot.classList.add('is-wrong');
                 itemEl.classList.add('is-wrong');
+                if (pin) {
+                    pin.classList.add('is-wrong');
+                }
             }
             slot.hidden = false;
         });
@@ -182,7 +195,56 @@
             var gradeBtn = e.target.closest('[data-preview-grade]');
             if (gradeBtn) {
                 grade(root, gradeBtn, draftForm);
+                return;
             }
+
+            var pinBtn = e.target.closest('[data-pin-for]');
+            if (pinBtn) {
+                var targetItem = root.querySelector('[data-item-id="' + pinBtn.getAttribute('data-pin-for') + '"]');
+                if (targetItem) {
+                    targetItem.scrollIntoView({ block: 'center' });
+                    var firstAnswer = targetItem.querySelector('[data-answer]');
+                    if (firstAnswer && !firstAnswer.disabled) {
+                        firstAnswer.focus({ preventScroll: true });
+                    }
+                }
+            }
+        });
+
+        var syncPinAnswered = function (itemEl) {
+            if (!itemEl) {
+                return;
+            }
+            var pin = root.querySelector('[data-pin-for="' + itemEl.getAttribute('data-item-id') + '"]');
+            if (pin) {
+                pin.classList.toggle('is-answered', answerOf(itemEl) !== null);
+            }
+        };
+
+        root.addEventListener('focusin', function (e) {
+            var itemEl = e.target.closest('[data-item-id]');
+            if (!itemEl) {
+                return;
+            }
+            var pin = root.querySelector('[data-pin-for="' + itemEl.getAttribute('data-item-id') + '"]');
+            if (pin) {
+                pin.classList.add('is-active');
+            }
+        });
+
+        root.addEventListener('focusout', function (e) {
+            var itemEl = e.target.closest('[data-item-id]');
+            if (!itemEl) {
+                return;
+            }
+            var pin = root.querySelector('[data-pin-for="' + itemEl.getAttribute('data-item-id') + '"]');
+            if (pin) {
+                pin.classList.remove('is-active');
+            }
+        });
+
+        root.addEventListener('input', function (e) {
+            syncPinAnswered(e.target.closest('[data-item-id]'));
         });
 
         // Batas pilihan multi_pick sama dengan halaman siswa.
@@ -193,6 +255,7 @@
                 && itemEl.querySelectorAll('[data-answer]:checked').length > choose) {
                 e.target.checked = false;
             }
+            syncPinAnswered(itemEl);
         });
     }
 
@@ -349,6 +412,37 @@
             }
         }
 
+        var previewImageUrl = null;
+
+        function injectLocalDiagramImage() {
+            if (previewImageUrl) {
+                URL.revokeObjectURL(previewImageUrl);
+                previewImageUrl = null;
+            }
+            var fileInput = form.querySelector('input[type="file"][name="image"]');
+            if (!fileInput || !fileInput.files || !fileInput.files.length) {
+                return;
+            }
+            var imgs = pane.querySelectorAll('[data-diagram-img]');
+            if (!imgs.length) {
+                return;
+            }
+            previewImageUrl = URL.createObjectURL(fileInput.files[0]);
+            Array.prototype.forEach.call(imgs, function (img) {
+                img.src = previewImageUrl;
+                img.hidden = false;
+            });
+            Array.prototype.forEach.call(pane.querySelectorAll('[data-diagram-image-note]'), function (note) {
+                note.hidden = true;
+            });
+        }
+
+        window.addEventListener('beforeunload', function () {
+            if (previewImageUrl) {
+                URL.revokeObjectURL(previewImageUrl);
+            }
+        });
+
         function load() {
             pane.textContent = 'Memuat pratinjau...';
             var locked = form.getAttribute('data-locked') === '1';
@@ -367,6 +461,7 @@
                 }
                 // HTML panel dari server: isi form sudah divalidasi dan disanitasi di sana.
                 pane.innerHTML = res.body.html || '';
+                injectLocalDiagramImage();
                 mount(pane.querySelector('[data-preview]'), locked ? null : draftForm);
             }).catch(function () {
                 pane.textContent = 'Koneksi terputus. Coba lagi.';

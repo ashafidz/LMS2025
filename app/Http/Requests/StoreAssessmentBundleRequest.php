@@ -61,10 +61,12 @@ class StoreAssessmentBundleRequest extends FormRequest
         $preset = $row['default_settings']['preset'] ?? null;
         $layoutBuilder = $this->layoutBuilder($row);
 
+        $promptMax = $layoutBuilder?->type() === 'diagram_pins' ? 255 : 2000;
+
         $rules += [
             'title' => ['required', 'string', 'max:255'],
             'instructions' => ['nullable', 'string', 'max:5000'],
-            'passage' => [$row['stimulus'] === AssessmentBundle::STIMULUS_PASSAGE ? 'required' : 'nullable', 'string'],
+            'passage' => [self::usesPassage($row) ? 'required' : 'nullable', 'string'],
             'image' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,gif', 'max:2048'],
             'remove_image' => ['nullable', 'boolean'],
             'audio_token' => ['nullable', 'string', 'max:64'],
@@ -72,7 +74,7 @@ class StoreAssessmentBundleRequest extends FormRequest
             'remove_audio' => ['nullable', 'boolean'],
             'items' => ['required', 'array', 'min:1', 'max:'.self::MAX_ITEMS],
             'items.*' => ['array'],
-            'items.*.prompt' => [$layoutBuilder !== null ? 'nullable' : 'required', 'string', 'max:2000'],
+            'items.*.prompt' => [$layoutBuilder !== null ? 'nullable' : 'required', 'string', 'max:'.$promptMax],
             'items.*.explanation' => ['nullable', 'string', 'max:2000'],
         ];
 
@@ -174,6 +176,15 @@ class StoreAssessmentBundleRequest extends FormRequest
             'layout.steps.*.heading.max' => 'Label tahap maksimal :max karakter.',
             'layout.steps.*.body.required' => 'Isi setiap langkah diagram alur wajib diisi.',
             'layout.steps.*.body.max' => 'Isi setiap langkah diagram alur maksimal :max karakter.',
+            'layout.pins.required' => 'Tambahkan minimal satu pin di atas gambar.',
+            'layout.pins.min' => 'Tambahkan minimal satu pin di atas gambar.',
+            'layout.pins.max' => 'Jumlah pin maksimal :max.',
+            'layout.pins.*.x.required' => 'Koordinat X setiap pin wajib diisi.',
+            'layout.pins.*.x.numeric' => 'Koordinat X pin harus berupa angka.',
+            'layout.pins.*.x.between' => 'Koordinat X pin harus di antara 0 sampai 100.',
+            'layout.pins.*.y.required' => 'Koordinat Y setiap pin wajib diisi.',
+            'layout.pins.*.y.numeric' => 'Koordinat Y pin harus berupa angka.',
+            'layout.pins.*.y.between' => 'Koordinat Y pin harus di antara 0 sampai 100.',
         ];
     }
 
@@ -200,13 +211,17 @@ class StoreAssessmentBundleRequest extends FormRequest
             if (LayoutBuilder::hasDataImage($passage)) {
                 $validator->errors()->add('passage', 'Gambar harus diunggah lewat tombol gambar di editor, bukan ditempel langsung.');
             }
-            if ($row['stimulus'] === AssessmentBundle::STIMULUS_PASSAGE && trim(strip_tags(HtmlSanitizer::clean($passage), '<img><table>')) === '') {
+            if (self::usesPassage($row) && trim(strip_tags(HtmlSanitizer::clean($passage), '<img><table>')) === '') {
                 $validator->errors()->add('passage', 'Teks bacaan wajib diisi.');
             }
 
             $items = array_values((array) $this->input('items', []));
-            if ($layoutBuilder = $this->layoutBuilder($row)) {
+            $layoutBuilder = $this->layoutBuilder($row);
+            if ($layoutBuilder !== null) {
                 $layoutBuilder->validate($validator, (array) $this->input('layout', []), count($items), self::MAX_ITEMS);
+                if ($layoutBuilder->type() === 'diagram_pins' && ! $this->hasDiagramImage()) {
+                    $validator->errors()->add('image', 'Gambar denah/diagram wajib diunggah untuk tipe soal ini.');
+                }
             }
 
             $poolLetters = self::letters(count((array) $this->input('pool', [])));
@@ -296,7 +311,7 @@ class StoreAssessmentBundleRequest extends FormRequest
             $settings['options_reusable'] = $this->boolean('settings.options_reusable');
         }
 
-        $passage = $row['stimulus'] === AssessmentBundle::STIMULUS_PASSAGE
+        $passage = self::usesPassage($row)
             ? HtmlSanitizer::clean($this->input('passage'))
             : null;
 
@@ -369,9 +384,9 @@ class StoreAssessmentBundleRequest extends FormRequest
             $prompt = trim((string) ($item['prompt'] ?? ''));
             if ($prompt === '' && $layoutBuilder !== null && $normalizedLayout !== null) {
                 $generated = $layoutBuilder->defaultPrompt($normalizedLayout, $i);
-                $cleanPrompt = $generated !== null ? e($generated) : HtmlSanitizer::clean($prompt);
+                $cleanPrompt = $generated !== null ? e($generated) : null;
             } else {
-                $cleanPrompt = HtmlSanitizer::clean($prompt);
+                $cleanPrompt = $this->cleanOrNull($prompt);
             }
 
             $rows[] = [
@@ -399,6 +414,38 @@ class StoreAssessmentBundleRequest extends FormRequest
     public static function usesAudio(array $row): bool
     {
         return in_array($row['stimulus'], [AssessmentBundle::STIMULUS_AUDIO, AssessmentBundle::STIMULUS_AUDIO_IMAGE], true);
+    }
+
+    public static function usesPassage(array $row): bool
+    {
+        return in_array($row['stimulus'], [AssessmentBundle::STIMULUS_PASSAGE, AssessmentBundle::STIMULUS_PASSAGE_IMAGE], true);
+    }
+
+    public static function usesImage(array $row): bool
+    {
+        return in_array($row['stimulus'], [
+            AssessmentBundle::STIMULUS_IMAGE,
+            AssessmentBundle::STIMULUS_AUDIO_IMAGE,
+            AssessmentBundle::STIMULUS_PASSAGE_IMAGE,
+        ], true);
+    }
+
+    private function hasDiagramImage(): bool
+    {
+        $isDraftPreview = $this->routeIs('instructor.assessment-bank.bundles.preview');
+        if ($this->hasFile('image') || ($isDraftPreview && $this->boolean('image_selected'))) {
+            return true;
+        }
+
+        $existing = $this->bundle();
+        if ($existing === null && $isDraftPreview && is_numeric($this->input('preview_bundle'))) {
+            $topic = $this->topic();
+            if ($topic !== null) {
+                $existing = AssessmentBundle::where('topic_id', $topic->id)->find((int) $this->input('preview_bundle'));
+            }
+        }
+
+        return $existing !== null && filled($existing->image_path) && ! $this->boolean('remove_image');
     }
 
     /**

@@ -2,6 +2,7 @@
  * Builder visual untuk bundle Bank Soal Assessment (K-19).
  * Run 9c: inline_gaps (Form/Note/Summary Completion).
  * Run 9d: table (Table Completion) & flowchart (Flow-chart Completion).
+ * Run 9e: diagram_pins (Diagram Label Completion & Plan/Map/Diagram Labelling).
  * Memegang ID slot lokal yang stabil (g1, g2, ...) per celah agar menyisipkan atau menghapus celah/baris/langkah
  * di tengah tidak pernah menggeser kunci jawaban celah lain; token dinormalisasi menjadi {{0}}..{{N-1}} saat sync/submit.
  */
@@ -16,7 +17,7 @@
 
     var state = JSON.parse(stateEl.textContent || '{}');
     var builder = state.builder;
-    if (builder !== 'inline_gaps' && builder !== 'table' && builder !== 'flowchart') {
+    if (builder !== 'inline_gaps' && builder !== 'table' && builder !== 'flowchart' && builder !== 'diagram_pins') {
         return;
     }
 
@@ -26,7 +27,7 @@
     var MAX_FLOW_STEPS = 15;
     var locked = form.getAttribute('data-locked') === '1';
     var keysEl = document.getElementById('builder-gap-keys');
-    if (!keysEl) {
+    if (!keysEl && builder !== 'diagram_pins') {
         return;
     }
 
@@ -88,6 +89,9 @@
     }
 
     function collectKeys() {
+        if (!keysEl) {
+            return;
+        }
         Array.prototype.forEach.call(keysEl.querySelectorAll('[data-gap-row]'), function (row) {
             var slotId = row.getAttribute('data-gap-slot');
             if (!slotId) {
@@ -1114,6 +1118,477 @@
             }
             if (flowSlots.slotCount() === 0) {
                 blockSubmit(e, 'Sisipkan minimal satu kotak kosong (celah) di dalam langkah diagram alur.');
+            }
+        });
+    }
+
+    // ==================== Builder 4: diagram_pins (Run 9e) ====================
+
+    if (builder === 'diagram_pins') {
+        var canvasEl = document.getElementById('builder-pin-canvas');
+        var emptyEl = document.getElementById('builder-pin-empty');
+        var imgEl = document.getElementById('builder-pin-img');
+        var layerEl = document.getElementById('builder-pin-layer');
+        var listEl = document.getElementById('builder-pin-list');
+        var serializedPinEl = document.getElementById('builder-serialized-inputs');
+        var fileInput = form.querySelector('input[type="file"][name="image"]');
+        var removeImageCheckbox = document.getElementById('remove_image');
+        if (!canvasEl || !imgEl || !layerEl || !listEl || !serializedPinEl) {
+            return;
+        }
+
+        var isMatch = state.mechanism === 'match';
+        var objectUrl = null;
+        var justDragged = false;
+
+        var round2 = function (n) {
+            return Math.round(n * 100) / 100;
+        };
+
+        var clampPct = function (n) {
+            var v = Number(n);
+            if (isNaN(v)) {
+                return 0;
+            }
+            return round2(Math.max(0, Math.min(100, v)));
+        };
+
+        var letterOf = function (idx) {
+            return String.fromCharCode(65 + idx);
+        };
+
+        var currentPoolCount = function () {
+            var inputs = form.querySelectorAll('#bundle-pool [data-pool-text]');
+            if (inputs.length > 0) {
+                return inputs.length;
+            }
+            var rawPool = asArray(state.pool);
+            return rawPool.length > 0 ? rawPool.length : 3;
+        };
+
+        var pins = [];
+        var rawLayout = state.layout && typeof state.layout === 'object' ? state.layout : {};
+        var rawPins = asArray(rawLayout.pins);
+        var rawItems = asArray(state.items);
+        rawPins.forEach(function (p, idx) {
+            if (!p || typeof p !== 'object') {
+                return;
+            }
+            var item = rawItems[idx] || {};
+            pins.push({
+                x: clampPct(p.x),
+                y: clampPct(p.y),
+                prompt: item.prompt || '',
+                keys: item.keys || '',
+                correct: item.correct || '',
+                explanation: item.explanation || ''
+            });
+        });
+
+        var hasActiveImage = function () {
+            if (fileInput && fileInput.files && fileInput.files.length > 0) {
+                return true;
+            }
+            return !!state.imageUrl && !(removeImageCheckbox && removeImageCheckbox.checked);
+        };
+
+        var syncCanvasImage = function () {
+            if (fileInput && fileInput.files && fileInput.files.length > 0) {
+                if (objectUrl) {
+                    URL.revokeObjectURL(objectUrl);
+                }
+                objectUrl = URL.createObjectURL(fileInput.files[0]);
+                imgEl.src = objectUrl;
+                canvasEl.hidden = false;
+                if (emptyEl) {
+                    emptyEl.hidden = true;
+                }
+                return;
+            }
+
+            if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+                objectUrl = null;
+            }
+
+            if (state.imageUrl && !(removeImageCheckbox && removeImageCheckbox.checked)) {
+                imgEl.src = state.imageUrl;
+                canvasEl.hidden = false;
+                if (emptyEl) {
+                    emptyEl.hidden = true;
+                }
+            } else {
+                imgEl.removeAttribute('src');
+                canvasEl.hidden = true;
+                if (emptyEl) {
+                    emptyEl.hidden = false;
+                }
+            }
+        };
+
+        var collectPinRows = function () {
+            Array.prototype.forEach.call(listEl.querySelectorAll('[data-pin-row]'), function (row) {
+                var idx = parseInt(row.getAttribute('data-pin-row'), 10);
+                if (!pins[idx]) {
+                    return;
+                }
+                var promptIn = row.querySelector('[data-pin-field="prompt"]');
+                var keysIn = row.querySelector('[data-pin-field="keys"]');
+                var correctIn = row.querySelector('[data-pin-field="correct"]');
+                var expIn = row.querySelector('[data-pin-field="explanation"]');
+                if (promptIn) {
+                    pins[idx].prompt = promptIn.value;
+                }
+                if (keysIn) {
+                    pins[idx].keys = keysIn.value;
+                }
+                if (correctIn) {
+                    pins[idx].correct = correctIn.value;
+                }
+                if (expIn) {
+                    pins[idx].explanation = expIn.value;
+                }
+            });
+        };
+
+        var serializePins = function () {
+            collectPinRows();
+            serializedPinEl.innerHTML = '';
+            pins.forEach(function (pin, idx) {
+                serializedPinEl.appendChild(el('input', {
+                    type: 'hidden',
+                    name: 'layout[pins][' + idx + '][x]',
+                    value: String(clampPct(pin.x))
+                }));
+                serializedPinEl.appendChild(el('input', {
+                    type: 'hidden',
+                    name: 'layout[pins][' + idx + '][y]',
+                    value: String(clampPct(pin.y))
+                }));
+            });
+        };
+
+        var coordsFromClient = function (clientX, clientY) {
+            var rect = imgEl.getBoundingClientRect();
+            if (!rect.width || !rect.height) {
+                return null;
+            }
+            return {
+                x: clampPct(((clientX - rect.left) / rect.width) * 100),
+                y: clampPct(((clientY - rect.top) / rect.height) * 100)
+            };
+        };
+
+        var renderMarkers = function () {
+            layerEl.innerHTML = '';
+            pins.forEach(function (pin, idx) {
+                var marker = el('button', {
+                    type: 'button',
+                    className: 'rs-pin-marker',
+                    text: String(idx + 1),
+                    style: 'left: ' + pin.x + '%; top: ' + pin.y + '%;',
+                    'data-pin-idx': String(idx),
+                    'aria-label': 'Pin nomor ' + (idx + 1) + ' (' + pin.x + '%, ' + pin.y + '%)'
+                });
+
+                if (!locked) {
+                    var startDrag = function (startX, startY, moveEventName, upEventName, getPoint, pointerId) {
+                        var moved = false;
+                        marker.classList.add('is-dragging');
+
+                        var onMove = function (ev) {
+                            var pt = getPoint(ev);
+                            if (!pt) {
+                                return;
+                            }
+                            if (Math.abs(pt.x - startX) > 3 || Math.abs(pt.y - startY) > 3) {
+                                moved = true;
+                            }
+                            var coords = coordsFromClient(pt.x, pt.y);
+                            if (!coords) {
+                                return;
+                            }
+                            pins[idx].x = coords.x;
+                            pins[idx].y = coords.y;
+                            marker.style.left = coords.x + '%';
+                            marker.style.top = coords.y + '%';
+                            var badge = listEl.querySelector('[data-pin-coord="' + idx + '"]');
+                            if (badge) {
+                                badge.textContent = '(' + coords.x + '%, ' + coords.y + '%)';
+                            }
+                        };
+
+                        var onUp = function () {
+                            marker.classList.remove('is-dragging');
+                            window.removeEventListener(moveEventName, onMove);
+                            window.removeEventListener(upEventName, onUp);
+                            if (pointerId !== null && marker.releasePointerCapture) {
+                                try {
+                                    marker.releasePointerCapture(pointerId);
+                                } catch (_) {
+                                    // ignore
+                                }
+                            }
+                            if (moved) {
+                                justDragged = true;
+                                window.setTimeout(function () { justDragged = false; }, 50);
+                                serializePins();
+                            }
+                        };
+
+                        window.addEventListener(moveEventName, onMove);
+                        window.addEventListener(upEventName, onUp);
+                    };
+
+                    if (window.PointerEvent) {
+                        marker.addEventListener('pointerdown', function (ev) {
+                            ev.preventDefault();
+                            ev.stopPropagation();
+                            if (marker.setPointerCapture) {
+                                try {
+                                    marker.setPointerCapture(ev.pointerId);
+                                } catch (_) {
+                                    // ignore
+                                }
+                            }
+                            startDrag(ev.clientX, ev.clientY, 'pointermove', 'pointerup', function (e) {
+                                return { x: e.clientX, y: e.clientY };
+                            }, ev.pointerId);
+                        });
+                    } else {
+                        marker.addEventListener('mousedown', function (ev) {
+                            ev.preventDefault();
+                            ev.stopPropagation();
+                            startDrag(ev.clientX, ev.clientY, 'mousemove', 'mouseup', function (e) {
+                                return { x: e.clientX, y: e.clientY };
+                            }, null);
+                        });
+                    }
+                }
+
+                marker.addEventListener('click', function (ev) {
+                    ev.stopPropagation();
+                    if (justDragged) {
+                        return;
+                    }
+                    var row = listEl.querySelector('[data-pin-row="' + idx + '"]');
+                    if (row) {
+                        row.scrollIntoView({ block: 'nearest' });
+                        var focusable = row.querySelector('[data-pin-field="keys"], [data-pin-field="correct"]');
+                        if (focusable && !focusable.disabled) {
+                            focusable.focus();
+                        }
+                    }
+                });
+
+                layerEl.appendChild(marker);
+            });
+        };
+
+        var renderPinList = function () {
+            listEl.innerHTML = '';
+            if (pins.length === 0) {
+                listEl.appendChild(el('p', {
+                    className: 'text-muted mb-0',
+                    text: 'Belum ada pin. Klik pada gambar di atas untuk menambahkan pin soal pertama.'
+                }));
+                serializePins();
+                form.dispatchEvent(new CustomEvent('bundle:items-count-change'));
+                return;
+            }
+
+            var poolCount = currentPoolCount();
+
+            pins.forEach(function (pin, idx) {
+                var num = idx + 1;
+                var moveBtns = createMoveButtons({
+                    getList: function () { return pins; },
+                    index: idx,
+                    collect: collectPinRows,
+                    render: function () { renderAll(); }
+                });
+
+                var delBtn = el('button', {
+                    type: 'button',
+                    className: 'btn btn-outline-danger btn-sm',
+                    text: 'Hapus',
+                    disabled: locked
+                });
+                delBtn.addEventListener('click', function () {
+                    collectPinRows();
+                    pins.splice(idx, 1);
+                    renderAll();
+                });
+
+                var promptId = 'pin_' + idx + '_prompt';
+                var promptInput = el('input', {
+                    type: 'text',
+                    id: promptId,
+                    name: 'items[' + idx + '][prompt]',
+                    className: 'form-control',
+                    maxlength: 255,
+                    placeholder: 'contoh: Area dekat pintu utara (opsional)',
+                    'data-pin-field': 'prompt',
+                    disabled: locked
+                });
+                promptInput.value = pin.prompt || '';
+
+                var answerGroup;
+                if (isMatch) {
+                    var selectId = 'pin_' + idx + '_correct';
+                    var selectEl = el('select', {
+                        id: selectId,
+                        name: 'items[' + idx + '][correct]',
+                        className: 'form-control no-select2',
+                        style: 'max-width: 10rem',
+                        'data-pin-field': 'correct',
+                        disabled: locked
+                    });
+                    selectEl.appendChild(el('option', { value: '', text: '- pilih huruf -' }));
+                    for (var j = 0; j < poolCount; j++) {
+                        var ltr = letterOf(j);
+                        var opt = el('option', { value: ltr, text: ltr });
+                        opt.selected = pin.correct === ltr;
+                        selectEl.appendChild(opt);
+                    }
+                    answerGroup = el('div', { className: 'form-group mb-2' }, [
+                        el('label', { 'for': selectId, text: 'Huruf jawaban benar (dari daftar pilihan bersama)' }),
+                        selectEl
+                    ]);
+                } else {
+                    var keysId = 'pin_' + idx + '_keys';
+                    var keysInput = el('textarea', {
+                        id: keysId,
+                        name: 'items[' + idx + '][keys]',
+                        rows: 2,
+                        className: 'form-control',
+                        placeholder: 'contoh: library',
+                        'data-pin-field': 'keys',
+                        disabled: locked
+                    });
+                    keysInput.value = pin.keys || '';
+                    var previewEl = el('small', { className: 'form-text text-muted', 'data-key-preview': true });
+                    keysInput.addEventListener('input', function () {
+                        pins[idx].keys = keysInput.value;
+                        keyPreview(keysInput, previewEl);
+                    });
+                    keyPreview(keysInput, previewEl);
+                    answerGroup = el('div', { className: 'form-group mb-2' }, [
+                        el('label', { 'for': keysId, text: 'Kunci jawaban (satu per baris; baris berikutnya = alternatif)' }),
+                        keysInput,
+                        previewEl
+                    ]);
+                }
+
+                var expId = 'pin_' + idx + '_explanation';
+                var expInput = el('textarea', {
+                    id: expId,
+                    name: 'items[' + idx + '][explanation]',
+                    rows: 2,
+                    className: 'form-control',
+                    'data-pin-field': 'explanation',
+                    disabled: locked
+                });
+                expInput.value = pin.explanation || '';
+
+                var coordBadge = el('span', {
+                    className: 'small text-muted ml-2',
+                    'data-pin-coord': String(idx),
+                    text: '(' + pin.x + '%, ' + pin.y + '%)'
+                });
+
+                var rowCard = el('div', { className: 'card mb-3', 'data-pin-row': String(idx) }, [
+                    el('div', { className: 'card-header py-2 d-flex flex-wrap justify-content-between align-items-center', style: 'gap: .5rem' }, [
+                        el('div', {}, [el('strong', { text: 'Pin #' + num }), coordBadge]),
+                        el('div', { className: 'd-flex', style: 'gap: 4px' }, [moveBtns.up, moveBtns.down, delBtn])
+                    ]),
+                    el('div', { className: 'card-block py-2' }, [
+                        el('div', { className: 'form-group mb-2' }, [
+                            el('label', { 'for': promptId, text: 'Label petunjuk singkat (opsional)' }),
+                            promptInput
+                        ]),
+                        answerGroup,
+                        el('div', { className: 'form-group mb-0' }, [
+                            el('label', { 'for': expId, text: 'Pembahasan (opsional)' }),
+                            expInput
+                        ])
+                    ])
+                ]);
+
+                listEl.appendChild(rowCard);
+            });
+
+            serializePins();
+            form.dispatchEvent(new CustomEvent('bundle:items-count-change'));
+        };
+
+        var renderAll = function () {
+            renderMarkers();
+            renderPinList();
+        };
+
+        if (!locked) {
+            canvasEl.addEventListener('click', function (ev) {
+                if (justDragged || ev.target.closest('.rs-pin-marker')) {
+                    return;
+                }
+                if (pins.length >= MAX_ITEMS) {
+                    if (window.rsAlert) {
+                        window.rsAlert({ icon: 'warning', title: 'Batas tercapai', text: 'Satu bundle maksimal memiliki ' + MAX_ITEMS + ' pin.' });
+                    }
+                    return;
+                }
+                var coords = coordsFromClient(ev.clientX, ev.clientY);
+                if (!coords) {
+                    return;
+                }
+                collectPinRows();
+                pins.push({ x: coords.x, y: coords.y, prompt: '', keys: '', correct: '', explanation: '' });
+                renderAll();
+                var addedRow = listEl.querySelector('[data-pin-row="' + (pins.length - 1) + '"]');
+                if (addedRow) {
+                    var input = addedRow.querySelector('[data-pin-field="keys"], [data-pin-field="correct"]');
+                    if (input && !input.disabled) {
+                        input.focus();
+                    }
+                }
+            });
+        }
+
+        if (fileInput) {
+            fileInput.addEventListener('change', syncCanvasImage);
+        }
+        if (removeImageCheckbox) {
+            removeImageCheckbox.addEventListener('change', syncCanvasImage);
+        }
+        if (isMatch) {
+            form.addEventListener('bundle:pool-change', function () {
+                collectPinRows();
+                renderPinList();
+            });
+        }
+
+        window.addEventListener('beforeunload', function () {
+            if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+            }
+        });
+
+        syncCanvasImage();
+        renderAll();
+
+        form.addEventListener('bundle:sync', function () {
+            serializePins();
+        });
+
+        form.addEventListener('submit', function (e) {
+            serializePins();
+            if (!locked && !hasActiveImage()) {
+                blockSubmit(e, 'Gambar denah/diagram wajib diunggah untuk tipe soal ini.');
+                return;
+            }
+            if (!locked && pins.length === 0) {
+                blockSubmit(e, 'Tambahkan minimal satu pin di atas gambar sebelum menyimpan.');
             }
         });
     }

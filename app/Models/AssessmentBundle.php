@@ -28,12 +28,15 @@ class AssessmentBundle extends Model
 
     public const STIMULUS_AUDIO_IMAGE = 'audio_image';
 
+    public const STIMULUS_PASSAGE_IMAGE = 'passage_image';
+
     public const STIMULUS_TYPES = [
         self::STIMULUS_NONE,
         self::STIMULUS_AUDIO,
         self::STIMULUS_PASSAGE,
         self::STIMULUS_IMAGE,
         self::STIMULUS_AUDIO_IMAGE,
+        self::STIMULUS_PASSAGE_IMAGE,
     ];
 
     protected $fillable = [

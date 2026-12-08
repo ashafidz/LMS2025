@@ -12,6 +12,7 @@ class LayoutBuilders
         'inline_gaps' => InlineGapsBuilder::class,
         'table' => TableBuilder::class,
         'flowchart' => FlowchartBuilder::class,
+        'diagram_pins' => DiagramPinsBuilder::class,
     ];
 
     /** @var array<string, LayoutBuilder> */
