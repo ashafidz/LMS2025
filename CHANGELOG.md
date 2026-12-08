@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.5.0] - 2026-12-08
+
+### Added
+
+- **Penilaian Writing Otomatis (Aturan Server & AI)**: Bagian Writing IELTS (Task 1 & Task 2) kini mendukung pemeriksaan aturan server (jumlah kata, kata kunci, deteksi pengulangan dan salin soal) serta penilaian AI berbasis rubrik melalui antrean `ai` (`EvaluateWriting`). Sistem mendukung beberapa penyedia kompatibel OpenAI melalui konfigurasi `config/ai.php`, memvalidasi skema keluaran rubrik, dan menghitung perkiraan band Writing dan Overall secara otomatis.
+- **Layar Koreksi Writing Instruktur & Visibilitas Hasil Siswa**: Instruktur dapat meninjau semua jawaban Writing per assessment dengan filter status (Menunggu AI, Siap dicek, Gagal AI, Disetujui), melihat esai dengan sorotan koreksi, mengubah skor per kriteria rubrik, menyetujui nilai final (nilai AI tetap tersimpan), menilai manual tanpa AI, serta menjadwalkan ulang penilaian AI. Pengaturan `writing_visibility` (`immediate` untuk draf AI langsung atau `after_review` sampai disetujui instruktur) mengatur apa yang tampil di halaman hasil siswa.
+- **Hasil Assessment Instruktur & Koreksi Butir Isian**: Halaman rekap hasil Assessment per siswa dengan pilihan attempt terbaik atau terakhir, skor mentah dan perkiraan per bagian, perkiraan keseluruhan, serta status Writing. Dari halaman detail attempt per nomor soal, instruktur dapat menerima jawaban isian siswa secara khusus untuk siswa tersebut (override poin dengan catatan) atau menambahkannya sebagai kunci jawaban baru (diizinkan walau bundle terkunci) yang otomatis menilai ulang semua attempt assessment terkait secara sinkron per 200 baris.
+- **Ekspor Excel Hasil Assessment**: Instruktur dapat mengunduh rekap hasil Assessment per siswa dalam format `.xlsx` (nama, email, attempt, waktu kirim, skor mentah dan perkiraan per bagian, overall, dan status Writing) sesuai mode attempt yang dipilih.
+- **Tampilan HP (< 768 px) & Audio iOS**: Halaman pengerjaan Reading pada layar sempit beralih ke tab "Bacaan | Soal", navigasi nomor soal menjadi laci bawah yang bisa dibuka-tutup, dan timer tetap terlihat di bagian atas. Pemutaran audio pada iOS Safari dipicu langsung dari klik pengguna (tanpa autoplay) dengan pembukaan izin audio di tahap tes suara persiapan.
+
 ## [2.4.0] - 2026-12-08
 
 ### Added

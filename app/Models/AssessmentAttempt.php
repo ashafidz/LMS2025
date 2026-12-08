@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\HasHashedRouteKey;
+use App\Traits\HasLocalDates;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +13,7 @@ class AssessmentAttempt extends Model
 {
     use HasFactory;
     use HasHashedRouteKey;
+    use HasLocalDates;
 
     public const STATUS_IN_PROGRESS = 'in_progress';
 

@@ -37,7 +37,10 @@
                                         </a>
                                     @endforeach
                                 </div>
-                                <div>
+                                <div class="d-flex flex-wrap align-items-center" style="gap: .4rem;">
+                                    <a href="{{ route('instructor.assessments.results.index', $assessment) }}" class="btn btn-outline-secondary btn-sm">
+                                        Hasil Siswa
+                                    </a>
                                     <a href="{{ route('instructor.assessments.manage', $assessment) }}" class="btn btn-outline-secondary btn-sm">
                                         Kembali ke Kelola Soal
                                     </a>

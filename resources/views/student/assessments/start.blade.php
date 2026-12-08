@@ -66,7 +66,7 @@
                                         <div class="card-header"><h5 class="mb-0">Tes Suara</h5></div>
                                         <div class="card-body">
                                             <p>Assessment ini memiliki bagian listening. Putar suara tes dan atur volume perangkat Anda.</p>
-                                            <audio id="rs-sound-test-audio" controls preload="none" src="{{ asset('audio/test-tone.mp3') }}"></audio>
+                                            <audio id="rs-sound-test-audio" controls preload="none" playsinline src="{{ asset('audio/test-tone.mp3') }}"></audio>
                                             <div class="form-check mt-3">
                                                 <input class="form-check-input" type="checkbox" id="rs-sound-test-ok">
                                                 <label class="form-check-label" for="rs-sound-test-ok">Saya mendengar suara tes dengan jelas.</label>

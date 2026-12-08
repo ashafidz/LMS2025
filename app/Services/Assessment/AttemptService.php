@@ -496,7 +496,7 @@ class AttemptService
      * @param  list<string>  $writingSections
      * @return array<string, string|null>|null
      */
-    private static function estimate(Assessment $assessment, array $raw, array $writingSections): ?array
+    public static function estimate(Assessment $assessment, array $raw, array $writingSections): ?array
     {
         if (empty($assessment->conversion)) {
             return null;

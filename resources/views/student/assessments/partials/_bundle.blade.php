@@ -11,19 +11,26 @@
     $layout = is_array($bundle['layout'] ?? null) ? $bundle['layout'] : null;
     $layoutType = $layout['type'] ?? null;
 @endphp
-<article class="card rs-at__bundle {{ $split ? 'rs-at__bundle--split' : '' }}" data-bundle-id="{{ $bundle['id'] }}">
+<article class="card rs-at__bundle {{ $split ? 'rs-at__bundle--split' : '' }}" data-bundle-id="{{ $bundle['id'] }}" @if ($split) data-active-tab="passage" @endif>
     <div class="card-body">
         <h6 class="font-weight-bold">{{ $bundle['title'] }}</h6>
         @if ($bundle['instructions'])
             <div class="rs-rich rs-at__instructions">{!! $bundle['instructions'] !!}</div>
         @endif
 
+        @if ($split)
+            <div class="rs-at__mobile-tabs" role="tablist" aria-label="Tampilan bacaan dan soal">
+                <button type="button" class="rs-at__mobile-tab is-active" role="tab" aria-selected="true" data-split-tab="passage">Bacaan</button>
+                <button type="button" class="rs-at__mobile-tab" role="tab" aria-selected="false" data-split-tab="questions">Soal</button>
+            </div>
+        @endif
+
         <div class="rs-at__split">
             @if ($split)
-                <div class="rs-rich rs-at__passage" tabindex="0" aria-label="Bacaan">{!! $bundle['passage'] !!}</div>
+                <div class="rs-rich rs-at__passage" data-split-panel="passage" tabindex="0" aria-label="Bacaan">{!! $bundle['passage'] !!}</div>
             @endif
 
-            <div class="rs-at__questions">
+            <div class="rs-at__questions" @if ($split) data-split-panel="questions" @endif>
                 @if ($preview && ($bundle['has_audio'] || ! empty($bundle['audio_note'])))
                     <div class="rs-at__audio">
                         @if (! empty($bundle['audio_url']))
@@ -37,7 +44,7 @@
                         <span class="small text-muted" data-audio-status>
                             {{ $isExam ? 'Audio hanya bisa diputar satu kali, tanpa jeda.' : '' }}
                         </span>
-                        <audio preload="auto" data-audio-el></audio>
+                        <audio preload="none" playsinline data-audio-el></audio>
                     </div>
                 @endif
 

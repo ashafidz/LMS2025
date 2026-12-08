@@ -119,6 +119,28 @@ class StudentViewTest extends TestCase
         $this->assertStringNotContainsString('explanation', $html);
     }
 
+    public function test_take_page_has_mobile_reading_tabs_bottom_nav_drawer_and_no_audio_autoplay(): void
+    {
+        $this->makeAssessment(['kind' => Assessment::KIND_EXAM]);
+        $attempt = $this->beginAttempt();
+
+        $html = $this->asStudent()->get(route('student.assessment.take', $attempt))->assertOk()
+            ->assertSee('class="rs-at__mobile-tabs"', false)
+            ->assertSee('data-split-tab="passage"', false)
+            ->assertSee('data-split-tab="questions"', false)
+            ->assertSee('Bacaan')
+            ->assertSee('Soal')
+            ->assertSee('id="rs-at-nav-mobile-bar"', false)
+            ->assertSee('id="rs-at-nav-toggle"', false)
+            ->assertSee('id="rs-at-nav-close"', false)
+            ->assertSee('id="rs-at-nav-backdrop"', false)
+            ->assertSee('id="rs-at-timer"', false)
+            ->assertSee('playsinline', false)
+            ->getContent();
+
+        $this->assertStringNotContainsString('autoplay', strtolower($html));
+    }
+
     public function test_result_labels_estimate_and_hides_keys_without_reveal(): void
     {
         Queue::fake([EvaluateWriting::class]);

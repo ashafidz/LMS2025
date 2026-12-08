@@ -53,4 +53,30 @@ class AssessmentAnswer extends Model
     {
         return $this->hasMany(WritingEvaluation::class, 'answer_id');
     }
+
+    /**
+     * Poin efektif yang berlaku: override instructor menimpa nilai otomatis.
+     */
+    public function effectivePoints(): ?float
+    {
+        if ($this->override_points !== null) {
+            return (float) $this->override_points;
+        }
+
+        return $this->points_awarded === null ? null : (float) $this->points_awarded;
+    }
+
+    /**
+     * Status benar/salah efektif: bila override_points diisi, dianggap benar saat >= max_points (dan max_points > 0).
+     */
+    public function effectiveIsCorrect(): ?bool
+    {
+        if ($this->override_points !== null) {
+            $max = (float) $this->max_points;
+
+            return $max > 0 && (float) $this->override_points >= $max;
+        }
+
+        return $this->is_correct;
+    }
 }

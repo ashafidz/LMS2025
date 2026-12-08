@@ -368,9 +368,9 @@ class StudentAssessmentController extends Controller
                 'section' => $part->section,
                 'mechanism' => $item->mechanism,
                 'response' => $answer?->response,
-                'points' => $answer?->points_awarded === null ? null : (float) $answer->points_awarded,
+                'points' => $answer?->effectivePoints(),
                 'max_points' => (float) ($answer?->max_points ?? $item->points),
-                'is_correct' => $answer?->is_correct,
+                'is_correct' => $answer?->effectiveIsCorrect(),
             ];
 
             if ($item->mechanism === AssessmentItem::MECHANISM_WRITING) {

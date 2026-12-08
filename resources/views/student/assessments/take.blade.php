@@ -48,13 +48,23 @@
 
                             <div class="alert alert-warning" id="rs-at-message" role="alert" hidden></div>
 
+                            <div class="rs-at__nav-backdrop" id="rs-at-nav-backdrop" hidden></div>
                             <div class="rs-at__nav-wrap" id="rs-at-nav-wrap" hidden>
+                                <div class="rs-at__nav-drawer-head">
+                                    <strong>Nomor Soal</strong>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" id="rs-at-nav-close" aria-label="Tutup navigasi soal">Tutup</button>
+                                </div>
                                 <nav class="rs-at__nav" id="rs-at-nav" aria-label="Nomor soal"></nav>
                                 <div class="rs-at__legend" aria-hidden="true">
                                     <span><i class="is-answered"></i>Terjawab</span>
                                     <span><i></i>Belum dijawab</span>
                                     <span><i class="is-flagged"></i>Ditandai</span>
                                 </div>
+                            </div>
+                            <div class="rs-at__nav-mobile-bar" id="rs-at-nav-mobile-bar" hidden>
+                                <button type="button" class="btn btn-primary btn-sm rs-at__nav-toggle" id="rs-at-nav-toggle" aria-expanded="false" aria-controls="rs-at-nav-wrap">
+                                    Nomor Soal <span class="badge badge-light ml-1" id="rs-at-nav-progress">0/0</span>
+                                </button>
                             </div>
 
                             <section class="card" id="rs-at-overview">
