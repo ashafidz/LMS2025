@@ -10,7 +10,6 @@ use App\Models\AssessmentBundle;
 use App\Models\AssessmentItem;
 use App\Models\AssessmentPart;
 use App\Models\Lesson;
-use App\Models\WritingEvaluation;
 use App\Services\Assessment\AttemptException;
 use App\Services\Assessment\AttemptService;
 use App\Services\Assessment\AudioGate;
@@ -20,6 +19,7 @@ use App\Services\Assessment\Numbering;
 use App\Services\Assessment\Profiles;
 use App\Services\LessonAccess;
 use App\Services\Writing\CorrectionHighlighter;
+use App\Services\Writing\EvaluationResolver;
 use App\Services\Writing\Rubrics;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -437,15 +437,9 @@ class StudentAssessmentController extends Controller
         string $visibility,
     ): array {
         $evals = $answer?->writingEvaluations ?? collect();
-
-        $done = $evals
-            ->where('status', WritingEvaluation::STATUS_DONE)
-            ->filter(fn (WritingEvaluation $e) => $e->task_score !== null);
-
-        $instructorEval = $done->where('source', WritingEvaluation::SOURCE_INSTRUCTOR)->sortByDesc('id')->first();
-        $aiEval = $done->where('source', WritingEvaluation::SOURCE_AI)->sortByDesc('id')->first();
-        $ruleEval = $done->where('source', WritingEvaluation::SOURCE_RULE)->sortByDesc('id')->first();
-        $autoEval = $aiEval ?? $ruleEval;
+        $set = EvaluationResolver::latestSet($evals, requireScore: true);
+        $instructorEval = $set['instructor'];
+        $autoEval = $set['reference'];
 
         $visibleEval = null;
         $state = 'pending';

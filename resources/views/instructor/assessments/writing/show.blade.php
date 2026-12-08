@@ -17,34 +17,7 @@
 @endphp
 
 @push('styles')
-<style>
-    .rs-wr-essay {
-        white-space: normal;
-        line-height: 1.7;
-        font-size: 0.98rem;
-        background: #fcfcfd;
-        border: 1px solid #e5e7eb;
-        border-radius: 0.375rem;
-        padding: 1rem;
-        overflow-wrap: anywhere;
-    }
-    .rs-wr-mark {
-        background: #fef08a;
-        color: inherit;
-        padding: 0.05rem 0.2rem;
-        border-radius: 0.2rem;
-        border-bottom: 2px solid #ca8a04;
-        cursor: pointer;
-    }
-    .rs-wr-corr-item.is-active {
-        background: #fefce8;
-        border-color: #eab308;
-    }
-    .rs-wr-changed {
-        color: #b45309;
-        font-weight: 600;
-    }
-</style>
+    @include('assessments.partials._writing_highlight_styles', ['interactive' => true])
 @endpush
 
 @section('content')
@@ -126,23 +99,11 @@
                                         @if ($corrections !== [])
                                             <hr>
                                             <h6 class="mb-2">Kutipan Koreksi ({{ count($corrections) }})</h6>
-                                            <ul class="list-group list-group-flush" id="writing-corrections-list">
-                                                @foreach ($corrections as $idx => $corr)
-                                                    <li class="list-group-item px-2 py-2 rs-wr-corr-item" data-correction-item="{{ $idx }}">
-                                                        <div class="small">
-                                                            <span class="badge badge-warning mr-1">#{{ $idx + 1 }}</span>
-                                                            <code>{{ $corr['quote'] ?? '' }}</code>
-                                                            @if (! empty($corr['suggestion']))
-                                                                <span class="mx-1">-&gt;</span>
-                                                                <strong class="text-success">{{ $corr['suggestion'] }}</strong>
-                                                            @endif
-                                                        </div>
-                                                        @if (! empty($corr['note']))
-                                                            <div class="small text-muted mt-1">{{ $corr['note'] }}</div>
-                                                        @endif
-                                                    </li>
-                                                @endforeach
-                                            </ul>
+                                            @include('assessments.partials._writing_corrections', [
+                                                'corrections' => $corrections,
+                                                'interactive' => true,
+                                                'listId' => 'writing-corrections-list',
+                                            ])
                                         @endif
                                     </div>
                                 </div>

@@ -12,6 +12,7 @@ use App\Models\WritingEvaluation;
 use App\Services\Writing\AttemptWritingUpdater;
 use App\Services\Writing\BandCalculator;
 use App\Services\Writing\CorrectionHighlighter;
+use App\Services\Writing\EvaluationResolver;
 use App\Services\Writing\Rubrics;
 use App\Services\Writing\RuleChecker;
 use Illuminate\Database\Eloquent\Builder;
@@ -78,11 +79,46 @@ class WritingReviewController extends Controller
             ->paginate(20)
             ->withQueryString();
 
+        $rowSummaries = [];
+        foreach ($answers as $answer) {
+            $evals = $answer->writingEvaluations;
+            $rowStatus = self::resolveAnswerStatus($evals);
+            $set = EvaluationResolver::latestSet($evals);
+            $refEval = $set['reference'];
+            $instEval = $set['instructor'];
+
+            $rowSummaries[$answer->id] = [
+                'status' => $rowStatus,
+                'status_label' => self::STATUS_LABELS[$rowStatus] ?? $rowStatus,
+                'badge_class' => match ($rowStatus) {
+                    self::STATUS_APPROVED => 'badge-success',
+                    self::STATUS_READY => 'badge-primary',
+                    self::STATUS_FAILED => 'badge-danger',
+                    default => 'badge-warning',
+                },
+                'ref_score' => $refEval?->task_score !== null
+                    ? number_format((float) $refEval->task_score, 1, '.', '')
+                    : null,
+                'ref_is_rule' => $refEval?->source === WritingEvaluation::SOURCE_RULE,
+                'is_failed' => $rowStatus === self::STATUS_FAILED,
+                'instructor_score' => $instEval?->task_score !== null
+                    ? number_format((float) $instEval->task_score, 1, '.', '')
+                    : null,
+                'action_label' => $rowStatus === self::STATUS_APPROVED ? 'Lihat / Ubah' : 'Koreksi',
+            ];
+        }
+
+        $waitingCount = $counts[self::STATUS_PENDING]
+            + $counts[self::STATUS_READY]
+            + $counts[self::STATUS_FAILED];
+
         return view('instructor.assessments.writing.index', [
             'assessment' => $assessment,
             'answers' => $answers,
+            'rowSummaries' => $rowSummaries,
             'status' => $status,
             'counts' => $counts,
+            'waitingCount' => $waitingCount,
             'statusLabels' => self::STATUS_LABELS,
         ]);
     }
@@ -97,25 +133,20 @@ class WritingReviewController extends Controller
         $rubricKey = Rubrics::resolveKeyForBundle($bundle);
         $rubric = Rubrics::get($rubricKey);
         $evals = $answer->writingEvaluations;
-
-        $instructorEval = $this->latestEval($evals, WritingEvaluation::SOURCE_INSTRUCTOR, WritingEvaluation::STATUS_DONE);
-        $aiEval = $this->latestEval($evals, WritingEvaluation::SOURCE_AI);
-        $aiDoneEval = $aiEval?->status === WritingEvaluation::STATUS_DONE ? $aiEval : null;
-        $ruleEval = $this->latestEval($evals, WritingEvaluation::SOURCE_RULE, WritingEvaluation::STATUS_DONE);
-        $referenceEval = $aiDoneEval ?? $ruleEval;
+        $set = EvaluationResolver::latestSet($evals);
+        $instructorEval = $set['instructor'];
+        $aiEval = $set['ai'];
+        $aiDoneEval = $set['ai_done'];
+        $ruleEval = $set['rule'];
+        $referenceEval = $set['reference'];
 
         $essay = is_string($answer->response) ? $answer->response : '';
-        $wordCount = $instructorEval?->word_count
-            ?? $aiEval?->word_count
-            ?? $ruleEval?->word_count
-            ?? RuleChecker::countWords($essay);
+        $wordCount = EvaluationResolver::wordCount($evals, $essay);
         $minWords = isset($bundle->settings['min_words']) && is_numeric($bundle->settings['min_words'])
             ? (int) $bundle->settings['min_words']
             : null;
 
-        $corrections = is_array($instructorEval?->corrections) && $instructorEval->corrections !== []
-            ? $instructorEval->corrections
-            : (is_array($aiDoneEval?->corrections) ? $aiDoneEval->corrections : []);
+        $corrections = EvaluationResolver::corrections($instructorEval, $aiDoneEval);
 
         $highlightedEssay = CorrectionHighlighter::highlight($essay, $corrections);
 
@@ -189,18 +220,11 @@ class WritingReviewController extends Controller
         $taskScore = BandCalculator::taskScore($rubricKey, $criteria);
         $essay = is_string($answer->response) ? $answer->response : '';
         $evals = $answer->writingEvaluations;
-        $existingInstructor = $this->latestEval($evals, WritingEvaluation::SOURCE_INSTRUCTOR);
-        $aiDone = $this->latestEval($evals, WritingEvaluation::SOURCE_AI, WritingEvaluation::STATUS_DONE);
-        $ruleDone = $this->latestEval($evals, WritingEvaluation::SOURCE_RULE, WritingEvaluation::STATUS_DONE);
+        $existingInstructor = EvaluationResolver::latest($evals, WritingEvaluation::SOURCE_INSTRUCTOR);
+        $aiDone = EvaluationResolver::latest($evals, WritingEvaluation::SOURCE_AI, WritingEvaluation::STATUS_DONE);
 
-        $wordCount = $aiDone?->word_count
-            ?? $ruleDone?->word_count
-            ?? $existingInstructor?->word_count
-            ?? RuleChecker::countWords($essay);
-
-        $corrections = is_array($existingInstructor?->corrections) && $existingInstructor->corrections !== []
-            ? $existingInstructor->corrections
-            : (is_array($aiDone?->corrections) ? $aiDone->corrections : []);
+        $wordCount = EvaluationResolver::wordCount($evals, $essay);
+        $corrections = EvaluationResolver::corrections($existingInstructor, $aiDone);
 
         WritingEvaluation::updateOrCreate(
             [
@@ -337,17 +361,6 @@ class WritingReviewController extends Controller
                 ->whereDoesntHave('writingEvaluations', $hasAiFailed),
             default => $query,
         };
-    }
-
-    /**
-     * @param  Collection<int, WritingEvaluation>  $evals
-     */
-    private function latestEval(Collection $evals, string $source, ?string $status = null): ?WritingEvaluation
-    {
-        return $evals
-            ->filter(fn (WritingEvaluation $e) => $e->source === $source && ($status === null || $e->status === $status))
-            ->sortByDesc('id')
-            ->first();
     }
 
     private function authorizeAssessment(Assessment $assessment): void

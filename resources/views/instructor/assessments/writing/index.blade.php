@@ -1,22 +1,9 @@
 @extends('layouts.app-layout')
 
 @php
-    use App\Http\Controllers\Instructor\WritingReviewController;
-    use App\Models\WritingEvaluation;
-
     $course = $assessment->lesson->module->course;
     $module = $assessment->lesson->module;
     $tz = auth()->user()->timezone ?: config('app.timezone');
-    $waitingCount = $counts[WritingReviewController::STATUS_PENDING]
-        + $counts[WritingReviewController::STATUS_READY]
-        + $counts[WritingReviewController::STATUS_FAILED];
-
-    $badgeClass = fn (string $st) => match ($st) {
-        WritingReviewController::STATUS_APPROVED => 'badge-success',
-        WritingReviewController::STATUS_READY => 'badge-primary',
-        WritingReviewController::STATUS_FAILED => 'badge-danger',
-        default => 'badge-warning',
-    };
 @endphp
 
 @section('content')
@@ -77,14 +64,7 @@
                                             </thead>
                                             <tbody>
                                                 @foreach ($answers as $answer)
-                                                    @php
-                                                        $evals = $answer->writingEvaluations;
-                                                        $rowStatus = WritingReviewController::resolveAnswerStatus($evals);
-                                                        $aiEval = $evals->where('source', WritingEvaluation::SOURCE_AI)->where('status', WritingEvaluation::STATUS_DONE)->sortByDesc('id')->first();
-                                                        $ruleEval = $evals->where('source', WritingEvaluation::SOURCE_RULE)->where('status', WritingEvaluation::STATUS_DONE)->sortByDesc('id')->first();
-                                                        $refEval = $aiEval ?? $ruleEval;
-                                                        $instEval = $evals->where('source', WritingEvaluation::SOURCE_INSTRUCTOR)->where('status', WritingEvaluation::STATUS_DONE)->sortByDesc('id')->first();
-                                                    @endphp
+                                                    @php($row = $rowSummaries[$answer->id])
                                                     <tr>
                                                         <td>
                                                             <div class="font-weight-bold">{{ $answer->attempt?->student?->name ?? 'Siswa' }}</div>
@@ -95,32 +75,32 @@
                                                             {{ $answer->attempt?->submitted_at?->copy()->timezone($tz)->format('d M Y, H:i') ?? '-' }}
                                                         </td>
                                                         <td>
-                                                            <span class="badge {{ $badgeClass($rowStatus) }}">
-                                                                {{ $statusLabels[$rowStatus] ?? $rowStatus }}
+                                                            <span class="badge {{ $row['badge_class'] }}">
+                                                                {{ $row['status_label'] }}
                                                             </span>
                                                         </td>
                                                         <td>
-                                                            @if ($refEval && $refEval->task_score !== null)
-                                                                {{ number_format((float) $refEval->task_score, 1, '.', '') }}
-                                                                @if ($refEval->source === WritingEvaluation::SOURCE_RULE)
+                                                            @if ($row['ref_score'] !== null)
+                                                                {{ $row['ref_score'] }}
+                                                                @if ($row['ref_is_rule'])
                                                                     <span class="small text-muted">(aturan)</span>
                                                                 @endif
-                                                            @elseif ($rowStatus === WritingReviewController::STATUS_FAILED)
+                                                            @elseif ($row['is_failed'])
                                                                 <span class="text-danger small">Gagal AI</span>
                                                             @else
                                                                 <span class="text-muted">belum ada data</span>
                                                             @endif
                                                         </td>
                                                         <td>
-                                                            @if ($instEval && $instEval->task_score !== null)
-                                                                <strong>{{ number_format((float) $instEval->task_score, 1, '.', '') }}</strong>
+                                                            @if ($row['instructor_score'] !== null)
+                                                                <strong>{{ $row['instructor_score'] }}</strong>
                                                             @else
                                                                 <span class="text-muted">belum ada data</span>
                                                             @endif
                                                         </td>
                                                         <td class="text-right text-nowrap">
                                                             <a href="{{ route('instructor.assessments.writing.show', [$assessment, $answer]) }}" class="btn btn-primary btn-sm">
-                                                                {{ $rowStatus === WritingReviewController::STATUS_APPROVED ? 'Lihat / Ubah' : 'Koreksi' }}
+                                                                {{ $row['action_label'] }}
                                                             </a>
                                                         </td>
                                                     </tr>
