@@ -131,6 +131,24 @@ class TimerTest extends TestCase
         $this->assertEquals(1.0, $attempt->total_points);
     }
 
+    public function test_abandoned_exam_without_entering_any_part_is_closed_from_started_at(): void
+    {
+        Carbon::setTestNow('2026-12-01 10:00:00');
+        $this->makeAssessment(['kind' => Assessment::KIND_EXAM]);
+        $attempt = $this->beginAttempt();
+
+        // Tidak pernah masuk part 1: berantai dari started_at (30 + 60 = 90 menit -> 11:30).
+        Carbon::setTestNow('2026-12-01 11:30:30');
+        $this->artisan('assessments:close-expired')->expectsOutput('Attempt ditutup: 0')->assertSuccessful();
+
+        Carbon::setTestNow('2026-12-01 11:30:31');
+        $this->artisan('assessments:close-expired')->expectsOutput('Attempt ditutup: 1')->assertSuccessful();
+
+        $attempt->refresh();
+        $this->assertSame(AssessmentAttempt::STATUS_SUBMITTED, $attempt->status);
+        $this->assertSame(AssessmentAttempt::SUBMITTED_BY_TIMER, $attempt->submitted_by);
+    }
+
     public function test_exam_part_entered_late_keeps_its_chained_deadline(): void
     {
         Carbon::setTestNow('2026-12-01 10:00:00');

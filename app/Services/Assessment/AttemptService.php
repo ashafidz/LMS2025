@@ -330,11 +330,17 @@ class AttemptService
     {
         $deadlines = $attempt->part_deadlines ?? [];
         $assessment = $attempt->assessment;
-        if ($assessment?->kind !== Assessment::KIND_EXAM || $deadlines === []) {
+        if ($assessment?->kind !== Assessment::KIND_EXAM) {
+            return $deadlines;
+        }
+        if ($deadlines === [] && $attempt->started_at === null) {
             return $deadlines;
         }
 
-        $previous = null;
+        // Ujian yang belum sempat masuk part 1 tetap berantai dari started_at agar tidak bisa menunda timer.
+        $previous = $deadlines === []
+            ? CarbonImmutable::parse($attempt->started_at)->utc()
+            : null;
         foreach ($assessment->parts as $part) {
             if (array_key_exists($part->id, $deadlines)) {
                 $previous = $deadlines[$part->id] === null ? null : CarbonImmutable::parse($deadlines[$part->id]);

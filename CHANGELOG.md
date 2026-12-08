@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [2.4.0] - 2026-12-02
+## [2.4.0] - 2026-12-08
 
 ### Added
 
@@ -23,6 +23,7 @@ All notable changes to this project will be documented in this file.
 - **Aset CDN Terkunci**: Skrip dan gaya dari CDN dipin ke versi pasti dengan Subresource Integrity, jadi peramban menolak file yang berubah.
 - **Logo Tanpa SVG**: Unggahan logo situs kini menolak SVG.
 - **security.txt**: Alamat kontak untuk melaporkan celah keamanan tersedia di `/.well-known/security.txt`.
+- **Pembaruan Keamanan Dependensi**: Paket Composer (`laravel/framework` 12.75.0, Symfony 7.4.24/25, `spomky-labs/*`, `web-auth/webauthn-lib`) dan npm (`@tailwindcss/vite` & `tailwindcss` 4.3.5) diperbarui untuk menutup advisory keamanan terbaru (`composer audit` dan `npm audit` bersih).
 
 ## [2.3.1] - 2026-11-24
 
