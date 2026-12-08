@@ -63,16 +63,15 @@ Read both before starting any non-trivial task.
 Run these before opening a pull request or finishing a task:
 
 ```bash
-# All-in-one (same checks as CI)
+# All-in-one (Pint, PHPUnit, Vite build, public/js checks, plain ASCII check)
 ./scripts/verify.sh        # or: composer verify
 
 # Individual steps
 vendor/bin/pint --test     # code style (run vendor/bin/pint to fix)
 php artisan test           # PHPUnit, SQLite in-memory
 npm run build              # Vite build
-
-# Plain ASCII punctuation check on the files you changed
-git diff --name-only develop... | xargs -r grep -nP '[\x{2014}\x{2013}\x{201C}\x{201D}\x{2018}\x{2019}\x{2026}]'
+node --test tests/Js/*.test.mjs  # first-party public/js unit tests
+./scripts/check-ascii.sh   # plain ASCII punctuation check on diff & new files
 ```
 
 ---

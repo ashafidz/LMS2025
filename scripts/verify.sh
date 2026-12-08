@@ -32,6 +32,12 @@ run_step "Tests (PHPUnit)" "php artisan config:clear --ansi >/dev/null && php ar
 # 3. Frontend build (Vite)
 run_step "Build (Vite)" "npm run build"
 
+# 4. First-party JS syntax & Node unit tests (public/js/*.js is not bundled by Vite)
+run_step "JS Syntax & Unit Tests" "find public/js -maxdepth 1 -type f -name '*.js' -print0 | xargs -0 -n1 node --check && node --test tests/Js/*.test.mjs"
+
+# 5. Plain ASCII punctuation check on added lines and new files
+run_step "Plain ASCII Punctuation" "./scripts/check-ascii.sh"
+
 echo ""
 echo "========================================"
 if [ "$FAILED" -eq 0 ]; then
