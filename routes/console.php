@@ -13,6 +13,9 @@ Schedule::command('orders:sync-pending')->everyFifteenMinutes()->withoutOverlapp
 // Shared hosting has no queue daemon: drain the database queue (verification / reset emails) once a minute.
 Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=50')->everyMinute()->withoutOverlapping(5);
 
+// Antrean khusus penilaian Writing AI agar worker default tidak terhambat panggilan HTTP AI.
+Schedule::command('queue:work --queue=ai --stop-when-empty --tries=1 --timeout=55 --max-time=50')->everyMinute()->withoutOverlapping(5);
+
 Schedule::command('badges:award')->dailyAt('02:00')->withoutOverlapping();
 
 Schedule::command('certificates:prune-files')->dailyAt('02:30')->withoutOverlapping();

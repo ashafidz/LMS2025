@@ -43,8 +43,12 @@ class QueuedWorkTest extends TestCase
         $events = collect(app(Schedule::class)->events())
             ->filter(fn ($event) => str_contains($event->command, 'queue:work') && str_contains($event->command, '--stop-when-empty'));
 
-        $this->assertCount(1, $events);
-        $this->assertSame('* * * * *', $events->first()->expression);
+        $this->assertCount(2, $events);
+        $this->assertCount(1, $events->filter(fn ($event) => ! str_contains($event->command, '--queue=ai')));
+        $this->assertCount(1, $events->filter(fn ($event) => str_contains($event->command, '--queue=ai')));
+        foreach ($events as $event) {
+            $this->assertSame('* * * * *', $event->expression);
+        }
     }
 
     public function test_views_receive_site_settings_without_boot_time_share(): void

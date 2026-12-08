@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AssessmentAnswer extends Model
 {
@@ -46,5 +47,10 @@ class AssessmentAnswer extends Model
     public function overriddenBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'override_by');
+    }
+
+    public function writingEvaluations(): HasMany
+    {
+        return $this->hasMany(WritingEvaluation::class, 'answer_id');
     }
 }

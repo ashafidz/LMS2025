@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Assessment;
 
+use App\Jobs\EvaluateWriting;
 use App\Models\AssessmentAnswer;
 use App\Models\AssessmentAttempt;
 use App\Services\Assessment\AttemptService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 /**
@@ -139,6 +141,8 @@ class SubmitTest extends TestCase
 
     public function test_writing_marks_pending_and_keeps_overall_empty(): void
     {
+        Queue::fake([EvaluateWriting::class]);
+
         $this->makeAssessment(['conversion' => [
             'listening' => [['min' => 0, 'max' => 2, 'value' => '6.0']],
             'reading' => [['min' => 0, 'max' => 3, 'value' => '6.0']],
@@ -155,6 +159,7 @@ class SubmitTest extends TestCase
         $writing = AssessmentAnswer::where('attempt_id', $attempt->id)->where('item_id', $this->items['W1']->id)->first();
         $this->assertNull($writing->points_awarded);
         $this->assertSame('My essay text.', $writing->response);
+        Queue::assertPushedOn('ai', EvaluateWriting::class, fn (EvaluateWriting $job) => $job->answerId === $writing->id);
     }
 
     public function test_result_hides_keys_unless_reveal_answers(): void

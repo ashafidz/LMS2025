@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Assessment;
 
+use App\Jobs\EvaluateWriting;
 use App\Models\Assessment;
 use App\Models\AssessmentAttempt;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 /**
@@ -119,6 +121,8 @@ class StudentViewTest extends TestCase
 
     public function test_result_labels_estimate_and_hides_keys_without_reveal(): void
     {
+        Queue::fake([EvaluateWriting::class]);
+
         $this->makeAssessment(['reveal_answers' => false, 'conversion' => [
             'listening' => [['min' => 0, 'max' => 2, 'value' => '6.0']],
             'reading' => [['min' => 0, 'max' => 3, 'value' => '6.5']],

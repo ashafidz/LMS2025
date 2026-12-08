@@ -437,7 +437,7 @@
             askBeforePasteHTML: false,
             askBeforePasteFromWord: false,
             defaultActionOnPaste: 'insert_clear_html',
-            placeholder: 'Ketik atau tempel teks bacaan di sini...',
+            placeholder: passage.getAttribute('placeholder') || 'Ketik atau tempel teks bacaan di sini...',
             readonly: locked,
             buttons: ['undo', 'redo', '|', 'bold', 'italic', 'underline', 'subscript', 'superscript', '|',
                 'left', 'center', 'right', '|', 'ul', 'ol', '|', 'table', 'image', 'link'],

@@ -222,7 +222,27 @@
         return clean === '' ? 0 : clean.split(/\s+/).length;
     }
 
+    // Sama dengan App\Services\Writing\RuleChecker::countWords: pisah spasi, kata strip = 1 kata.
+    function writingWordCount(text) {
+        var clean = String(text || '').trim();
+        return clean === '' ? 0 : clean.split(/\s+/).length;
+    }
+
     function updateWordCount(itemEl) {
+        var writingCounter = itemEl.querySelector('[data-writing-word-count]');
+        if (writingCounter) {
+            var input = inputsOf(itemEl)[0];
+            var wCount = writingWordCount(input ? input.value : '');
+            var minWords = parseInt(itemEl.getAttribute('data-min-words'), 10);
+            if (minWords && !isNaN(minWords)) {
+                writingCounter.textContent = wCount + ' / ' + minWords + ' kata (minimal ' + minWords + ' kata)';
+                writingCounter.classList.toggle('text-success', wCount >= minWords);
+                writingCounter.classList.toggle('text-muted', wCount < minWords);
+            } else {
+                writingCounter.textContent = wCount + ' kata';
+            }
+            return;
+        }
         var counter = itemEl.querySelector('[data-word-count]');
         if (!counter) {
             return;

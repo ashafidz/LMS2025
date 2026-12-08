@@ -14,9 +14,9 @@ class Catalog
     public const EXAM_CUSTOM = 'custom';
 
     /**
-     * Mechanism yang sudah punya editor (Run 4). writing menyusul di Run 10, letters/order di Run 14.
+     * Mechanism yang sudah punya editor (Run 4 + Run 10 writing). letters/order menyusul di Run 14.
      */
-    public const EDITABLE_MECHANISMS = ['choice', 'fill', 'multi_pick', 'match'];
+    public const EDITABLE_MECHANISMS = ['choice', 'fill', 'multi_pick', 'match', 'writing'];
 
     public const BUILDERS = ['inline_gaps', 'table', 'flowchart', 'diagram_pins'];
 

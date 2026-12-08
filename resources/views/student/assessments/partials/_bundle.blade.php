@@ -92,7 +92,8 @@
                         <div class="rs-at__item" id="rs-at-item-{{ $item['id'] }}" data-item-id="{{ $item['id'] }}"
                             data-mechanism="{{ $item['mechanism'] }}" data-number="{{ $num }}"
                             @if ($item['choose']) data-choose="{{ $item['choose'] }}" @endif
-                            @if ($item['max_words']) data-max-words="{{ $item['max_words'] }}" @endif>
+                            @if ($item['max_words']) data-max-words="{{ $item['max_words'] }}" @endif
+                            @if (! empty($item['min_words'])) data-min-words="{{ $item['min_words'] }}" @endif>
                             <div class="rs-at__item-head">
                                 <span class="rs-at__num">{{ $num }}.</span>
                                 <button type="button" class="btn btn-link btn-sm rs-at__flag" data-flag aria-pressed="false">Tandai</button>
@@ -132,8 +133,21 @@
                                     @endif
                                     @break
 
+                                @case ('writing')
+                                    <textarea class="form-control rs-at__writing" rows="12" maxlength="20000" data-answer aria-label="Jawaban nomor {{ $num }}" placeholder="Tulis jawaban Anda di sini..."></textarea>
+                                    <div class="d-flex justify-content-between align-items-center mt-1">
+                                        <small class="text-muted" data-writing-word-count>
+                                            @if (! empty($item['min_words']))
+                                                0 / {{ $item['min_words'] }} kata (minimal {{ $item['min_words'] }} kata)
+                                            @else
+                                                0 kata
+                                            @endif
+                                        </small>
+                                    </div>
+                                    @break
+
                                 @default
-                                    {{-- writing dan mechanism lain: teks bebas. Halaman writing lengkap di Run 10. --}}
+                                    {{-- mechanism lain (Run 14): teks bebas. --}}
                                     <textarea class="form-control" rows="8" maxlength="20000" data-answer aria-label="Jawaban nomor {{ $num }}"></textarea>
                             @endswitch
                             @if ($preview)

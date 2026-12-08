@@ -64,6 +64,9 @@ class BundleView
             'max_words' => $item->mechanism === AssessmentItem::MECHANISM_FILL
                 ? ($answer['max_words'] ?? ($bundle->settings['max_words'] ?? null))
                 : null,
+            'min_words' => $item->mechanism === AssessmentItem::MECHANISM_WRITING
+                ? ($bundle->settings['min_words'] ?? null)
+                : null,
         ];
     }
 
@@ -95,7 +98,7 @@ class BundleView
         $preset = $row['default_settings']['preset'] ?? null;
         $letters = fn (array $texts) => array_map(fn ($t, $i) => ['letter' => chr(65 + $i), 'text' => e($t)], $texts, array_keys($texts));
 
-        $item = fn (int $n, string $prompt, ?array $options = null, ?int $choose = null, ?int $maxWords = null) => [
+        $item = fn (int $n, string $prompt, ?array $options = null, ?int $choose = null, ?int $maxWords = null, ?int $minWords = null) => [
             'id' => 'sample-'.$row['key'].'-'.$n,
             'number' => $mechanism === AssessmentItem::MECHANISM_MULTI_PICK ? [$n, $n + (int) $choose - 1] : [$n, $n],
             'mechanism' => $mechanism,
@@ -103,6 +106,7 @@ class BundleView
             'options' => $options,
             'choose' => $choose,
             'max_words' => $maxWords,
+            'min_words' => $minWords,
         ];
 
         $pool = null;
@@ -137,6 +141,13 @@ class BundleView
                     $item(1, 'Paragraph A'),
                     $item(2, 'Paragraph B'),
                 ],
+                AssessmentItem::MECHANISM_WRITING => [
+                    $item(
+                        1,
+                        'Write your response to the task prompt here.',
+                        minWords: isset($row['default_settings']['min_words']) ? (int) $row['default_settings']['min_words'] : null,
+                    ),
+                ],
                 default => $preset !== null
                     ? [$item(1, 'The museum was built in the last century.', $letters(Catalog::PRESET_OPTIONS[$preset]))]
                     : [$item(1, 'Why did the student visit the office?', $letters(['to pay a fee', 'to collect a card', 'to change a course']))],
@@ -148,6 +159,9 @@ class BundleView
         }
         if ($mechanism === AssessmentItem::MECHANISM_FILL && $settings === []) {
             $settings = ['max_words' => 2, 'answer_format' => 'NO MORE THAN TWO WORDS'];
+        }
+        if ($mechanism === AssessmentItem::MECHANISM_WRITING && $settings === []) {
+            $settings = array_intersect_key((array) ($row['default_settings'] ?? []), array_flip(self::PUBLIC_SETTINGS));
         }
 
         return [

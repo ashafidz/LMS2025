@@ -102,7 +102,7 @@ class BundleCrudTest extends TestCase
 
         $this->as($this->instructor)
             ->get(route('instructor.assessment-bank.bundles.create', [$this->topic, 'exam' => 'ielts']))
-            ->assertOk()->assertSee('Listening')->assertSee('Reading')->assertDontSee('Writing');
+            ->assertOk()->assertSee('Listening')->assertSee('Reading')->assertSee('Writing');
 
         $this->as($this->instructor)
             ->get(route('instructor.assessment-bank.bundles.create', [$this->topic, 'exam' => 'ielts', 'section' => 'reading']))
@@ -115,9 +115,14 @@ class BundleCrudTest extends TestCase
             ->assertSee('assessment-bundle-editor.js', false)
             ->assertSee('data-assessment-rich', false);
 
-        // Writing (Run 10) tidak bisa dipilih lewat URL
+        // Writing (Run 10) sekarang bisa dipilih lewat URL
         $this->as($this->instructor)
             ->get(route('instructor.assessment-bank.bundles.create', [$this->topic, 'exam' => 'ielts', 'section' => 'writing', 'type' => 'ielts.writing.task2']))
+            ->assertOk()->assertSee('assessment-bundle-editor.js', false);
+
+        // Tipe yang tidak dikenal tidak bisa dipilih lewat URL
+        $this->as($this->instructor)
+            ->get(route('instructor.assessment-bank.bundles.create', [$this->topic, 'exam' => 'ielts', 'section' => 'writing', 'type' => 'ielts.writing.unknown']))
             ->assertOk()->assertDontSee('assessment-bundle-editor.js', false);
     }
 
@@ -283,9 +288,9 @@ class BundleCrudTest extends TestCase
 
     // ---------- validasi per mechanism ----------
 
-    public function test_writing_and_unknown_types_are_rejected(): void
+    public function test_unknown_and_mismatched_types_are_rejected(): void
     {
-        $this->store($this->base('ielts', 'writing', 'ielts.writing.task2', ['items' => [['prompt' => 'Essay']]]))
+        $this->store($this->base('ielts', 'reading', 'ielts.reading.nonexistent_type', ['items' => [['prompt' => 'Essay']]]))
             ->assertSessionHasErrors('catalog_key');
         $this->store($this->base('ielts', 'reading', 'ielts.listening.note_completion', ['items' => [['prompt' => 'x', 'keys' => 'y']]]))
             ->assertSessionHasErrors('catalog_key');
