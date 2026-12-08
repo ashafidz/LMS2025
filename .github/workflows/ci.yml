@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: 🚚 Checkout Code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: ⚙️ Setup PHP 8.3
         uses: shivammathur/setup-php@v2
@@ -68,6 +70,9 @@ jobs:
 
       - name: 🧹 Run Laravel Pint (Code Style)
         run: vendor/bin/pint --test
+
+      - name: 🔤 Check Plain ASCII Punctuation
+        run: ./scripts/check-ascii.sh
 
       - name: 🧪 Run PHPUnit Tests
         run: php artisan test

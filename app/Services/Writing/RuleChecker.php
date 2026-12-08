@@ -2,6 +2,8 @@
 
 namespace App\Services\Writing;
 
+use App\Support\HtmlText;
+
 /**
  * Aturan pasti penilaian Writing di server (tanpa AI, K-8):
  * - Hitung kata: pisah spasi, kata berhubung strip ("check-in") dihitung 1 kata.
@@ -49,7 +51,7 @@ class RuleChecker
             );
         }
 
-        $promptPlain = PromptBuilder::plainText($promptHtml);
+        $promptPlain = HtmlText::toPlainText($promptHtml);
         $promptSentences = self::sentenceSet($promptPlain);
 
         $effectiveWordCount = 0;
