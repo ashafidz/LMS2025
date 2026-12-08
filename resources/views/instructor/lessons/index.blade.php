@@ -70,6 +70,9 @@
                                                                 <i class="bi bi-eye"></i> <span class="d-none d-xl-inline ms-1">Pratinjau</span>
                                                             </button>
                                                             @if ($lessonType === 'assessment')
+                                                                <a href="{{ route('instructor.assessments.writing.index', $lesson->lessonable) }}" class="btn btn-secondary btn-sm d-none d-lg-inline-block" title="Koreksi Writing">
+                                                                    <i class="fa fa-check-square-o"></i> <span class="d-none d-xl-inline ms-1">Koreksi Writing</span>
+                                                                </a>
                                                                 <a href="{{ route('instructor.assessments.manage', $lesson->lessonable) }}" class="btn btn-primary btn-sm" title="Kelola Soal">
                                                                     <i class="fa fa-pencil-square"></i> <span class="d-none d-md-inline ms-1">Kelola Soal</span>
                                                                 </a>

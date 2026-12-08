@@ -27,6 +27,7 @@ use App\Http\Controllers\Instructor\QuestionImageController;
 use App\Http\Controllers\Instructor\QuestionTopicController;
 use App\Http\Controllers\Instructor\QuizQuestionController;
 use App\Http\Controllers\Instructor\QuizSecurityController;
+use App\Http\Controllers\Instructor\WritingReviewController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\RoleSwitchController;
@@ -427,6 +428,10 @@ Route::middleware(['auth', 'verified', 'role:instructor'])->group(function () {
             Route::put('/conversion', [AssessmentPartController::class, 'updateConversion'])->name('conversion.update');
             Route::get('/preview', [AssessmentPreviewController::class, 'showAssessment'])->name('preview');
             Route::post('/preview', [AssessmentPreviewController::class, 'gradeAssessment'])->middleware('throttle:60,1,assessment-preview')->name('preview.grade');
+            Route::get('/writing', [WritingReviewController::class, 'index'])->name('writing.index');
+            Route::get('/writing/{answer}', [WritingReviewController::class, 'show'])->whereNumber('answer')->name('writing.show');
+            Route::post('/writing/{answer}/approve', [WritingReviewController::class, 'approve'])->whereNumber('answer')->name('writing.approve');
+            Route::post('/writing/{answer}/retry-ai', [WritingReviewController::class, 'retryAi'])->whereNumber('answer')->middleware('throttle:15,1,writing-retry-ai')->name('writing.retry_ai');
         });
 
         // Unggah audio bundle bertahap (potongan 2 MB), disimpan privat
