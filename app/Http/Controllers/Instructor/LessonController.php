@@ -57,8 +57,12 @@ class LessonController extends Controller
         }
 
         $viewName = "instructor.lessons.create-{$type}";
+        $data = compact('module');
+        if ($type === 'assessment') {
+            $data['assessmentForm'] = $this->assessmentFormData(null);
+        }
 
-        return view($viewName, compact('module'));
+        return view($viewName, $data);
     }
 
     /**
@@ -95,8 +99,9 @@ class LessonController extends Controller
         }
 
         $lessonable = null;
+        $warning = null;
         try {
-            DB::transaction(function () use ($request, $module, $lessonType, $documentFile, &$lessonable) {
+            DB::transaction(function () use ($request, $module, $lessonType, $documentFile, &$lessonable, &$warning) {
                 switch ($lessonType) {
                     case 'article':
                         $validated = $request->validate(['content' => 'required|string']);
@@ -167,7 +172,8 @@ class LessonController extends Controller
                         $lessonable = Assessment::create(
                             ['title' => $request->input('title')] + $this->assessmentAttributes($request)
                         );
-                        Profiles::makeParts($lessonable);
+                        Profiles::makeParts($lessonable, $this->placementPartMinutes($request));
+                        $warning = $lessonable->placementDurationWarning();
                         break;
 
                     case 'assignment':
@@ -308,7 +314,12 @@ class LessonController extends Controller
             throw $e;
         }
 
-        return redirect()->route('instructor.modules.lessons.index', $module)->with('success', 'Pelajaran berhasil dibuat.');
+        $redirect = redirect()->route('instructor.modules.lessons.index', $module)->with('success', 'Pelajaran berhasil dibuat.');
+        if ($warning !== null) {
+            $redirect->with('warning', $warning);
+        }
+
+        return $redirect;
     }
 
     /**
@@ -323,8 +334,13 @@ class LessonController extends Controller
         $shortType = strtolower(class_basename($type));
 
         $viewName = "instructor.lessons.edit-{$shortType}";
+        $data = compact('lesson');
+        if ($shortType === 'assessment') {
+            $assessment = $lesson->lessonable instanceof Assessment ? $lesson->lessonable : null;
+            $data['assessmentForm'] = $this->assessmentFormData($assessment);
+        }
 
-        return view($viewName, compact('lesson'));
+        return view($viewName, $data);
     }
 
     /**
@@ -336,7 +352,9 @@ class LessonController extends Controller
 
         $request->validate(['title' => 'required|string|max:255']);
 
-        DB::transaction(function () use ($request, $lesson) {
+        $warning = null;
+
+        DB::transaction(function () use ($request, $lesson, &$warning) {
             $lesson->update(['title' => $request->input('title')]);
             $lessonable = $lesson->lessonable;
             $shortType = strtolower(class_basename($lessonable));
@@ -419,14 +437,29 @@ class LessonController extends Controller
                 case 'assessment':
                     $attributes = $this->assessmentAttributes($request, $lessonable);
                     $profileChanged = $attributes['profile_key'] !== $lessonable->profile_key;
+                    $placementToggled = ($attributes['kind'] === Assessment::KIND_PLACEMENT) !== $lessonable->isPlacement();
                     $lessonable->update(['title' => $request->input('title')] + $attributes);
+                    $partMinutes = $this->placementPartMinutes($request);
 
                     // Profil baru (hanya bila belum ada attempt): part dan tabel konversi lama tidak berlaku lagi.
                     if ($profileChanged) {
                         $lessonable->parts()->delete();
                         $lessonable->update(['conversion' => null]);
-                        Profiles::makeParts($lessonable);
+                        Profiles::makeParts($lessonable, $partMinutes);
+                    } else {
+                        // Ganti jenis ke/dari placement mengubah mode konversi (raw <-> persen), jadi tabel lama dikosongkan.
+                        if ($placementToggled) {
+                            $lessonable->update(['conversion' => null]);
+                        }
+                        if ($lessonable->isPlacement() && $request->has('part_minutes')) {
+                            foreach ($lessonable->parts()->get() as $part) {
+                                $part->update([
+                                    'time_limit_minutes' => $partMinutes[$part->section] ?? null,
+                                ]);
+                            }
+                        }
                     }
+                    $warning = $lessonable->placementDurationWarning();
                     break;
 
                 case 'lessonassignment':
@@ -567,7 +600,12 @@ class LessonController extends Controller
             }
         });
 
-        return redirect()->route('instructor.modules.lessons.index', $lesson->module)->with('success', 'Pelajaran berhasil diperbarui.');
+        $redirect = redirect()->route('instructor.modules.lessons.index', $lesson->module)->with('success', 'Pelajaran berhasil diperbarui.');
+        if ($warning !== null) {
+            $redirect->with('warning', $warning);
+        }
+
+        return $redirect;
     }
 
     /**
@@ -601,15 +639,18 @@ class LessonController extends Controller
         $validated = $request->validate([
             'description' => 'nullable|string|max:5000',
             'profile_key' => ['required', 'string', Rule::in(array_keys(Profiles::profiles()))],
-            // "Tes Awal" (placement) ditambah di Run 15.
-            'kind' => ['required', Rule::in([Assessment::KIND_PRACTICE, Assessment::KIND_EXAM])],
+            'kind' => ['required', Rule::in(Assessment::KINDS)],
             'writing_visibility' => ['nullable', Rule::in(Assessment::WRITING_VISIBILITIES)],
             'max_attempts' => 'nullable|integer|min:1|max:1000',
+            'part_minutes' => 'nullable|array',
+            'part_minutes.*' => 'nullable|integer|min:1|max:600',
             'available_from' => 'nullable|date',
             'available_to' => 'nullable|date|after_or_equal:available_from',
             'reveal_answers' => 'required|boolean',
             'tab_detection' => 'required|boolean',
         ]);
+
+        unset($validated['part_minutes']);
 
         if ($assessment && $validated['profile_key'] !== $assessment->profile_key && $assessment->attempts()->exists()) {
             throw ValidationException::withMessages([
@@ -624,9 +665,34 @@ class LessonController extends Controller
 
         $validated['writing_visibility'] ??= Assessment::defaultWritingVisibility($validated['kind']);
         $validated['description'] ??= null;
-        $validated['max_attempts'] ??= null;
+        $validated['max_attempts'] = $validated['kind'] === Assessment::KIND_PLACEMENT
+            ? null
+            : ($validated['max_attempts'] ?? null);
 
         return $validated;
+    }
+
+    /**
+     * Menit per section dari form untuk Tes Awal (placement).
+     *
+     * @return array<string, int|null>
+     */
+    private function placementPartMinutes(Request $request): array
+    {
+        $raw = $request->input('part_minutes', []);
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $minutes = [];
+        foreach ($raw as $section => $value) {
+            if (! is_string($section)) {
+                continue;
+            }
+            $minutes[$section] = ($value === null || $value === '') ? null : (int) $value;
+        }
+
+        return $minutes;
     }
 
     /**
@@ -739,5 +805,33 @@ class LessonController extends Controller
         $status = $wordcloud->is_active ? 'diaktifkan' : 'dinonaktifkan';
 
         return redirect()->back()->with('success', "Word Cloud berhasil {$status}.");
+    }
+
+    /**
+     * Data tampilan untuk form lesson Assessment (menghindari query DB di Blade).
+     *
+     * @return array<string, mixed>
+     */
+    private function assessmentFormData(?Assessment $assessment): array
+    {
+        $profiles = Profiles::profiles();
+        $profilePartsMeta = [];
+        foreach ($profiles as $pKey => $pData) {
+            $profilePartsMeta[$pKey] = array_map(
+                fn (array $p) => ['section' => $p['section'], 'title' => $p['title']],
+                $pData['parts'] ?? [],
+            );
+        }
+
+        return [
+            'profiles' => $profiles,
+            'profilePartsMeta' => $profilePartsMeta,
+            'hasAttempts' => $assessment ? $assessment->attempts()->exists() : false,
+            'existingPartMinutes' => $assessment
+                ? $assessment->parts()->pluck('time_limit_minutes', 'section')->all()
+                : [],
+            'placementMinMinutes' => Assessment::PLACEMENT_MIN_MINUTES,
+            'placementMaxMinutes' => Assessment::PLACEMENT_MAX_MINUTES,
+        ];
     }
 }

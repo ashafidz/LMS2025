@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.0] - 2026-12-09
+
+### Added
+
+- **TOEFL iBT (Format 2026) & TOEFL ITP (Level 1 & Level 2)**: Katalog tipe soal dan profil ujian baru untuk TOEFL iBT (Reading 30 menit, Listening 29 menit, Writing 23 menit; skala band 1-6 langkah 0.5) serta TOEFL ITP Level 1 dan Level 2 (Listening, Structure & Written Expression, Reading; skala skor per section tanpa overall). Dua mekanisme soal baru didukung penuh dari editor hingga penilaian: `letters` (Complete the Words dengan kotak huruf per karakter) dan `order` (Build a Sentence dengan susun chip kata termasuk pengecoh), serta sorotan segmen bergaris bawah (A-D) untuk Written Expression.
+- **TOEIC Listening & Reading**: Katalog Part 1-7 (Photographs, Question-Response, Conversations, Talks, Incomplete Sentences, Text Completion, Reading Comprehension single/multiple) dan profil ujian `toeic_lr` (Listening 45 menit 100 soal, Reading 75 menit 100 soal; skala 5-495 per section, total 10-990 sebagai jumlah keduanya). Pengaturan `options_audio_only` pada Part 1-2 hanya menampilkan tombol huruf (A-D / A-C) saat pengerjaan tanpa teks opsi, lalu menampilkan teks opsi beserta pembahasan di halaman hasil bila kunci dibuka.
+- **Tes Awal (Placement Assessment)**: Jenis Assessment baru "Tes Awal" per profil ujian (TOEIC tanpa part Writing) dengan percobaan tanpa batas (`max_attempts` dipaksa kosong), tampilan hasil Writing bawaan langsung, durasi part dari form lesson (dengan peringatan non-blokir bila total di luar 20-30 menit), tabel konversi berbasis persentase benar (0-100%), dan label "Perkiraan kasar (tes awal)". Halaman hasil siswa menampilkan riwayat percobaan urut waktu beserta grafik garis (Chart.js 4.6.2), dan rekap hasil serta ekspor Excel instruktur menampilkan kolom "Skor Awal" dan "Skor Terakhir".
+
 ## [2.5.0] - 2026-12-08
 
 ### Added

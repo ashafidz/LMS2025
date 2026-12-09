@@ -115,4 +115,11 @@
     .rs-at__order-chip { border: 1px solid #cbd5e1; background: #fff; color: #1e293b; border-radius: 999px; padding: 5px 12px; font-size: .92rem; cursor: grab; user-select: none; touch-action: manipulation; }
     .rs-at__order-target .rs-at__order-chip { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
     .rs-at__order-chip.sortable-ghost { opacity: .4; }
+    .rs-at__audio-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .rs-at__audio-choice { position: relative; margin: 0; cursor: pointer; }
+    .rs-at__audio-choice-input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .rs-at__audio-choice-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 40px; padding: 0 14px; border: 1.5px solid #94a3b8; border-radius: 6px; background: #fff; font-weight: 700; color: #1e293b; transition: background-color .12s ease, border-color .12s ease, color .12s ease; }
+    .rs-at__audio-choice-input:checked + .rs-at__audio-choice-btn { background: #007bff; border-color: #007bff; color: #fff; }
+    .rs-at__audio-choice-input:focus-visible + .rs-at__audio-choice-btn { box-shadow: 0 0 0 3px rgba(0, 123, 255, .25); }
+    .rs-at__audio-choice-input:disabled + .rs-at__audio-choice-btn { opacity: .6; cursor: not-allowed; }
 </style>

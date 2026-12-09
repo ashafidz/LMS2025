@@ -36,9 +36,11 @@ class Profiles
 
     /**
      * Buat assessment_parts dari profil. Profil tanpa part (custom) atau tidak dikenal tidak membuat apa-apa.
-     * Tidak menimpa part yang sudah ada.
+     * Tidak menimpa part yang sudah ada. Untuk placement, menit mengikuti form (bukan menit bawaan profil).
+     *
+     * @param  array<string, int|null>  $partMinutes  section => menit (khusus placement)
      */
-    public static function makeParts(Assessment $assessment): void
+    public static function makeParts(Assessment $assessment, array $partMinutes = []): void
     {
         $parts = self::find((string) $assessment->profile_key)['parts'] ?? [];
 
@@ -46,13 +48,19 @@ class Profiles
             return;
         }
 
-        DB::transaction(function () use ($assessment, $parts) {
+        $isPlacement = $assessment->isPlacement();
+
+        DB::transaction(function () use ($assessment, $parts, $isPlacement, $partMinutes) {
             foreach (array_values($parts) as $i => $part) {
+                $minutes = $isPlacement
+                    ? ($partMinutes[$part['section']] ?? null)
+                    : $part['minutes'];
+
                 $assessment->parts()->create([
                     'section' => $part['section'],
                     'title' => $part['title'],
                     'position' => $i + 1,
-                    'time_limit_minutes' => $part['minutes'],
+                    'time_limit_minutes' => $minutes,
                 ]);
             }
         });

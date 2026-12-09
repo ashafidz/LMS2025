@@ -36,6 +36,9 @@
                     <div class="page-body" id="assessment-manage"
                         data-reorder-url="{{ $isCustom ? route('instructor.assessments.parts.reorder', $assessment) : '' }}">
                         @include('instructor.lessons.partials._form-errors', ['title' => 'Perubahan belum tersimpan.'])
+                        @if (! empty($placementWarning))
+                            <div class="alert alert-warning" role="alert">{{ $placementWarning }}</div>
+                        @endif
 
                         <div class="row">
                             {{-- Kolom part --}}
@@ -251,12 +254,22 @@
 
                         {{-- Tabel konversi: hanya profil dengan skala (custom tidak punya). --}}
                         @if ($conversionSections !== [])
-                            @php $scale = $profile['score']; @endphp
+                            @php
+                                $scale = $profile['score'];
+                                $isPercentConversion = $assessment->isPlacement();
+                            @endphp
                             <div class="card">
                                 <div class="card-header">
-                                    <h5>Tabel Konversi</h5>
-                                    <span>Skor mentah (min-max) ke nilai {{ $scale['min'] }}-{{ $scale['max'] }}, langkah {{ $scale['step'] }}.
-                                        Tidak ada tabel bawaan resmi; section tanpa tabel tampil "belum ada tabel konversi".</span>
+                                    <h5>Tabel Konversi{{ $isPercentConversion ? ' (Persentase Benar)' : '' }}</h5>
+                                    <span>
+                                        @if ($isPercentConversion)
+                                            Persentase benar (0-100%) ke nilai {{ $scale['min'] }}-{{ $scale['max'] }}, langkah {{ $scale['step'] }}.
+                                            Dipakai Tes Awal untuk perkiraan kasar dari jumlah soal sedikit; section tanpa tabel tampil "belum ada data".
+                                        @else
+                                            Skor mentah (min-max) ke nilai {{ $scale['min'] }}-{{ $scale['max'] }}, langkah {{ $scale['step'] }}.
+                                            Tidak ada tabel bawaan resmi; section tanpa tabel tampil "belum ada tabel konversi".
+                                        @endif
+                                    </span>
                                 </div>
                                 <div class="card-block">
                                     <form action="{{ route('instructor.assessments.conversion.update', $assessment) }}" method="POST" class="rs-form">
@@ -265,23 +278,29 @@
                                             @foreach ($conversionSections as $section)
                                                 @php
                                                     $sectionScale = \App\Services\Assessment\Profiles::sectionScale($scale, $section);
-                                                    $rows = old("conversion.$section", $assessment->conversion[$section] ?? []);
+                                                    $storedRows = \App\Services\Assessment\ScoreEstimator::extractRows((array) ($assessment->conversion[$section] ?? []));
+                                                    $rows = old("conversion.$section", $storedRows);
                                                     $rows = array_values((array) $rows);
                                                     $rows[] = ['min' => '', 'max' => '', 'value' => ''];
                                                 @endphp
                                                 <div class="col-lg-6 mb-3">
                                                     <h6>{{ Catalog::sectionLabel($section) }}
-                                                        <small class="text-muted">(skor maks {{ rtrim(rtrim(number_format($sectionMax[$section] ?? 0, 2, '.', ''), '0'), '.') }}@if (isset($scale['section_ranges'][$section])), nilai {{ $sectionScale['min'] }}-{{ $sectionScale['max'] }}@endif)</small></h6>
+                                                        @if ($isPercentConversion)
+                                                            <small class="text-muted">(persentase 0-100%@if (isset($scale['section_ranges'][$section])), nilai {{ $sectionScale['min'] }}-{{ $sectionScale['max'] }}@endif)</small>
+                                                        @else
+                                                            <small class="text-muted">(skor maks {{ rtrim(rtrim(number_format($sectionMax[$section] ?? 0, 2, '.', ''), '0'), '.') }}@if (isset($scale['section_ranges'][$section])), nilai {{ $sectionScale['min'] }}-{{ $sectionScale['max'] }}@endif)</small>
+                                                        @endif
+                                                    </h6>
                                                     @error("conversion.$section")
                                                         <div class="alert alert-danger py-2">{{ $message }}</div>
                                                     @enderror
                                                     <table class="table table-sm">
-                                                        <thead><tr><th>Min</th><th>Max</th><th>Nilai</th><th></th></tr></thead>
+                                                        <thead><tr><th>{{ $isPercentConversion ? 'Min (%)' : 'Min' }}</th><th>{{ $isPercentConversion ? 'Max (%)' : 'Max' }}</th><th>Nilai</th><th></th></tr></thead>
                                                         <tbody class="js-conversion-rows" data-section="{{ $section }}" data-next="{{ count($rows) }}">
                                                             @foreach ($rows as $i => $row)
                                                                 <tr>
-                                                                    <td><input type="number" step="any" min="0" name="conversion[{{ $section }}][{{ $i }}][min]" value="{{ $row['min'] ?? '' }}" class="form-control form-control-sm" aria-label="Min"></td>
-                                                                    <td><input type="number" step="any" min="0" name="conversion[{{ $section }}][{{ $i }}][max]" value="{{ $row['max'] ?? '' }}" class="form-control form-control-sm" aria-label="Max"></td>
+                                                                    <td><input type="number" step="any" min="0" @if ($isPercentConversion) max="100" @endif name="conversion[{{ $section }}][{{ $i }}][min]" value="{{ $row['min'] ?? '' }}" class="form-control form-control-sm" aria-label="Min"></td>
+                                                                    <td><input type="number" step="any" min="0" @if ($isPercentConversion) max="100" @endif name="conversion[{{ $section }}][{{ $i }}][max]" value="{{ $row['max'] ?? '' }}" class="form-control form-control-sm" aria-label="Max"></td>
                                                                     <td><input type="number" step="{{ $sectionScale['step'] }}" min="{{ $sectionScale['min'] }}" max="{{ $sectionScale['max'] }}" name="conversion[{{ $section }}][{{ $i }}][value]" value="{{ $row['value'] ?? '' }}" class="form-control form-control-sm" aria-label="Nilai"></td>
                                                                     <td><button type="button" class="btn btn-outline-danger btn-sm js-remove-conversion-row" title="Hapus baris"><i class="fa fa-times"></i></button></td>
                                                                 </tr>

@@ -59,19 +59,30 @@ class BundleView
 
         $isLetters = $item->mechanism === AssessmentItem::MECHANISM_LETTERS;
         $isOrder = $item->mechanism === AssessmentItem::MECHANISM_ORDER;
+        $audioOnly = $item->mechanism === AssessmentItem::MECHANISM_CHOICE
+            && ! empty($bundle->settings['options_audio_only']);
         $shownPrefix = $isLetters ? (string) ($answer['shown_prefix'] ?? '') : null;
         $wordLen = $isLetters ? mb_strlen((string) ($answer['word'] ?? '')) : 0;
+
+        $options = in_array($item->mechanism, [
+            AssessmentItem::MECHANISM_CHOICE,
+            AssessmentItem::MECHANISM_MULTI_PICK,
+            AssessmentItem::MECHANISM_ORDER,
+        ], true) ? $item->options : null;
+
+        if ($audioOnly && is_array($options)) {
+            $options = array_values(array_map(
+                fn ($opt) => ['letter' => (string) ($opt['letter'] ?? '')],
+                $options,
+            ));
+        }
 
         return [
             'id' => $item->id,
             'number' => $number,
             'mechanism' => $item->mechanism,
             'prompt' => $item->prompt,
-            'options' => in_array($item->mechanism, [
-                AssessmentItem::MECHANISM_CHOICE,
-                AssessmentItem::MECHANISM_MULTI_PICK,
-                AssessmentItem::MECHANISM_ORDER,
-            ], true) ? $item->options : null,
+            'options' => $options,
             'choose' => $item->mechanism === AssessmentItem::MECHANISM_MULTI_PICK ? (int) ($answer['choose'] ?? 1) : null,
             'max_words' => $item->mechanism === AssessmentItem::MECHANISM_FILL
                 ? ($answer['max_words'] ?? ($bundle->settings['max_words'] ?? null))
@@ -225,6 +236,14 @@ class BundleView
                 ],
                 default => match (true) {
                     $preset !== null => [$item(1, 'The museum was built in the last century.', ['options' => $letters(Catalog::PRESET_OPTIONS[$preset])])],
+                    ! empty($row['default_settings']['options_audio_only']) => [
+                        $item(1, '', [
+                            'options' => array_map(
+                                fn (int $i) => ['letter' => chr(65 + $i)],
+                                range(0, max(2, (int) ($row['default_settings']['expected_options'] ?? 4)) - 1),
+                            ),
+                        ]),
+                    ],
                     ! empty($row['default_settings']['highlight_segments']) => [
                         $item(1, 'The students [A] very [B] about [C] upcoming [D].', ['options' => $letters(['was', 'excited', 'their', 'trip'])]),
                     ],
@@ -247,6 +266,9 @@ class BundleView
         }
         if (! empty($row['default_settings']['highlight_segments'])) {
             $settings['highlight_segments'] = true;
+        }
+        if (! empty($row['default_settings']['options_audio_only'])) {
+            $settings['options_audio_only'] = true;
         }
 
         return [

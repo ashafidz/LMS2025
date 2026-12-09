@@ -82,6 +82,16 @@ return [
         'writing_rubric' => null,
     ],
 
+    'toeic_lr' => [
+        'label' => 'TOEIC Listening & Reading', 'exam' => 'toeic', 'variant' => null,
+        'parts' => [
+            ['section' => 'listening', 'title' => 'Listening', 'minutes' => 45, 'questions' => 100],
+            ['section' => 'reading', 'title' => 'Reading', 'minutes' => 75, 'questions' => 100],
+        ],
+        'score' => ['type' => 'score', 'min' => 5, 'max' => 495, 'step' => 5, 'overall' => 'sum'],
+        'writing_rubric' => null,
+    ],
+
     'custom' => [
         'label' => 'Custom', 'exam' => 'custom', 'variant' => null,
         'parts' => [],

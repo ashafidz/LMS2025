@@ -26,6 +26,7 @@ $toeflIbtWriting = 'https://www.ets.org/content/dam/ets-org/pdfs/toefl/writing-r
 $toeflItpContent = 'https://www.ets.org/toefl/itp/test-content.html';
 $toeflItpListening = 'https://toefl-samples.ets-rschtech-prod.c.ets.org/toefl_www/toefl_itp/test_preparation/sample_questions/level1_section1_listening_comprehension.html';
 $toeflItpStructure = 'https://toefl-samples.ets-rschtech-prod.c.ets.org/toefl_www/toefl_itp/test_preparation/sample_questions/level1_section2_structure_written_expression.html';
+$toeicHandbook = 'https://www.ets.org/content/dam/ets-india/pdfs/toeic/toeic-listening-reading-test-examinee-handbook.pdf';
 
 // Batas kata disebut per soal (mis. "NO MORE THAN TWO WORDS AND/OR A NUMBER"), tidak ada nilai bawaan.
 $fillSettings = [
@@ -478,6 +479,73 @@ return [
         'default_instructions' => 'Read the passage and choose the best answer (A, B, C, or D) for each question.', // bukan kutipan resmi
         'default_settings' => ['expected_options' => 4],
         'source_url' => $toeflItpContent,
+    ],
+
+    // ---------------------------------------------------------------
+    // TOEIC Listening & Reading (Part 1-7; semua pilihan ganda)
+    // ---------------------------------------------------------------
+
+    'toeic.listening.photographs' => [
+        'exam' => 'toeic', 'sections' => ['listening'], 'name' => 'Part 1: Photographs',
+        'mechanism' => 'choice', 'stimulus' => 'audio_image',
+        'description' => 'Foto ditampilkan di layar; 4 pernyataan hanya didengar dari audio tanpa dicetak, peserta memilih huruf yang sesuai.',
+        'default_instructions' => 'Look at the photograph and listen to the four statements. Choose the letter (A, B, C, or D) that best describes the picture.', // bukan kutipan resmi
+        'default_settings' => ['options_audio_only' => true, 'expected_options' => 4, 'prompt_optional' => true],
+        'source_url' => $toeicHandbook,
+    ],
+
+    'toeic.listening.question_response' => [
+        'exam' => 'toeic', 'sections' => ['listening'], 'name' => 'Part 2: Question-Response',
+        'mechanism' => 'choice', 'stimulus' => 'audio',
+        'description' => 'Pertanyaan atau pernyataan dan 3 respons hanya didengar dari audio; peserta memilih huruf respons terbaik (A-C).',
+        'default_instructions' => 'Listen to the question and the three responses. Choose the best response (A, B, or C).', // bukan kutipan resmi
+        'default_settings' => ['options_audio_only' => true, 'expected_options' => 3, 'prompt_optional' => true],
+        'source_url' => $toeicHandbook,
+    ],
+
+    'toeic.listening.conversations' => [
+        'exam' => 'toeic', 'sections' => ['listening'], 'name' => 'Part 3: Conversations',
+        'mechanism' => 'choice', 'stimulus' => 'audio_image',
+        'description' => 'Percakapan dua atau lebih pembicara (dengan gambar/grafik opsional) diikuti soal pilihan ganda 4 opsi (A-D).',
+        'default_instructions' => 'Listen to the conversation and choose the best answer (A, B, C, or D) for each question.', // bukan kutipan resmi
+        'default_settings' => ['expected_options' => 4],
+        'source_url' => $toeicHandbook,
+    ],
+
+    'toeic.listening.talks' => [
+        'exam' => 'toeic', 'sections' => ['listening'], 'name' => 'Part 4: Talks',
+        'mechanism' => 'choice', 'stimulus' => 'audio_image',
+        'description' => 'Monolog atau pengumuman satu pembicara (dengan gambar/grafik opsional) diikuti soal pilihan ganda 4 opsi (A-D).',
+        'default_instructions' => 'Listen to the talk and choose the best answer (A, B, C, or D) for each question.', // bukan kutipan resmi
+        'default_settings' => ['expected_options' => 4],
+        'source_url' => $toeicHandbook,
+    ],
+
+    'toeic.reading.incomplete_sentences' => [
+        'exam' => 'toeic', 'sections' => ['reading'], 'name' => 'Part 5: Incomplete Sentences',
+        'mechanism' => 'choice', 'stimulus' => 'none',
+        'description' => 'Kalimat rumpang; peserta memilih 1 dari 4 kata atau frasa (A-D) yang paling tepat melengkapi kalimat.',
+        'default_instructions' => 'Choose the word or phrase (A, B, C, or D) that best completes each sentence.', // bukan kutipan resmi
+        'default_settings' => ['expected_options' => 4],
+        'source_url' => $toeicHandbook,
+    ],
+
+    'toeic.reading.text_completion' => [
+        'exam' => 'toeic', 'sections' => ['reading'], 'name' => 'Part 6: Text Completion',
+        'mechanism' => 'choice', 'stimulus' => 'passage',
+        'description' => 'Teks pendek (email, memo, artikel) dengan beberapa bagian rumpang; peserta memilih 1 dari 4 pilihan (A-D) tiap nomor.',
+        'default_instructions' => 'Read the text and choose the best word, phrase, or sentence (A, B, C, or D) for each blank.', // bukan kutipan resmi
+        'default_settings' => ['expected_options' => 4],
+        'source_url' => $toeicHandbook,
+    ],
+
+    'toeic.reading.reading_comprehension' => [
+        'exam' => 'toeic', 'sections' => ['reading'], 'name' => 'Part 7: Reading Comprehension',
+        'mechanism' => 'choice', 'stimulus' => 'passage',
+        'description' => 'Satu atau beberapa teks (single/multiple passages) diikuti soal pilihan ganda 4 opsi (A-D).',
+        'default_instructions' => 'Read the passage(s) and choose the best answer (A, B, C, or D) for each question.', // bukan kutipan resmi
+        'default_settings' => ['expected_options' => 4],
+        'source_url' => $toeicHandbook,
     ],
 
 ];

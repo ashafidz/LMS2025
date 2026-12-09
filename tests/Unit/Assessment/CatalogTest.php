@@ -113,7 +113,29 @@ class CatalogTest extends TestCase
         $itpReading = Catalog::forExamSection('toefl_itp', 'reading');
         $this->assertSame(['toefl_itp.reading.reading'], array_keys($itpReading));
 
-        $this->assertSame([], Catalog::forExamSection('toeic', 'reading'));
+        $toeicListening = Catalog::forExamSection('toeic', 'listening');
+        $this->assertSame([
+            'toeic.listening.photographs',
+            'toeic.listening.question_response',
+            'toeic.listening.conversations',
+            'toeic.listening.talks',
+        ], array_keys($toeicListening));
+        $this->assertSame('audio_image', $toeicListening['toeic.listening.photographs']['stimulus']);
+        $this->assertTrue($toeicListening['toeic.listening.photographs']['default_settings']['options_audio_only']);
+        $this->assertSame(4, $toeicListening['toeic.listening.photographs']['default_settings']['expected_options']);
+        $this->assertSame('audio', $toeicListening['toeic.listening.question_response']['stimulus']);
+        $this->assertTrue($toeicListening['toeic.listening.question_response']['default_settings']['options_audio_only']);
+        $this->assertSame(3, $toeicListening['toeic.listening.question_response']['default_settings']['expected_options']);
+
+        $toeicReading = Catalog::forExamSection('toeic', 'reading');
+        $this->assertSame([
+            'toeic.reading.incomplete_sentences',
+            'toeic.reading.text_completion',
+            'toeic.reading.reading_comprehension',
+        ], array_keys($toeicReading));
+        foreach (array_merge($toeicListening, $toeicReading) as $row) {
+            $this->assertSame('choice', $row['mechanism']);
+        }
     }
 
     public function test_custom_exam_uses_every_type_of_the_section(): void
@@ -122,8 +144,26 @@ class CatalogTest extends TestCase
             array_keys(Catalog::forExamSection('ielts', 'reading')),
             array_keys(Catalog::forExamSection('toefl_ibt', 'reading')),
             array_keys(Catalog::forExamSection('toefl_itp', 'reading')),
+            array_keys(Catalog::forExamSection('toeic', 'reading')),
         );
         $this->assertSame($expected, array_keys(Catalog::forExamSection('custom', 'reading')));
+    }
+
+    public function test_toeic_profile_matches_research_spec(): void
+    {
+        $toeic = Profiles::find('toeic_lr');
+        $this->assertNotNull($toeic);
+        $this->assertSame('toeic', $toeic['exam']);
+        $this->assertSame('score', $toeic['score']['type']);
+        $this->assertSame(5, $toeic['score']['min']);
+        $this->assertSame(495, $toeic['score']['max']);
+        $this->assertSame(5, $toeic['score']['step']);
+        $this->assertSame('sum', $toeic['score']['overall']);
+        $this->assertNull($toeic['writing_rubric']);
+        $this->assertSame(
+            [['listening', 45, 100], ['reading', 75, 100]],
+            array_map(fn ($p) => [$p['section'], $p['minutes'], $p['questions']], $toeic['parts']),
+        );
     }
 
     public function test_toefl_profiles_match_research_spec(): void

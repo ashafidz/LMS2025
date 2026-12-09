@@ -58,4 +58,24 @@ class MechanismViewContractTest extends TestCase
             'Every editable mechanism in Catalog::EDITABLE_MECHANISMS must be covered by at least one catalog row.',
         );
     }
+
+    public function test_audio_only_choices_render_letter_buttons_without_option_text(): void
+    {
+        $row = Catalog::find('toeic.listening.question_response');
+        $this->assertNotNull($row);
+
+        $bundle = BundleView::sample($row);
+        $html = view('student.assessments.partials._bundle', [
+            'bundle' => $bundle,
+            'preview' => false,
+            'keys' => [],
+        ])->render();
+
+        $this->assertStringContainsString('rs-at__audio-choices', $html);
+        $this->assertStringContainsString('data-answer', $html);
+        $this->assertStringContainsString('>A<', $html);
+        $this->assertStringContainsString('>B<', $html);
+        $this->assertStringContainsString('>C<', $html);
+        $this->assertStringNotContainsString('>D<', $html);
+    }
 }

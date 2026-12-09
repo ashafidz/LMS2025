@@ -10,6 +10,7 @@ use App\Models\AssessmentBundle;
 use App\Models\AssessmentItem;
 use App\Models\AssessmentPart;
 use App\Models\Lesson;
+use App\Services\Assessment\AssessmentResultService;
 use App\Services\Assessment\AttemptException;
 use App\Services\Assessment\AttemptService;
 use App\Services\Assessment\AudioGate;
@@ -271,11 +272,59 @@ class StudentAssessmentController extends Controller
             return redirect()->route('student.assessment.take', $attempt);
         }
 
+        $result = $this->resultData($attempt, $assessment);
+        $placementHistory = $assessment->isPlacement()
+            ? $this->placementHistory($attempt, $assessment)
+            : [];
+
         return view('student.assessments.result', [
             'attempt' => $attempt,
             'assessment' => $assessment,
-            'result' => $this->resultData($attempt, $assessment),
+            'result' => $result,
+            'estimateLabel' => AssessmentResultService::estimateLabel($assessment),
+            'placementHistory' => $placementHistory,
         ]);
+    }
+
+    /**
+     * Daftar attempt Tes Awal milik siswa secara kronologis (terlama -> terbaru) untuk tabel riwayat & grafik.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function placementHistory(AssessmentAttempt $current, Assessment $assessment): array
+    {
+        $writingSections = $this->writingSections($assessment);
+        $visibility = $this->writingVisibility($assessment);
+
+        $attempts = AssessmentAttempt::query()
+            ->where('assessment_id', $assessment->id)
+            ->where('student_id', $current->student_id)
+            ->where('status', AssessmentAttempt::STATUS_SUBMITTED)
+            ->orderBy('submitted_at')
+            ->orderBy('id')
+            ->get();
+
+        $rows = [];
+        foreach ($attempts as $index => $row) {
+            $estimated = is_array($row->estimated) ? $row->estimated : [];
+
+            if ($writingSections !== [] && ! $this->canShowWritingEstimate($row, $visibility)) {
+                $estimated = $this->maskHiddenWritingEstimates($estimated, $writingSections);
+            }
+
+            $rows[] = [
+                'number' => $index + 1,
+                'attempt_id' => $row->id,
+                'is_current' => $row->id === $current->id,
+                'url' => route('student.assessment.result', $row),
+                'date_label' => $row->submitted_at?->format('d M Y, H:i') ?? '-',
+                'short_date' => $row->submitted_at?->format('d M') ?? '#'.($index + 1),
+                'estimated' => $estimated,
+                'overall' => $estimated['overall'] ?? null,
+            ];
+        }
+
+        return $rows;
     }
 
     /**
@@ -336,6 +385,32 @@ class StudentAssessmentController extends Controller
     }
 
     /**
+     * Apakah estimasi skor Writing & overall boleh ditampilkan ke siswa pada attempt ini.
+     */
+    private function canShowWritingEstimate(AssessmentAttempt $attempt, string $visibility): bool
+    {
+        return $attempt->writing_status === AssessmentAttempt::WRITING_REVIEWED
+            || ($visibility === Assessment::WRITING_IMMEDIATE && $attempt->writing_status === AssessmentAttempt::WRITING_AI_DONE);
+    }
+
+    /**
+     * Sembunyikan estimasi section Writing dan overall saat Writing belum boleh tampil.
+     *
+     * @param  array<string, mixed>  $estimated
+     * @param  array<string, bool>  $writingSections
+     * @return array<string, mixed>
+     */
+    private function maskHiddenWritingEstimates(array $estimated, array $writingSections): array
+    {
+        foreach (array_keys($writingSections) as $sec) {
+            $estimated[$sec] = null;
+        }
+        $estimated['overall'] = null;
+
+        return $estimated;
+    }
+
+    /**
      * Data hasil: skor mentah per section, perkiraan, dan per nomor soal benar/salah.
      * Kunci dan pembahasan hanya bila `reveal_answers`.
      *
@@ -344,7 +419,7 @@ class StudentAssessmentController extends Controller
     private function resultData(AssessmentAttempt $attempt, Assessment $assessment): array
     {
         $reveal = (bool) $assessment->reveal_answers;
-        $visibility = $assessment->writing_visibility ?: Assessment::defaultWritingVisibility((string) $assessment->kind);
+        $visibility = $this->writingVisibility($assessment);
         $numbers = Numbering::forAssessment($assessment);
         $placement = AttemptService::itemPlacement($assessment);
         $answers = $attempt->answers()->with('writingEvaluations')->get()->keyBy('item_id');
@@ -359,7 +434,7 @@ class StudentAssessmentController extends Controller
         }
 
         $items = [];
-        $writingSections = [];
+        $writingSections = $this->writingSections($assessment);
         foreach ($placement as $itemId => [$item, $part]) {
             $answer = $answers->get($itemId);
             $row = [
@@ -374,7 +449,6 @@ class StudentAssessmentController extends Controller
             ];
 
             if ($item->mechanism === AssessmentItem::MECHANISM_WRITING) {
-                $writingSections[$part->section] = true;
                 $row['writing'] = $this->writingItemResult(
                     $answer,
                     $bundleByItem[$itemId] ?? null,
@@ -385,6 +459,12 @@ class StudentAssessmentController extends Controller
             if ($reveal) {
                 $row['answer'] = $item->answer;
                 $row['explanation'] = $item->explanation;
+                if ($item->mechanism === AssessmentItem::MECHANISM_CHOICE
+                    && ! empty(($bundleByItem[$itemId] ?? null)?->settings['options_audio_only'])
+                    && is_array($item->options)) {
+                    $row['options_audio_only'] = true;
+                    $row['options'] = $item->options;
+                }
             }
             $items[] = $row;
         }
@@ -393,18 +473,10 @@ class StudentAssessmentController extends Controller
         $estimated = is_array($attempt->estimated) ? $attempt->estimated : null;
         $writingHidden = false;
 
-        if ($hasWriting) {
-            $canShowSection = $attempt->writing_status === AssessmentAttempt::WRITING_REVIEWED
-                || ($visibility === Assessment::WRITING_IMMEDIATE && $attempt->writing_status === AssessmentAttempt::WRITING_AI_DONE);
-
-            if (! $canShowSection) {
-                $writingHidden = true;
-                if (is_array($estimated)) {
-                    foreach (array_keys($writingSections) as $sec) {
-                        $estimated[$sec] = null;
-                    }
-                    $estimated['overall'] = null;
-                }
+        if ($hasWriting && ! $this->canShowWritingEstimate($attempt, $visibility)) {
+            $writingHidden = true;
+            if (is_array($estimated)) {
+                $estimated = $this->maskHiddenWritingEstimates($estimated, $writingSections);
             }
         }
 
@@ -557,5 +629,30 @@ class StudentAssessmentController extends Controller
         abort_unless(LessonAccess::canAccessLesson(Auth::user(), $lesson), 403);
 
         return $assessment;
+    }
+
+    /**
+     * Daftar section yang memiliki butir Writing (sebagai map section => true).
+     *
+     * @return array<string, true>
+     */
+    private function writingSections(Assessment $assessment): array
+    {
+        $assessment->loadMissing('parts.bundles.items');
+        $sections = [];
+        foreach ($assessment->parts as $part) {
+            foreach ($part->bundles as $bundle) {
+                if ($bundle->items->contains('mechanism', AssessmentItem::MECHANISM_WRITING)) {
+                    $sections[$part->section] = true;
+                }
+            }
+        }
+
+        return $sections;
+    }
+
+    private function writingVisibility(Assessment $assessment): string
+    {
+        return $assessment->writing_visibility ?: Assessment::defaultWritingVisibility((string) $assessment->kind);
     }
 }

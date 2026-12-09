@@ -41,6 +41,7 @@ class Catalog
         'ielts' => 'IELTS',
         'toefl_ibt' => 'TOEFL iBT',
         'toefl_itp' => 'TOEFL ITP',
+        'toeic' => 'TOEIC',
         'custom' => 'Custom',
     ];
 

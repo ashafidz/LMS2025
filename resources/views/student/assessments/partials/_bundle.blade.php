@@ -128,16 +128,30 @@
                             @switch ($item['mechanism'])
                                 @case ('choice')
                                 @case ('multi_pick')
-                                    @php $type = $item['mechanism'] === 'choice' ? 'radio' : 'checkbox'; @endphp
+                                    @php
+                                        $type = $item['mechanism'] === 'choice' ? 'radio' : 'checkbox';
+                                        $audioOnlyChoices = $item['mechanism'] === 'choice' && ! empty($bundle['settings']['options_audio_only']);
+                                    @endphp
                                     @if ($type === 'checkbox')
                                         <p class="small text-muted mb-1">Pilih {{ $item['choose'] }} jawaban.</p>
                                     @endif
-                                    @foreach ($item['options'] ?? [] as $opt)
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="{{ $type }}" name="rs-at-{{ $item['id'] }}" id="rs-at-{{ $item['id'] }}-{{ $opt['letter'] }}" value="{{ $opt['letter'] }}" data-answer>
-                                            <label class="form-check-label" for="rs-at-{{ $item['id'] }}-{{ $opt['letter'] }}"><strong>{{ $opt['letter'] }}.</strong> <span class="rs-rich">{!! $opt['text'] !!}</span></label>
+                                    @if ($audioOnlyChoices)
+                                        <div class="rs-at__audio-choices" role="radiogroup" aria-label="Pilihan nomor {{ $num }}">
+                                            @foreach ($item['options'] ?? [] as $opt)
+                                                <label class="rs-at__audio-choice" for="rs-at-{{ $item['id'] }}-{{ $opt['letter'] }}">
+                                                    <input class="rs-at__audio-choice-input" type="radio" name="rs-at-{{ $item['id'] }}" id="rs-at-{{ $item['id'] }}-{{ $opt['letter'] }}" value="{{ $opt['letter'] }}" data-answer aria-label="Pilihan {{ $opt['letter'] }}">
+                                                    <span class="rs-at__audio-choice-btn">{{ $opt['letter'] }}</span>
+                                                </label>
+                                            @endforeach
                                         </div>
-                                    @endforeach
+                                    @else
+                                        @foreach ($item['options'] ?? [] as $opt)
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="{{ $type }}" name="rs-at-{{ $item['id'] }}" id="rs-at-{{ $item['id'] }}-{{ $opt['letter'] }}" value="{{ $opt['letter'] }}" data-answer>
+                                                <label class="form-check-label" for="rs-at-{{ $item['id'] }}-{{ $opt['letter'] }}"><strong>{{ $opt['letter'] }}.</strong> <span class="rs-rich">{!! $opt['text'] !!}</span></label>
+                                            </div>
+                                        @endforeach
+                                    @endif
                                     @break
 
                                 @case ('match')

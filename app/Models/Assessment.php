@@ -35,6 +35,10 @@ class Assessment extends Model
 
     public const WRITING_VISIBILITIES = [self::WRITING_IMMEDIATE, self::WRITING_AFTER_REVIEW];
 
+    public const PLACEMENT_MIN_MINUTES = 20;
+
+    public const PLACEMENT_MAX_MINUTES = 30;
+
     protected $fillable = [
         'title',
         'description',
@@ -82,5 +86,32 @@ class Assessment extends Model
     public function attempts(): HasMany
     {
         return $this->hasMany(AssessmentAttempt::class);
+    }
+
+    public function isPlacement(): bool
+    {
+        return $this->kind === self::KIND_PLACEMENT;
+    }
+
+    /**
+     * Peringatan non-blokir bila Tes Awal memiliki total menit part di luar 20-30 menit.
+     */
+    public function placementDurationWarning(): ?string
+    {
+        if (! $this->isPlacement()) {
+            return null;
+        }
+
+        $total = $this->relationLoaded('parts')
+            ? (int) $this->parts->sum(fn (AssessmentPart $p) => (int) ($p->time_limit_minutes ?? 0))
+            : (int) $this->parts()->sum('time_limit_minutes');
+
+        if ($total >= self::PLACEMENT_MIN_MINUTES && $total <= self::PLACEMENT_MAX_MINUTES) {
+            return null;
+        }
+
+        return "Total durasi Tes Awal saat ini {$total} menit (disarankan "
+            .self::PLACEMENT_MIN_MINUTES.'-'.self::PLACEMENT_MAX_MINUTES
+            .' menit). Perubahan tetap disimpan; Anda dapat menyesuaikan menit tiap part di Kelola Soal.';
     }
 }

@@ -154,7 +154,11 @@ class AttemptWritingUpdater
         $sections = [];
 
         foreach ($raw as $section => $score) {
-            $sections[$section] = ScoreEstimator::lookup($conversion[$section] ?? [], $score['points'] ?? null);
+            $sections[$section] = ScoreEstimator::lookupSection(
+                is_array($conversion[$section] ?? null) ? $conversion[$section] : [],
+                $score['points'] ?? null,
+                $score['max'] ?? null,
+            );
         }
 
         foreach ($tasksBySection as $section => $tasks) {
@@ -173,10 +177,7 @@ class AttemptWritingUpdater
             return null;
         }
 
-        $complete = $sections !== [] && ! in_array(null, $sections, true);
-        $sections['overall'] = $overallRule === ScoreEstimator::OVERALL_IELTS_AVERAGE && $complete
-            ? ScoreEstimator::ieltsOverall(array_values($sections))
-            : null;
+        $sections['overall'] = ScoreEstimator::overall($sections, $overallRule);
 
         return $sections;
     }

@@ -384,6 +384,9 @@ class StoreAssessmentBundleRequest extends FormRequest
         if (isset($row['default_settings']['highlight_segments'])) {
             $settings['highlight_segments'] = (bool) $row['default_settings']['highlight_segments'];
         }
+        if (isset($row['default_settings']['options_audio_only'])) {
+            $settings['options_audio_only'] = (bool) $row['default_settings']['options_audio_only'];
+        }
         if ($mechanism === AssessmentItem::MECHANISM_FILL) {
             $maxWords = $this->input('settings.max_words');
             $format = trim((string) $this->input('settings.answer_format', ''));

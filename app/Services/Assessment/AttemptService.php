@@ -56,7 +56,8 @@ class AttemptService
                 return $ongoing;
             }
 
-            if ($assessment->max_attempts
+            if (! $assessment->isPlacement()
+                && $assessment->max_attempts
                 && $assessment->attempts()->where('student_id', $student->id)->count() >= $assessment->max_attempts) {
                 throw new AttemptException('Anda sudah mencapai batas maksimal pengerjaan Assessment ini.', 422);
             }
