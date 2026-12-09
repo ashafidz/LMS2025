@@ -4,6 +4,10 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+if command -v mise >/dev/null 2>&1; then
+  eval "$(mise env -s bash)"
+fi
+
 echo "========================================"
 echo " Running Project Sanity Verification    "
 echo "========================================"
