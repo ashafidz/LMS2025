@@ -8,13 +8,27 @@ use App\Support\HtmlText;
 use RuntimeException;
 
 /**
- * Membangun pesan system + user untuk penilaian Writing AI dari templat resources/prompts/writing/*.v1.md.
+ * Membangun pesan system + user untuk penilaian Writing AI dari templat resources/prompts/writing/*.{version}.md.
  * Privasi (K-13): tidak pernah menyertakan nama, email, atau id siswa.
  * Prompt injection: esai dibungkus <essay>...</essay> (tag penutup di dalam esai dinetralkan).
  */
 class PromptBuilder
 {
     public const PROMPT_VERSION = 'v1';
+
+    public const IELTS_PROMPT_VERSION = 'v2';
+
+    public static function defaultVersionFor(string $rubricKey): string
+    {
+        return Rubrics::isIelts($rubricKey)
+            ? self::IELTS_PROMPT_VERSION
+            : self::PROMPT_VERSION;
+    }
+
+    public static function isValidVersion(string $version): bool
+    {
+        return preg_match('/^[a-z0-9_-]+$/i', $version) === 1;
+    }
 
     /**
      * @return array{
@@ -30,10 +44,17 @@ class PromptBuilder
         string $essay,
         int $wordCount,
         string $feedbackLanguage = 'Indonesian',
+        ?string $promptVersion = null,
     ): array {
         $rubricKey = Rubrics::resolveKeyForBundle($bundle);
         $rubricVersion = Rubrics::version();
-        $promptVersion = self::PROMPT_VERSION;
+        $promptVersion = ($promptVersion !== null && trim($promptVersion) !== '')
+            ? trim($promptVersion)
+            : self::defaultVersionFor($rubricKey);
+
+        if (! self::isValidVersion($promptVersion)) {
+            throw new RuntimeException("Versi prompt writing tidak valid: {$promptVersion}");
+        }
 
         $templatePath = resource_path("prompts/writing/{$rubricKey}.{$promptVersion}.md");
         if (! is_file($templatePath)) {

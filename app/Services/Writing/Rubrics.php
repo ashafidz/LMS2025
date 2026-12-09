@@ -21,20 +21,55 @@ class Rubrics
     public const TOEFL_DISCUSSION = 'toefl_discussion';
 
     /**
-     * Peta catalog_key atau settings.task_kind ke kunci rubrik di config/writing_rubrics.php.
+     * Peta alias settings.task_kind (dan kunci rubrik itu sendiri) ke kunci rubrik di config/writing_rubrics.php.
      */
     private const KEY_MAP = [
-        'ielts.writing.task1_academic' => self::IELTS_TASK1_ACADEMIC,
-        'ielts.writing.task1_general' => self::IELTS_TASK1_GENERAL,
-        'ielts.writing.task2' => self::IELTS_TASK2,
-        'toefl_ibt.writing.email' => self::TOEFL_EMAIL,
-        'toefl_ibt.writing.academic_discussion' => self::TOEFL_DISCUSSION,
         'task1_academic' => self::IELTS_TASK1_ACADEMIC,
         'task1_general' => self::IELTS_TASK1_GENERAL,
         'task2' => self::IELTS_TASK2,
         'toefl_email' => self::TOEFL_EMAIL,
         'toefl_discussion' => self::TOEFL_DISCUSSION,
+        self::IELTS_TASK1_ACADEMIC => self::IELTS_TASK1_ACADEMIC,
+        self::IELTS_TASK1_GENERAL => self::IELTS_TASK1_GENERAL,
+        self::IELTS_TASK2 => self::IELTS_TASK2,
     ];
+
+    /**
+     * Peta kunci rubrik ke catalog_key di config/assessment_catalog.php (sumber tunggal untuk catalog_key).
+     */
+    private const CATALOG_MAP = [
+        self::IELTS_TASK1_ACADEMIC => 'ielts.writing.task1_academic',
+        self::IELTS_TASK1_GENERAL => 'ielts.writing.task1_general',
+        self::IELTS_TASK2 => 'ielts.writing.task2',
+        self::TOEFL_EMAIL => 'toefl_ibt.writing.email',
+        self::TOEFL_DISCUSSION => 'toefl_ibt.writing.academic_discussion',
+    ];
+
+    public static function resolveKey(string $taskKind): string
+    {
+        $resolved = self::lookupKey(strtolower(trim($taskKind)));
+        if ($resolved !== null) {
+            return $resolved;
+        }
+
+        throw new InvalidArgumentException("Jenis tugas writing tidak dikenal: {$taskKind}");
+    }
+
+    private static function lookupKey(string $key): ?string
+    {
+        if (isset(self::KEY_MAP[$key])) {
+            return self::KEY_MAP[$key];
+        }
+
+        $fromCatalog = array_search($key, self::CATALOG_MAP, true);
+
+        return is_string($fromCatalog) ? $fromCatalog : null;
+    }
+
+    public static function catalogKeyFor(string $rubricKey): ?string
+    {
+        return self::CATALOG_MAP[$rubricKey] ?? null;
+    }
 
     public static function version(): string
     {
@@ -57,12 +92,16 @@ class Rubrics
     public static function resolveKeyForBundle(AssessmentBundle $bundle): string
     {
         $taskKind = $bundle->settings['task_kind'] ?? null;
-        if (is_string($taskKind) && isset(self::KEY_MAP[$taskKind])) {
-            return self::KEY_MAP[$taskKind];
+        if (is_string($taskKind)) {
+            $resolved = self::lookupKey($taskKind);
+            if ($resolved !== null) {
+                return $resolved;
+            }
         }
 
-        if (isset(self::KEY_MAP[$bundle->catalog_key])) {
-            return self::KEY_MAP[$bundle->catalog_key];
+        $fromCatalog = self::lookupKey((string) $bundle->catalog_key);
+        if ($fromCatalog !== null) {
+            return $fromCatalog;
         }
 
         if ($bundle->exam === 'toefl_ibt') {

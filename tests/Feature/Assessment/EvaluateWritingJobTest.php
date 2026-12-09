@@ -191,7 +191,7 @@ class EvaluateWritingJobTest extends TestCase
         $this->assertSame('nvidia', $eval1->provider);
         $this->assertSame('nvidia/nemotron-3-ultra-550b-a55b', $eval1->model);
         $this->assertSame('v1', $eval1->rubric_version);
-        $this->assertSame('v1', $eval1->prompt_version);
+        $this->assertSame('v2', $eval1->prompt_version);
         $this->assertSame(6.0, (float) $eval1->task_score);
         $this->assertCount(1, $eval1->corrections);
         $this->assertSame('steady increase in total sales', $eval1->corrections[0]['quote']);

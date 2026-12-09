@@ -14,7 +14,7 @@ class ChatClient
 {
     /**
      * @param  list<array{role: string, content: string}>  $messages
-     * @param  array<string, mixed>  $opts  provider, base_url, api_key, model, rpm, timeout, temperature, supports_json_format
+     * @param  array<string, mixed>  $opts  provider, base_url, api_key, model, rpm, timeout, temperature, supports_json_format, disable_thinking
      */
     public static function complete(array $messages, array $opts = []): ChatResult
     {
@@ -28,6 +28,7 @@ class ChatClient
         $timeout = (int) ($opts['timeout'] ?? config('ai.timeout', 40));
         $temperature = (float) ($opts['temperature'] ?? config('ai.temperature', 0));
         $supportsJson = (bool) ($opts['supports_json_format'] ?? $config['supports_json_format'] ?? false);
+        $disableThinking = (bool) ($opts['disable_thinking'] ?? $config['disable_thinking'] ?? false);
 
         if ($baseUrl === '' || $apiKey === '' || $model === '') {
             return ChatResult::failure(ChatResult::ERROR_BAD_RESPONSE, "Konfigurasi provider AI '{$provider}' belum lengkap.");
@@ -48,6 +49,10 @@ class ChatClient
 
         if ($supportsJson) {
             $payload['response_format'] = ['type' => 'json_object'];
+        }
+
+        if ($disableThinking) {
+            $payload['chat_template_kwargs'] = ['enable_thinking' => false];
         }
 
         try {
