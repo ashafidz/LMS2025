@@ -25,16 +25,11 @@
         $writingIsDraft = ! empty($result['writing_is_draft']);
         $fmt = fn ($n) => $n === null ? '-' : rtrim(rtrim(number_format((float) $n, 2, ',', '.'), '0'), ',');
         $numberLabel = fn (?array $n) => $n === null ? '?' : ($n[0] === $n[1] ? (string) $n[0] : $n[0].'-'.$n[1]);
-        $show = fn ($v) => $v === null || $v === '' || $v === [] ? null : (is_array($v) ? implode(', ', $v) : (string) $v);
-        $keyText = function (array $row) {
-            $answer = (array) ($row['answer'] ?? []);
-            return match ($row['mechanism']) {
-                'fill' => implode(' / ', (array) ($answer['keys'] ?? [])),
-                'multi_pick' => implode(', ', (array) ($answer['correct'] ?? [])),
-                'writing' => '-',
-                default => is_array($answer['correct'] ?? null) ? implode(', ', $answer['correct']) : (string) ($answer['correct'] ?? '-'),
-            };
-        };
+        $show = fn ($v, string $mech = '') => \App\Services\Assessment\BundleView::responseText($v, $mech);
+        $keyText = fn (array $row) => \App\Services\Assessment\BundleView::keyText(
+            (string) ($row['mechanism'] ?? ''),
+            (array) ($row['answer'] ?? []),
+        );
         $tz = auth()->user()->timezone ?: config('app.timezone');
     @endphp
     <div class="pcoded-content">
@@ -238,7 +233,7 @@
                                                 </thead>
                                                 <tbody>
                                                     @foreach ($result['items'] as $row)
-                                                        @php $given = $show($row['response']); @endphp
+                                                        @php $given = $show($row['response'], (string) ($row['mechanism'] ?? '')); @endphp
                                                         <tr>
                                                             <td>{{ $numberLabel($row['number']) }}</td>
                                                             <td>{{ $sectionTitle($row['section']) }}</td>

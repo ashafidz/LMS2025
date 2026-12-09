@@ -264,13 +264,14 @@
                                         <div class="row">
                                             @foreach ($conversionSections as $section)
                                                 @php
+                                                    $sectionScale = array_merge($scale, $scale['section_ranges'][$section] ?? []);
                                                     $rows = old("conversion.$section", $assessment->conversion[$section] ?? []);
                                                     $rows = array_values((array) $rows);
                                                     $rows[] = ['min' => '', 'max' => '', 'value' => ''];
                                                 @endphp
                                                 <div class="col-lg-6 mb-3">
                                                     <h6>{{ Catalog::sectionLabel($section) }}
-                                                        <small class="text-muted">(skor maks {{ rtrim(rtrim(number_format($sectionMax[$section] ?? 0, 2, '.', ''), '0'), '.') }})</small></h6>
+                                                        <small class="text-muted">(skor maks {{ rtrim(rtrim(number_format($sectionMax[$section] ?? 0, 2, '.', ''), '0'), '.') }}@if (isset($scale['section_ranges'][$section])), nilai {{ $sectionScale['min'] }}-{{ $sectionScale['max'] }}@endif)</small></h6>
                                                     @error("conversion.$section")
                                                         <div class="alert alert-danger py-2">{{ $message }}</div>
                                                     @enderror
@@ -281,7 +282,7 @@
                                                                 <tr>
                                                                     <td><input type="number" step="any" min="0" name="conversion[{{ $section }}][{{ $i }}][min]" value="{{ $row['min'] ?? '' }}" class="form-control form-control-sm" aria-label="Min"></td>
                                                                     <td><input type="number" step="any" min="0" name="conversion[{{ $section }}][{{ $i }}][max]" value="{{ $row['max'] ?? '' }}" class="form-control form-control-sm" aria-label="Max"></td>
-                                                                    <td><input type="number" step="{{ $scale['step'] }}" min="{{ $scale['min'] }}" max="{{ $scale['max'] }}" name="conversion[{{ $section }}][{{ $i }}][value]" value="{{ $row['value'] ?? '' }}" class="form-control form-control-sm" aria-label="Nilai"></td>
+                                                                    <td><input type="number" step="{{ $sectionScale['step'] }}" min="{{ $sectionScale['min'] }}" max="{{ $sectionScale['max'] }}" name="conversion[{{ $section }}][{{ $i }}][value]" value="{{ $row['value'] ?? '' }}" class="form-control form-control-sm" aria-label="Nilai"></td>
                                                                     <td><button type="button" class="btn btn-outline-danger btn-sm js-remove-conversion-row" title="Hapus baris"><i class="fa fa-times"></i></button></td>
                                                                 </tr>
                                                             @endforeach

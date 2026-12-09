@@ -77,6 +77,12 @@
             });
             return values.length ? values : null;
         }
+        if (mechanism === 'letters' && window.RsAssessmentMechanisms) {
+            return window.RsAssessmentMechanisms.readLettersValue(itemEl);
+        }
+        if (mechanism === 'order' && window.RsAssessmentMechanisms) {
+            return window.RsAssessmentMechanisms.readOrderValue(itemEl);
+        }
         var value = inputs.length ? inputs[0].value : '';
         return value === '' ? null : value;
     }
@@ -165,6 +171,11 @@
             return;
         }
         root.setAttribute('data-preview-mounted', '1');
+
+        if (window.RsAssessmentMechanisms) {
+            window.RsAssessmentMechanisms.bindLetters(root);
+            window.RsAssessmentMechanisms.initOrder(root);
+        }
 
         root.addEventListener('click', function (e) {
             var modeBtn = e.target.closest('[data-preview-mode]');

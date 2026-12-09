@@ -21,11 +21,13 @@
     var poolEl = document.getElementById('bundle-pool');
     var reusableEl = document.getElementById('options_reusable');
     var warningEl = document.getElementById('bundle-match-warning');
+    var optionsWarningEl = document.getElementById('bundle-options-warning');
 
     var LIMITS = {
         choice: { min: 2, max: 5 },
         multi_pick: { min: 3, max: 10 },
         pool: { min: 2, max: 26 },
+        order: { min: 2, max: 15, maxDistractors: 5 },
         items: 50
     };
 
@@ -74,13 +76,20 @@
     }
 
     function newItem() {
-        var item = { prompt: '', explanation: '', options: [], correct: null, choose: 2, keys: '' };
+        var item = {
+            prompt: '', explanation: '', options: [], correct: null, choose: 2, keys: '',
+            word: '', prefix_length: 3, sequence: [], distractors: []
+        };
         if (mechanism === 'choice' && !state.preset) {
             item.options = ['', '', '', ''];
         }
         if (mechanism === 'multi_pick') {
             item.options = ['', '', '', '', ''];
             item.correct = [];
+        }
+        if (mechanism === 'order') {
+            item.sequence = ['', ''];
+            item.distractors = [];
         }
         return item;
     }
@@ -105,7 +114,11 @@
                 }),
                 correct: null,
                 choose: 2,
-                keys: ''
+                keys: '',
+                word: '',
+                prefix_length: 3,
+                sequence: [],
+                distractors: []
             };
             var keys = card.querySelector('[data-field="keys"]');
             if (keys) {
@@ -114,6 +127,22 @@
             var choose = card.querySelector('[data-field="choose"]');
             if (choose) {
                 item.choose = choose.value;
+            }
+            var wordInput = card.querySelector('[data-field="word"]');
+            if (wordInput) {
+                item.word = wordInput.value;
+            }
+            var prefixInput = card.querySelector('[data-field="prefix_length"]');
+            if (prefixInput) {
+                item.prefix_length = prefixInput.value;
+            }
+            if (mechanism === 'order') {
+                item.sequence = Array.prototype.map.call(card.querySelectorAll('[data-sequence-text]'), function (input) {
+                    return input.value;
+                });
+                item.distractors = Array.prototype.map.call(card.querySelectorAll('[data-distractor-text]'), function (input) {
+                    return input.value;
+                });
             }
             if (mechanism === 'multi_pick') {
                 item.correct = Array.prototype.filter.call(card.querySelectorAll('[data-correct]'), function (c) {
@@ -273,10 +302,139 @@
         ]);
     }
 
+    function lettersPreview(wordInput, prefixInput, target) {
+        var word = String(wordInput.value || '').trim();
+        var pref = parseInt(prefixInput.value, 10) || 0;
+        if (word.length < 2) {
+            target.textContent = 'Masukkan kata minimal 2 huruf.';
+            return;
+        }
+        if (pref < 1 || pref >= word.length) {
+            target.textContent = 'Jumlah huruf awal harus antara 1 dan ' + (word.length - 1) + '.';
+            return;
+        }
+        var shown = word.slice(0, pref).split('').join(' ');
+        var blanks = Array(word.length - pref + 1).join('_ ').trim();
+        target.textContent = 'Tampilan siswa: ' + shown + ' ' + blanks + ' (' + pref + ' huruf awal, ' + (word.length - pref) + ' kotak isian)';
+    }
+
+    function lettersFields(item, i) {
+        var wordId = 'items_' + i + '_word';
+        var prefixId = 'items_' + i + '_prefix_length';
+        var wordInput = el('input', {
+            type: 'text', name: 'items[' + i + '][word]', id: wordId, className: 'form-control',
+            maxlength: 50, 'data-field': 'word', placeholder: 'contoh: environment', disabled: locked
+        });
+        wordInput.value = item.word || '';
+
+        var prefixInput = el('input', {
+            type: 'number', name: 'items[' + i + '][prefix_length]', id: prefixId, className: 'form-control',
+            min: 1, max: 49, style: 'max-width: 8rem', 'data-field': 'prefix_length', disabled: locked
+        });
+        prefixInput.value = item.prefix_length || 3;
+
+        var preview = el('small', { className: 'form-text text-muted', 'data-letters-preview': true });
+        var sync = function () { lettersPreview(wordInput, prefixInput, preview); };
+        wordInput.addEventListener('input', sync);
+        prefixInput.addEventListener('input', sync);
+        sync();
+
+        return el('div', { className: 'form-group' }, [
+            el('div', { className: 'form-row' }, [
+                el('div', { className: 'col-md-7 mb-2' }, [
+                    el('label', { 'for': wordId, text: 'Kata lengkap (kunci jawaban)' }),
+                    wordInput
+                ]),
+                el('div', { className: 'col-md-5 mb-2' }, [
+                    el('label', { 'for': prefixId, text: 'Jumlah huruf awal ditampilkan' }),
+                    prefixInput
+                ])
+            ]),
+            preview
+        ]);
+    }
+
+    function orderFields(item, i) {
+        var seq = asArray(item.sequence);
+        if (seq.length < 2) {
+            seq = ['', ''];
+            state.items[i].sequence = seq;
+        }
+        var distractors = asArray(item.distractors);
+
+        var seqList = el('div', { className: 'mb-2' });
+        seq.forEach(function (text, j) {
+            var input = el('input', {
+                type: 'text', name: 'items[' + i + '][sequence][]', className: 'form-control',
+                'data-sequence-text': true, maxlength: 200, placeholder: 'Potongan ' + (j + 1), disabled: locked
+            });
+            input.value = text || '';
+            seqList.appendChild(el('div', { className: 'd-flex align-items-center mb-2', style: 'gap: .4rem' }, [
+                el('span', { className: 'badge badge-secondary', text: String(j + 1) }),
+                input,
+                button('Naik', 'btn btn-outline-secondary btn-sm', function () {
+                    var tmp = state.items[i].sequence[j - 1];
+                    state.items[i].sequence[j - 1] = state.items[i].sequence[j];
+                    state.items[i].sequence[j] = tmp;
+                }, j === 0),
+                button('Turun', 'btn btn-outline-secondary btn-sm', function () {
+                    var tmp = state.items[i].sequence[j + 1];
+                    state.items[i].sequence[j + 1] = state.items[i].sequence[j];
+                    state.items[i].sequence[j] = tmp;
+                }, j === seq.length - 1),
+                button('Hapus', 'btn btn-outline-danger btn-sm', function () {
+                    state.items[i].sequence.splice(j, 1);
+                }, seq.length <= LIMITS.order.min)
+            ]));
+        });
+        seqList.appendChild(button('Tambah potongan', 'btn btn-outline-primary btn-sm', function () {
+            state.items[i].sequence.push('');
+        }, seq.length >= LIMITS.order.max));
+
+        var distList = el('div', { className: 'mb-2' });
+        distractors.forEach(function (text, j) {
+            var input = el('input', {
+                type: 'text', name: 'items[' + i + '][distractors][]', className: 'form-control',
+                'data-distractor-text': true, maxlength: 200, placeholder: 'Pengecoh ' + (j + 1), disabled: locked
+            });
+            input.value = text || '';
+            distList.appendChild(el('div', { className: 'd-flex align-items-center mb-2', style: 'gap: .4rem' }, [
+                input,
+                button('Hapus', 'btn btn-outline-danger btn-sm', function () {
+                    state.items[i].distractors.splice(j, 1);
+                }, false)
+            ]));
+        });
+        distList.appendChild(button('Tambah pengecoh', 'btn btn-outline-secondary btn-sm', function () {
+            state.items[i].distractors.push('');
+        }, distractors.length >= LIMITS.order.maxDistractors));
+
+        return el('div', {}, [
+            el('div', { className: 'form-group' }, [
+                el('label', { text: 'Urutan potongan kalimat yang benar' }),
+                seqList
+            ]),
+            el('div', { className: 'form-group' }, [
+                el('label', { text: 'Potongan pengecoh (opsional, tidak ikut di urutan benar)' }),
+                distList
+            ])
+        ]);
+    }
+
     function itemCard(item, i) {
+        var promptLabel = 'Teks soal';
+        if (mechanism === 'fill') {
+            promptLabel = 'Teks soal (tandai celah dengan ___ )';
+        } else if (mechanism === 'letters') {
+            promptLabel = 'Konteks kalimat / catatan (opsional)';
+        } else if (state.highlightSegments) {
+            promptLabel = 'Kalimat soal (gunakan [A], [B], [C], [D] di posisi 4 segmen bergaris bawah)';
+        } else if (state.promptOptional) {
+            promptLabel = 'Teks soal (opsional - pertanyaan hanya didengar dari audio)';
+        }
+
         var body = [
-            textarea('items[' + i + '][prompt]', item.prompt, 2, 'prompt',
-                mechanism === 'fill' ? 'Teks soal (tandai celah dengan ___ )' : 'Teks soal')
+            textarea('items[' + i + '][prompt]', item.prompt, 2, 'prompt', promptLabel)
         ];
 
         if (mechanism === 'choice') {
@@ -288,6 +446,10 @@
             body.push(fillFields(item, i));
         } else if (mechanism === 'match') {
             body.push(matchField(item, i));
+        } else if (mechanism === 'letters') {
+            body.push(lettersFields(item, i));
+        } else if (mechanism === 'order') {
+            body.push(orderFields(item, i));
         }
 
         body.push(textarea('items[' + i + '][explanation]', item.explanation, 2, 'explanation', 'Pembahasan (opsional)'));
@@ -331,15 +493,21 @@
     }
 
     function updateWarning() {
-        if (!warningEl) {
-            return;
+        if (warningEl) {
+            var poolCount = poolEl ? poolEl.querySelectorAll('[data-pool-text]').length : 0;
+            var itemCount = itemsEl
+                ? itemsEl.querySelectorAll('[data-item]').length
+                : form.querySelectorAll('[data-pin-row], [data-gap-row]').length;
+            var reusable = reusableEl && reusableEl.checked;
+            warningEl.hidden = reusable || poolCount >= itemCount;
         }
-        var poolCount = poolEl ? poolEl.querySelectorAll('[data-pool-text]').length : 0;
-        var itemCount = itemsEl
-            ? itemsEl.querySelectorAll('[data-item]').length
-            : form.querySelectorAll('[data-pin-row], [data-gap-row]').length;
-        var reusable = reusableEl && reusableEl.checked;
-        warningEl.hidden = reusable || poolCount >= itemCount;
+        if (optionsWarningEl && state.expectedOptions && itemsEl) {
+            var expected = parseInt(state.expectedOptions, 10);
+            var mismatch = Array.prototype.some.call(itemsEl.querySelectorAll('[data-item]'), function (card) {
+                return card.querySelectorAll('[data-option-text]').length !== expected;
+            });
+            optionsWarningEl.hidden = !mismatch;
+        }
     }
 
     function render() {

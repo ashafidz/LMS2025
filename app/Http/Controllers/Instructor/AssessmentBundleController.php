@@ -226,13 +226,30 @@ class AssessmentBundleController extends Controller
 
         // Peringatan, bukan blokir (K-6): heading lebih sedikit dari butir padahal huruf tidak boleh dipakai ulang.
         $settings = $bundle->settings ?? [];
+        $row = Catalog::find($bundle->catalog_key);
+        $expectedOptions = $row['default_settings']['expected_options'] ?? null;
+
         if ($bundle->items()->where('mechanism', AssessmentItem::MECHANISM_MATCH)->exists()
             && empty($settings['options_reusable'])
             && count($bundle->pool ?? []) < $bundle->items()->count()) {
             $redirect->with('warning', 'Daftar pilihan bersama lebih sedikit dari jumlah butir, padahal huruf tidak boleh dipakai lebih dari sekali. Periksa lagi kuncinya.');
+        } elseif ($expectedOptions !== null) {
+            $mismatch = $bundle->items()->get()->contains(
+                fn (AssessmentItem $item) => count((array) ($item->options ?? [])) !== (int) $expectedOptions,
+            );
+            if ($mismatch) {
+                $redirect->with('warning', self::expectedOptionsWarning((int) $expectedOptions));
+            }
         }
 
         return $redirect;
+    }
+
+    public static function expectedOptionsWarning(int $expected): string
+    {
+        $lastLetter = chr(64 + max(1, min($expected, 26)));
+
+        return "Tipe soal ini biasanya memakai tepat {$expected} pilihan (A-{$lastLetter}). Periksa lagi jumlah pilihan.";
     }
 
     /**
@@ -289,14 +306,27 @@ class AssessmentBundleController extends Controller
         $settings = $bundle?->settings ?? $row['default_settings'];
 
         $items = $bundle
-            ? $bundle->items->map(fn (AssessmentItem $item) => [
-                'prompt' => $item->prompt,
-                'explanation' => $item->explanation,
-                'options' => array_column($item->options ?? [], 'text'),
-                'correct' => $item->answer['correct'] ?? null,
-                'choose' => $item->answer['choose'] ?? null,
-                'keys' => implode("\n", $item->answer['keys'] ?? []),
-            ])->all()
+            ? $bundle->items->map(function (AssessmentItem $item) {
+                $sequence = is_array($item->answer['sequence'] ?? null) ? array_values($item->answer['sequence']) : [];
+                $shownPrefix = $item->answer['shown_prefix'] ?? null;
+
+                return [
+                    'prompt' => $item->prompt,
+                    'explanation' => $item->explanation,
+                    'options' => $item->mechanism === AssessmentItem::MECHANISM_ORDER
+                        ? array_values((array) ($item->options ?? []))
+                        : array_column($item->options ?? [], 'text'),
+                    'correct' => $item->answer['correct'] ?? null,
+                    'choose' => $item->answer['choose'] ?? null,
+                    'keys' => implode("\n", $item->answer['keys'] ?? []),
+                    'word' => $item->answer['word'] ?? '',
+                    'prefix_length' => is_string($shownPrefix) ? mb_strlen($shownPrefix) : null,
+                    'sequence' => $sequence,
+                    'distractors' => $item->mechanism === AssessmentItem::MECHANISM_ORDER
+                        ? self::extractDistractors((array) ($item->options ?? []), $sequence)
+                        : [],
+                ];
+            })->all()
             : [];
 
         return [
@@ -304,11 +334,44 @@ class AssessmentBundleController extends Controller
             'builder' => Catalog::builderOf($row),
             'preset' => $row['default_settings']['preset'] ?? null,
             'presetOptions' => isset($row['default_settings']['preset']) ? Catalog::PRESET_OPTIONS[$row['default_settings']['preset']] : null,
+            'expectedOptions' => $row['default_settings']['expected_options'] ?? null,
+            'expectedOptionsWarning' => isset($row['default_settings']['expected_options'])
+                ? self::expectedOptionsWarning((int) $row['default_settings']['expected_options'])
+                : null,
+            'promptOptional' => (bool) ($row['default_settings']['prompt_optional'] ?? false),
+            'highlightSegments' => (bool) ($row['default_settings']['highlight_segments'] ?? false),
             'layout' => old('layout', $bundle?->layout),
             'imageUrl' => $bundle?->image_path ? Storage::disk('public')->url($bundle->image_path) : null,
             'items' => old('items', $items),
             'pool' => old('pool', array_column($bundle?->pool ?? [], 'text')),
             'optionsReusable' => (bool) old('settings.options_reusable', $settings['options_reusable'] ?? false),
         ];
+    }
+
+    /**
+     * Pisahkan pengecoh dari options mechanism `order` (multiset diff terhadap sequence).
+     *
+     * @param  list<string>  $options
+     * @param  list<string>  $sequence
+     * @return list<string>
+     */
+    private static function extractDistractors(array $options, array $sequence): array
+    {
+        $remaining = $sequence;
+        $distractors = [];
+
+        foreach ($options as $chunk) {
+            if (! is_string($chunk)) {
+                continue;
+            }
+            $idx = array_search($chunk, $remaining, true);
+            if ($idx !== false) {
+                unset($remaining[$idx]);
+            } else {
+                $distractors[] = $chunk;
+            }
+        }
+
+        return $distractors;
     }
 }

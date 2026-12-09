@@ -228,7 +228,8 @@ class AssessmentPartController extends Controller
         $errors = [];
 
         foreach ($sections as $section) {
-            [$rows, $error] = $this->conversionRows((array) ($input[$section] ?? []), $scale, $maxPoints[$section] ?? 0.0);
+            $sectionScale = array_merge($scale, $scale['section_ranges'][$section] ?? []);
+            [$rows, $error] = $this->conversionRows((array) ($input[$section] ?? []), $sectionScale, $maxPoints[$section] ?? 0.0);
             if ($error !== null) {
                 $errors["conversion.$section"] = Catalog::sectionLabel($section).': '.$error;
             } elseif ($rows !== []) {

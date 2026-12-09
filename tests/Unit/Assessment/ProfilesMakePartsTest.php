@@ -44,4 +44,36 @@ class ProfilesMakePartsTest extends TestCase
 
         $this->assertSame(3, $assessment->parts()->count());
     }
+
+    public function test_toefl_profiles_create_expected_parts(): void
+    {
+        $ibt = Assessment::factory()->create(['profile_key' => 'toefl_ibt']);
+        Profiles::makeParts($ibt);
+        $this->assertSame(
+            [['reading', 'Reading', 1, 30], ['listening', 'Listening', 2, 29], ['writing', 'Writing', 3, 23]],
+            $ibt->parts()->get()->map(fn ($p) => [$p->section, $p->title, $p->position, $p->time_limit_minutes])->all(),
+        );
+
+        $l1 = Assessment::factory()->create(['profile_key' => 'toefl_itp_l1']);
+        Profiles::makeParts($l1);
+        $this->assertSame(
+            [
+                ['listening', 'Listening Comprehension', 1, 35],
+                ['structure', 'Structure and Written Expression', 2, 25],
+                ['reading', 'Reading Comprehension', 3, 55],
+            ],
+            $l1->parts()->get()->map(fn ($p) => [$p->section, $p->title, $p->position, $p->time_limit_minutes])->all(),
+        );
+
+        $l2 = Assessment::factory()->create(['profile_key' => 'toefl_itp_l2']);
+        Profiles::makeParts($l2);
+        $this->assertSame(
+            [
+                ['listening', 'Listening Comprehension', 1, 22],
+                ['structure', 'Structure and Written Expression', 2, 17],
+                ['reading', 'Reading and Vocabulary', 3, 31],
+            ],
+            $l2->parts()->get()->map(fn ($p) => [$p->section, $p->title, $p->position, $p->time_limit_minutes])->all(),
+        );
+    }
 }

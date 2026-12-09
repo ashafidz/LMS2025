@@ -102,4 +102,17 @@
     @media (max-width: 480px) {
         .rs-at__gap-input { width: 120px; }
     }
+    .rs-at__required-points { background: #f8f9fa; border-left: 3px solid #007bff; border-radius: 4px; padding: 10px 14px; margin-bottom: 12px; font-size: .92rem; }
+    .rs-at__segment { display: inline; white-space: nowrap; }
+    .rs-at__segment-text { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+    .rs-at__segment-label { font-size: .82em; font-weight: 700; color: #0b5ed7; margin-left: 2px; }
+    .rs-at__letters { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
+    .rs-at__letter-prefix { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 38px; border: 1px solid #ced4da; border-radius: 4px; background: #eef2f6; font-weight: 700; font-size: 1rem; color: #334155; }
+    .rs-at__letter-box { width: 34px; height: 38px; text-align: center; border: 1.5px solid #94a3b8; border-radius: 4px; font-weight: 600; font-size: 1rem; padding: 0; }
+    .rs-at__letter-box:focus { outline: none; border-color: #007bff; box-shadow: 0 0 0 2px rgba(0, 123, 255, .2); }
+    .rs-at__order-target { min-height: 48px; padding: 8px; border: 1.5px dashed #94a3b8; border-radius: 6px; background: #f8fafc; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .rs-at__order-bank { min-height: 44px; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; display: flex; flex-wrap: wrap; gap: 6px; }
+    .rs-at__order-chip { border: 1px solid #cbd5e1; background: #fff; color: #1e293b; border-radius: 999px; padding: 5px 12px; font-size: .92rem; cursor: grab; user-select: none; touch-action: manipulation; }
+    .rs-at__order-target .rs-at__order-chip { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
+    .rs-at__order-chip.sortable-ghost { opacity: .4; }
 </style>

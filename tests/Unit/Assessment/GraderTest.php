@@ -176,15 +176,62 @@ class GraderTest extends TestCase
         $this->assertNull($result->isCorrect);
     }
 
-    public function test_letters_and_order_throw_until_run_14(): void
+    public function test_letters_matches_complete_word_case_insensitively(): void
     {
-        foreach (['letters', 'order'] as $mechanism) {
-            try {
-                $this->grade($this->item($mechanism, []), 'x');
-                $this->fail("$mechanism seharusnya melempar LogicException");
-            } catch (LogicException) {
-                $this->addToAssertionCount(1);
-            }
+        $item = $this->item('letters', ['word' => 'environment', 'shown_prefix' => 'envi']);
+
+        $ok = $this->grade($item, 'environment');
+        $this->assertSame([1.0, 1.0, true], [$ok->points, $ok->max, $ok->isCorrect]);
+        $this->assertTrue($this->grade($item, '  ENVIRONMENT  ')->isCorrect);
+        $this->assertTrue($this->grade($item, 'EnViRoNmEnT')->isCorrect);
+
+        $wrong = $this->grade($item, 'enviroment');
+        $this->assertSame([0.0, 1.0, false], [$wrong->points, $wrong->max, $wrong->isCorrect]);
+        $this->assertFalse($this->grade($item, 'ronment')->isCorrect);
+    }
+
+    public function test_letters_invalid_response_scores_zero(): void
+    {
+        $item = $this->item('letters', ['word' => 'climate', 'shown_prefix' => 'cli']);
+
+        foreach ([null, '', '   ', ['climate'], 123, true] as $response) {
+            $result = $this->grade($item, $response);
+            $this->assertSame(0.0, $result->points, json_encode($response));
+            $this->assertFalse($result->isCorrect);
         }
+    }
+
+    public function test_order_requires_exact_sequence(): void
+    {
+        $item = $this->item(
+            'order',
+            ['sequence' => ['I', 'had to', 'visit', 'the doctor']],
+            ['I', 'had to', 'visit', 'the doctor', 'was'],
+        );
+
+        $ok = $this->grade($item, ['I', 'had to', 'visit', 'the doctor']);
+        $this->assertSame([1.0, 1.0, true], [$ok->points, $ok->max, $ok->isCorrect]);
+
+        $this->assertFalse($this->grade($item, ['I', 'visit', 'had to', 'the doctor'])->isCorrect);
+        $this->assertFalse($this->grade($item, ['I', 'had to', 'visit', 'the doctor', 'was'])->isCorrect);
+        $this->assertFalse($this->grade($item, ['I', 'had to', 'visit'])->isCorrect);
+        $this->assertFalse($this->grade($item, ['i', 'had to', 'visit', 'the doctor'])->isCorrect);
+    }
+
+    public function test_order_invalid_response_scores_zero(): void
+    {
+        $item = $this->item('order', ['sequence' => ['We', 'left', 'early']], ['We', 'left', 'early']);
+
+        foreach ([null, '', 'We left early', [], ['We', 123, 'early'], true] as $response) {
+            $result = $this->grade($item, $response);
+            $this->assertSame(0.0, $result->points, json_encode($response));
+            $this->assertFalse($result->isCorrect);
+        }
+    }
+
+    public function test_unknown_mechanism_throws_logic_exception(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->grade($this->item('unknown_mech', []), 'x');
     }
 }
