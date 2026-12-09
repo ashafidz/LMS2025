@@ -2,6 +2,7 @@
 
 namespace App\Services\Assessment;
 
+use App\Jobs\EvaluateWriting;
 use App\Models\Assessment;
 use App\Models\AssessmentAnswer;
 use App\Models\AssessmentAttempt;
@@ -232,6 +233,7 @@ class AttemptService
 
             $raw = [];
             $writingSections = [];
+            $writingItemIds = [];
             $rows = [];
             $seen = [];
 
@@ -248,6 +250,7 @@ class AttemptService
 
                         if ($item->mechanism === AssessmentItem::MECHANISM_WRITING) {
                             $writingSections[$part->section] = true;
+                            $writingItemIds[] = $item->id;
                         } else {
                             $raw[$part->section]['points'] = ($raw[$part->section]['points'] ?? 0) + (float) $result->points;
                             $raw[$part->section]['max'] = ($raw[$part->section]['max'] ?? 0) + $result->max;
@@ -284,6 +287,16 @@ class AttemptService
             ]);
 
             self::completeLesson($student, $assessment, $locked);
+
+            if ($writingItemIds !== []) {
+                $writingAnswerIds = $locked->answers()
+                    ->whereIn('item_id', $writingItemIds)
+                    ->pluck('id');
+
+                foreach ($writingAnswerIds as $answerId) {
+                    EvaluateWriting::dispatch((int) $answerId)->onQueue('ai')->afterCommit();
+                }
+            }
 
             return [$locked, true];
         });
@@ -483,7 +496,7 @@ class AttemptService
      * @param  list<string>  $writingSections
      * @return array<string, string|null>|null
      */
-    private static function estimate(Assessment $assessment, array $raw, array $writingSections): ?array
+    public static function estimate(Assessment $assessment, array $raw, array $writingSections): ?array
     {
         if (empty($assessment->conversion)) {
             return null;

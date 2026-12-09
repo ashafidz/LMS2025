@@ -70,6 +70,12 @@
                                                                 <i class="bi bi-eye"></i> <span class="d-none d-xl-inline ms-1">Pratinjau</span>
                                                             </button>
                                                             @if ($lessonType === 'assessment')
+                                                                <a href="{{ route('instructor.assessments.results.index', $lesson->lessonable) }}" class="btn btn-secondary btn-sm d-none d-lg-inline-block" title="Lihat Hasil Siswa">
+                                                                    <i class="fa fa-calculator"></i> <span class="d-none d-xl-inline ms-1">Hasil</span>
+                                                                </a>
+                                                                <a href="{{ route('instructor.assessments.writing.index', $lesson->lessonable) }}" class="btn btn-secondary btn-sm d-none d-lg-inline-block" title="Koreksi Writing">
+                                                                    <i class="fa fa-check-square-o"></i> <span class="d-none d-xl-inline ms-1">Koreksi Writing</span>
+                                                                </a>
                                                                 <a href="{{ route('instructor.assessments.manage', $lesson->lessonable) }}" class="btn btn-primary btn-sm" title="Kelola Soal">
                                                                     <i class="fa fa-pencil-square"></i> <span class="d-none d-md-inline ms-1">Kelola Soal</span>
                                                                 </a>
@@ -114,6 +120,10 @@
                                                                     <button class="dropdown-item d-lg-none" type="button" data-toggle="modal" data-target="#previewModal-{{ $lesson->id }}">
                                                                         <i class="bi bi-eye text-primary me-2"></i> Pratinjau
                                                                     </button>
+                                                                    @if ($lessonType === 'assessment')
+                                                                        <a class="dropdown-item d-lg-none" href="{{ route('instructor.assessments.results.index', $lesson->lessonable) }}"><i class="fa fa-calculator text-success me-2"></i> Lihat Hasil Siswa</a>
+                                                                        <a class="dropdown-item d-lg-none" href="{{ route('instructor.assessments.writing.index', $lesson->lessonable) }}"><i class="fa fa-check-square-o text-info me-2"></i> Koreksi Writing</a>
+                                                                    @endif
                                                                     @if ($lessonType === 'lessonassignment')
                                                                         <a class="dropdown-item d-lg-none" href="{{ route('instructor.assignment.submissions', $lesson->lessonable) }}"><i class="fas fa-file-alt text-success me-2"></i> Lihat Pengumpulan</a>
                                                                     @endif

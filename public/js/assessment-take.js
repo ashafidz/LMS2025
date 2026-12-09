@@ -11,6 +11,59 @@
 (function () {
     'use strict';
 
+    function setSplitTab(bundleEl, tab) {
+        if (!bundleEl) {
+            return;
+        }
+        var active = tab === 'questions' ? 'questions' : 'passage';
+        bundleEl.setAttribute('data-active-tab', active);
+        var tabs = bundleEl.querySelectorAll('[data-split-tab]');
+        tabs.forEach(function (btn) {
+            var isCurrent = btn.getAttribute('data-split-tab') === active;
+            btn.classList.toggle('is-active', isCurrent);
+            btn.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
+        });
+    }
+
+    function setDrawerOpen(navWrap, backdrop, toggleBtn, open) {
+        if (navWrap) {
+            navWrap.classList.toggle('is-open', !!open);
+        }
+        if (backdrop) {
+            backdrop.hidden = !open;
+        }
+        if (toggleBtn) {
+            toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+    }
+
+    var SILENT_WAV_URI = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+
+    function primeAudioForIos(audio) {
+        if (!audio) {
+            return;
+        }
+        // Sinkron di dalam klik pengguna (tanpa autoplay): putar WAV hening singkat agar iOS Safari
+        // mengaktifkan elemen <audio> untuk play() asinkron setelah fetch URL bertanda tangan selesai.
+        try {
+            audio.src = SILENT_WAV_URI;
+            if (typeof audio.play === 'function') {
+                var p = audio.play();
+                if (p && typeof p.catch === 'function') {
+                    p.catch(function () {});
+                }
+            }
+        } catch (err) {
+            // Abaikan jika peramban membatasi priming.
+        }
+    }
+
+    window.RsAssessmentTakeMobile = {
+        setSplitTab: setSplitTab,
+        setDrawerOpen: setDrawerOpen,
+        primeAudioForIos: primeAudioForIos
+    };
+
     var root = document.getElementById('assessment-take');
     var dataEl = document.getElementById('assessment-data');
     if (!root || !dataEl) {
@@ -35,6 +88,11 @@
         message: document.getElementById('rs-at-message'),
         navWrap: document.getElementById('rs-at-nav-wrap'),
         nav: document.getElementById('rs-at-nav'),
+        navMobileBar: document.getElementById('rs-at-nav-mobile-bar'),
+        navToggle: document.getElementById('rs-at-nav-toggle'),
+        navClose: document.getElementById('rs-at-nav-close'),
+        navBackdrop: document.getElementById('rs-at-nav-backdrop'),
+        navProgress: document.getElementById('rs-at-nav-progress'),
         overview: document.getElementById('rs-at-overview'),
         partTitle: document.getElementById('rs-at-part-title'),
         finishBtn: document.getElementById('rs-at-finish-part'),
@@ -222,7 +280,27 @@
         return clean === '' ? 0 : clean.split(/\s+/).length;
     }
 
+    // Sama dengan App\Services\Writing\RuleChecker::countWords: pisah spasi, kata strip = 1 kata.
+    function writingWordCount(text) {
+        var clean = String(text || '').trim();
+        return clean === '' ? 0 : clean.split(/\s+/).length;
+    }
+
     function updateWordCount(itemEl) {
+        var writingCounter = itemEl.querySelector('[data-writing-word-count]');
+        if (writingCounter) {
+            var input = inputsOf(itemEl)[0];
+            var wCount = writingWordCount(input ? input.value : '');
+            var minWords = parseInt(itemEl.getAttribute('data-min-words'), 10);
+            if (minWords && !isNaN(minWords)) {
+                writingCounter.textContent = wCount + ' / ' + minWords + ' kata (minimal ' + minWords + ' kata)';
+                writingCounter.classList.toggle('text-success', wCount >= minWords);
+                writingCounter.classList.toggle('text-muted', wCount < minWords);
+            } else {
+                writingCounter.textContent = wCount + ' kata';
+            }
+            return;
+        }
         var counter = itemEl.querySelector('[data-word-count]');
         if (!counter) {
             return;
@@ -258,16 +336,32 @@
         pin.classList.toggle('is-answered', isAnswered(getValue(itemEls[id])));
     }
 
+    function updateNavProgress() {
+        if (!ui.navProgress) {
+            return;
+        }
+        var buttons = ui.nav.querySelectorAll('[data-nav-item]');
+        var answered = 0;
+        buttons.forEach(function (btn) {
+            if (btn.classList.contains('is-answered')) {
+                answered += 1;
+            }
+        });
+        ui.navProgress.textContent = answered + '/' + buttons.length;
+    }
+
     function updateNav(id) {
         updatePin(id);
         var button = navButton(id);
         if (!button) {
             return;
         }
-        button.classList.toggle('is-answered', isAnswered(getValue(itemEls[id])));
+        var answered = isAnswered(getValue(itemEls[id]));
+        button.classList.toggle('is-answered', answered);
         button.classList.toggle('is-flagged', !!flags[id]);
-        var status = (isAnswered(getValue(itemEls[id])) ? 'terjawab' : 'belum dijawab') + (flags[id] ? ', ditandai' : '');
+        var status = (answered ? 'terjawab' : 'belum dijawab') + (flags[id] ? ', ditandai' : '');
         button.setAttribute('aria-label', 'Nomor ' + itemEls[id].getAttribute('data-number') + ', ' + status);
+        updateNavProgress();
     }
 
     function buildNav(partId) {
@@ -283,6 +377,14 @@
             });
         });
         ui.navWrap.hidden = false;
+        if (ui.navMobileBar) {
+            ui.navMobileBar.hidden = false;
+        }
+        updateNavProgress();
+    }
+
+    function toggleDrawer(open) {
+        setDrawerOpen(ui.navWrap, ui.navBackdrop, ui.navToggle, open);
     }
 
     ui.nav.addEventListener('click', function (e) {
@@ -291,11 +393,41 @@
             return;
         }
         var itemEl = itemEls[button.getAttribute('data-nav-item')];
+        var splitBundle = itemEl.closest('.rs-at__bundle--split');
+        if (splitBundle) {
+            setSplitTab(splitBundle, 'questions');
+        }
+        toggleDrawer(false);
         itemEl.scrollIntoView({ block: 'center' });
         var first = itemEl.querySelector('[data-answer]');
         if (first && !first.disabled) {
             first.focus({ preventScroll: true });
         }
+    });
+
+    if (ui.navToggle) {
+        ui.navToggle.addEventListener('click', function () {
+            var isOpen = ui.navWrap.classList.contains('is-open');
+            toggleDrawer(!isOpen);
+        });
+    }
+    if (ui.navClose) {
+        ui.navClose.addEventListener('click', function () {
+            toggleDrawer(false);
+        });
+    }
+    if (ui.navBackdrop) {
+        ui.navBackdrop.addEventListener('click', function () {
+            toggleDrawer(false);
+        });
+    }
+
+    root.addEventListener('click', function (e) {
+        var tabBtn = e.target.closest('[data-split-tab]');
+        if (!tabBtn) {
+            return;
+        }
+        setSplitTab(tabBtn.closest('.rs-at__bundle--split'), tabBtn.getAttribute('data-split-tab'));
     });
 
     root.addEventListener('click', function (e) {
@@ -651,6 +783,10 @@
             partSection(partId).hidden = true;
         });
         ui.navWrap.hidden = true;
+        toggleDrawer(false);
+        if (ui.navMobileBar) {
+            ui.navMobileBar.hidden = true;
+        }
         ui.finishBtn.hidden = true;
         if (ui.overviewBtn) {
             ui.overviewBtn.hidden = true;
@@ -959,6 +1095,7 @@
                 play();
                 return;
             }
+            primeAudioForIos(audio);
             button.disabled = true;
             status.textContent = 'Memuat audio...';
             request('POST', box.getAttribute('data-start-url')).then(function (res) {
@@ -988,6 +1125,9 @@
             lastTime = audio.currentTime;
         });
         audio.addEventListener('ended', function () {
+            if (!url) {
+                return;
+            }
             if (isExam) {
                 ended = true;
                 button.disabled = true;

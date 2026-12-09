@@ -46,6 +46,8 @@
                                         <span>Seret bundle dari Bank Soal ke part, seret di dalam part untuk mengurutkan.
                                             @unless ($isCustom) Judul dan section mengikuti profil; menit boleh diubah. @endunless</span>
                                         <div class="card-header-right">
+                                            <a href="{{ route('instructor.assessments.results.index', $assessment) }}" class="btn btn-outline-secondary btn-sm">Hasil Siswa</a>
+                                            <a href="{{ route('instructor.assessments.writing.index', $assessment) }}" class="btn btn-outline-secondary btn-sm">Koreksi Writing</a>
                                             <a href="{{ route('instructor.assessments.preview', $assessment) }}" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">Pratinjau Assessment</a>
                                         </div>
                                     </div>

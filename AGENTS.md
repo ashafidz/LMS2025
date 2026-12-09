@@ -45,14 +45,14 @@ Read both before starting any non-trivial task.
 
 ## Local Development Environment
 
-- PHP: 8.4 locally via `mise.toml` (CI runs 8.3; do not use syntax newer than 8.3)
+- PHP: 8.4 locally via `mise.toml` (CI runs 8.3; do not use syntax newer than 8.3). In non-interactive shells, prefix commands with `mise exec -- php` (system `php` 8.5 prints deprecation output before HTTP headers and breaks `artisan serve` cookies)
 - Node.js: >= 22 (CI uses 22)
 - Database: MySQL 8 via `docker-compose.yaml` on `localhost:3306`
 - Mail: MailHog via `docker-compose.yaml` (SMTP `1025`, web UI `http://localhost:8025`)
 - Tests: SQLite in-memory (configured in `phpunit.xml`), never the dev MySQL database
 - App timezone: `UTC` (`config/app.php`); per-user display timezone lives in `users.timezone`
 - Environment file: `.env` (keep `.env.example` up to date when adding a new variable)
-- Dev server: `composer dev` (serve + queue + vite)
+- Dev server: `composer dev` (serve + queue + vite). Before browser QA against local MySQL, check `mise exec -- php artisan migrate:status` (PHPUnit uses SQLite in-memory so local MySQL can lag behind) and use existing model factories for temporary `zz-test-*` fixtures.
 - Xendit: callback URL for "Invoices paid" in the Xendit dashboard must be `https://<domain>/xendit/callback`; set `XENDIT_SECRET_KEY` and `XENDIT_CALLBACK_TOKEN`. Locally use a tunnel (ngrok) or rely on the status check on the success page. The dashboard "Test" button sends a fake `external_id`, so a 404 `Order not found` answer is expected. The callback also relays FlowPlay invoices (`external_id` prefix `sub_`) to `XENDIT_FLOWPLAY_CALLBACK_URL` (empty = off, must be the final `https://` URL because redirects are not followed); an upstream 3xx/5xx or connection error answers 502 so Xendit retries. The Xendit account and callback token are shared with FlowPlay.
 - Scheduler: Production needs the Laravel scheduler cron (`* * * * * cd /path && php artisan schedule:run >> /dev/null 2>&1`) for `orders:sync-pending`; the Xendit callback stays the primary path.
 
@@ -67,7 +67,8 @@ Run these before opening a pull request or finishing a task:
 ./scripts/verify.sh        # or: composer verify
 
 # Individual steps
-vendor/bin/pint --test     # code style (run vendor/bin/pint to fix)
+vendor/bin/pint --dirty    # fast style fix on changed files before full verify.sh (or: composer pint)
+vendor/bin/pint --test     # code style check (run vendor/bin/pint to fix all)
 php artisan test           # PHPUnit, SQLite in-memory
 npm run build              # Vite build
 node --test tests/Js/*.test.mjs  # first-party public/js unit tests

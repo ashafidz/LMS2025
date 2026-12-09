@@ -61,7 +61,12 @@ class StoreAssessmentBundleRequest extends FormRequest
         $preset = $row['default_settings']['preset'] ?? null;
         $layoutBuilder = $this->layoutBuilder($row);
 
-        $promptMax = $layoutBuilder?->type() === 'diagram_pins' ? 255 : 2000;
+        $promptMax = match (true) {
+            $mechanism === AssessmentItem::MECHANISM_WRITING => 20000,
+            $layoutBuilder?->type() === 'diagram_pins' => 255,
+            default => 2000,
+        };
+        $maxItems = $mechanism === AssessmentItem::MECHANISM_WRITING ? 1 : self::MAX_ITEMS;
 
         $rules += [
             'title' => ['required', 'string', 'max:255'],
@@ -72,7 +77,7 @@ class StoreAssessmentBundleRequest extends FormRequest
             'audio_token' => ['nullable', 'string', 'max:64'],
             'audio_duration_sec' => ['nullable', 'integer', 'min:0', 'max:36000'],
             'remove_audio' => ['nullable', 'boolean'],
-            'items' => ['required', 'array', 'min:1', 'max:'.self::MAX_ITEMS],
+            'items' => ['required', 'array', 'min:1', 'max:'.$maxItems],
             'items.*' => ['array'],
             'items.*.prompt' => [$layoutBuilder !== null ? 'nullable' : 'required', 'string', 'max:'.$promptMax],
             'items.*.explanation' => ['nullable', 'string', 'max:2000'],
@@ -123,6 +128,17 @@ class StoreAssessmentBundleRequest extends FormRequest
             ];
         }
 
+        if ($mechanism === AssessmentItem::MECHANISM_WRITING) {
+            $taskKind = $row['default_settings']['task_kind'] ?? null;
+            $rules += [
+                'settings.min_words' => ['nullable', 'integer', 'min:1', 'max:5000'],
+                'settings.key_points' => [$taskKind === 'task1_academic' ? 'required' : 'nullable', 'string', 'max:5000'],
+                'settings.required_points' => ['nullable', 'array', 'max:10'],
+                'settings.required_points.*' => ['nullable', 'string', 'max:500'],
+                'settings.required_points_text' => ['nullable', 'string', 'max:5000'],
+            ];
+        }
+
         return $rules;
     }
 
@@ -141,7 +157,7 @@ class StoreAssessmentBundleRequest extends FormRequest
             'audio_duration_sec.integer' => 'Durasi audio tidak valid.',
             'items.required' => 'Tambahkan minimal satu butir soal.',
             'items.min' => 'Tambahkan minimal satu butir soal.',
-            'items.max' => 'Satu bundle berisi paling banyak '.self::MAX_ITEMS.' butir.',
+            'items.max' => 'Satu bundle berisi paling banyak :max butir.',
             'items.*.prompt.required' => 'Teks soal butir :position wajib diisi.',
             'items.*.keys.required' => 'Kunci jawaban butir :position wajib diisi.',
             'items.*.options.required' => 'Pilihan jawaban butir :position wajib diisi.',
@@ -158,6 +174,11 @@ class StoreAssessmentBundleRequest extends FormRequest
             'settings.max_words.integer' => 'Batas kata harus berupa angka.',
             'settings.max_words.min' => 'Batas kata minimal :min.',
             'settings.max_words.max' => 'Batas kata maksimal :max.',
+            'settings.min_words.integer' => 'Minimal kata harus berupa angka.',
+            'settings.min_words.min' => 'Minimal kata paling sedikit :min.',
+            'settings.min_words.max' => 'Minimal kata paling banyak :max.',
+            'settings.key_points.required' => 'Poin kunci gambar wajib diisi untuk Writing Task 1 Academic (dikirim ke AI sebagai pengganti gambar).',
+            'settings.key_points.max' => 'Poin kunci gambar maksimal :max karakter.',
             'layout.required' => 'Isi kotak/catatan wajib diisi.',
             'layout.type.in' => 'Tipe tata letak tidak sesuai.',
             'layout.title.max' => 'Judul kotak/catatan maksimal :max karakter.',
@@ -262,6 +283,16 @@ class StoreAssessmentBundleRequest extends FormRequest
                             $validator->errors()->add("items.$i.correct", "Jawaban benar butir $n harus huruf yang ada di daftar pilihan bersama.");
                         }
                         break;
+
+                    case AssessmentItem::MECHANISM_WRITING:
+                        $writingPrompt = (string) ($item['prompt'] ?? '');
+                        if (LayoutBuilder::hasDataImage($writingPrompt)) {
+                            $validator->errors()->add("items.$i.prompt", 'Gambar harus diunggah lewat tombol gambar di editor, bukan ditempel langsung.');
+                        }
+                        if (trim(strip_tags(HtmlSanitizer::clean($writingPrompt), '<img><table>')) === '') {
+                            $validator->errors()->add("items.$i.prompt", 'Teks soal writing wajib diisi.');
+                        }
+                        break;
                 }
             }
         }];
@@ -309,6 +340,26 @@ class StoreAssessmentBundleRequest extends FormRequest
         }
         if ($mechanism === AssessmentItem::MECHANISM_MATCH) {
             $settings['options_reusable'] = $this->boolean('settings.options_reusable');
+        }
+        if ($mechanism === AssessmentItem::MECHANISM_WRITING) {
+            $minWords = $this->input('settings.min_words');
+            $settings['min_words'] = $minWords === null || $minWords === ''
+                ? ($row['default_settings']['min_words'] ?? null)
+                : (int) $minWords;
+            $keyPoints = trim((string) $this->input('settings.key_points', ''));
+            $settings['key_points'] = $keyPoints === '' ? null : $keyPoints;
+
+            if ($this->has('settings.required_points') && is_array($this->input('settings.required_points'))) {
+                $points = array_values(array_filter(
+                    array_map(fn ($p) => is_string($p) ? trim($p) : '', $this->input('settings.required_points')),
+                    fn (string $p) => $p !== '',
+                ));
+                $settings['required_points'] = $points === [] ? null : $points;
+            } elseif ($this->has('settings.required_points_text')) {
+                $lines = preg_split('/\R/u', (string) $this->input('settings.required_points_text', '')) ?: [];
+                $points = array_values(array_filter(array_map('trim', $lines), fn (string $p) => $p !== ''));
+                $settings['required_points'] = $points === [] ? null : $points;
+            }
         }
 
         $passage = self::usesPassage($row)
@@ -375,6 +426,11 @@ class StoreAssessmentBundleRequest extends FormRequest
                     sort($correct);
                     $answer = ['correct' => $correct, 'choose' => (int) $item['choose']];
                     $points = (int) $item['choose'];
+                    break;
+
+                case AssessmentItem::MECHANISM_WRITING:
+                    $answer = [];
+                    $points = 0;
                     break;
 
                 default: // match

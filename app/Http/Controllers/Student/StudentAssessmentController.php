@@ -7,6 +7,7 @@ use App\Models\Assessment;
 use App\Models\AssessmentAttempt;
 use App\Models\AssessmentAudioPlay;
 use App\Models\AssessmentBundle;
+use App\Models\AssessmentItem;
 use App\Models\AssessmentPart;
 use App\Models\Lesson;
 use App\Services\Assessment\AttemptException;
@@ -17,6 +18,9 @@ use App\Services\Assessment\BundleView;
 use App\Services\Assessment\Numbering;
 use App\Services\Assessment\Profiles;
 use App\Services\LessonAccess;
+use App\Services\Writing\CorrectionHighlighter;
+use App\Services\Writing\EvaluationResolver;
+use App\Services\Writing\Rubrics;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -340,11 +344,22 @@ class StudentAssessmentController extends Controller
     private function resultData(AssessmentAttempt $attempt, Assessment $assessment): array
     {
         $reveal = (bool) $assessment->reveal_answers;
+        $visibility = $assessment->writing_visibility ?: Assessment::defaultWritingVisibility((string) $assessment->kind);
         $numbers = Numbering::forAssessment($assessment);
         $placement = AttemptService::itemPlacement($assessment);
-        $answers = $attempt->answers()->get()->keyBy('item_id');
+        $answers = $attempt->answers()->with('writingEvaluations')->get()->keyBy('item_id');
+
+        $bundleByItem = [];
+        foreach ($assessment->parts as $part) {
+            foreach ($part->bundles as $bundle) {
+                foreach ($bundle->items as $bItem) {
+                    $bundleByItem[$bItem->id] ??= $bundle;
+                }
+            }
+        }
 
         $items = [];
+        $writingSections = [];
         foreach ($placement as $itemId => [$item, $part]) {
             $answer = $answers->get($itemId);
             $row = [
@@ -353,10 +368,20 @@ class StudentAssessmentController extends Controller
                 'section' => $part->section,
                 'mechanism' => $item->mechanism,
                 'response' => $answer?->response,
-                'points' => $answer?->points_awarded === null ? null : (float) $answer->points_awarded,
+                'points' => $answer?->effectivePoints(),
                 'max_points' => (float) ($answer?->max_points ?? $item->points),
-                'is_correct' => $answer?->is_correct,
+                'is_correct' => $answer?->effectiveIsCorrect(),
             ];
+
+            if ($item->mechanism === AssessmentItem::MECHANISM_WRITING) {
+                $writingSections[$part->section] = true;
+                $row['writing'] = $this->writingItemResult(
+                    $answer,
+                    $bundleByItem[$itemId] ?? null,
+                    $visibility,
+                );
+            }
+
             if ($reveal) {
                 $row['answer'] = $item->answer;
                 $row['explanation'] = $item->explanation;
@@ -364,14 +389,103 @@ class StudentAssessmentController extends Controller
             $items[] = $row;
         }
 
+        $hasWriting = $writingSections !== [];
+        $estimated = is_array($attempt->estimated) ? $attempt->estimated : null;
+        $writingHidden = false;
+
+        if ($hasWriting) {
+            $canShowSection = $attempt->writing_status === AssessmentAttempt::WRITING_REVIEWED
+                || ($visibility === Assessment::WRITING_IMMEDIATE && $attempt->writing_status === AssessmentAttempt::WRITING_AI_DONE);
+
+            if (! $canShowSection) {
+                $writingHidden = true;
+                if (is_array($estimated)) {
+                    foreach (array_keys($writingSections) as $sec) {
+                        $estimated[$sec] = null;
+                    }
+                    $estimated['overall'] = null;
+                }
+            }
+        }
+
+        $writingIsDraft = $hasWriting
+            && ! $writingHidden
+            && $visibility === Assessment::WRITING_IMMEDIATE
+            && $attempt->writing_status === AssessmentAttempt::WRITING_AI_DONE;
+
         return [
             'raw_scores' => $attempt->raw_scores,
-            'estimated' => $attempt->estimated,
+            'estimated' => $estimated,
             'total_points' => $attempt->total_points === null ? null : (float) $attempt->total_points,
             'max_points' => $attempt->max_points === null ? null : (float) $attempt->max_points,
-            'writing_status' => $attempt->writing_status,
+            'writing_status' => $writingHidden ? AssessmentAttempt::WRITING_PENDING : $attempt->writing_status,
+            'writing_visibility' => $visibility,
+            'writing_is_draft' => $writingIsDraft,
             'reveal_answers' => $reveal,
             'items' => $items,
+        ];
+    }
+
+    /**
+     * Ringkasan penilaian satu tugas Writing untuk tampilan siswa sesuai writing_visibility.
+     *
+     * @return array<string, mixed>
+     */
+    private function writingItemResult(
+        ?\App\Models\AssessmentAnswer $answer,
+        ?AssessmentBundle $bundle,
+        string $visibility,
+    ): array {
+        $evals = $answer?->writingEvaluations ?? collect();
+        $set = EvaluationResolver::latestSet($evals, requireScore: true);
+        $instructorEval = $set['instructor'];
+        $autoEval = $set['reference'];
+
+        $visibleEval = null;
+        $state = 'pending';
+
+        if ($instructorEval !== null) {
+            $visibleEval = $instructorEval;
+            $state = 'approved';
+        } elseif ($visibility === Assessment::WRITING_IMMEDIATE && $autoEval !== null) {
+            $visibleEval = $autoEval;
+            $state = 'ai_draft';
+        }
+
+        if ($visibleEval === null) {
+            return [
+                'state' => 'pending',
+                'is_ai_draft' => false,
+                'bundle_title' => $bundle?->title ?? 'Writing',
+            ];
+        }
+
+        $rubricKey = $bundle !== null ? Rubrics::resolveKeyForBundle($bundle) : Rubrics::IELTS_TASK2;
+        $rubric = Rubrics::get($rubricKey);
+        $criteriaList = [];
+        foreach ($rubric['criteria'] as $code => $criterion) {
+            $criteriaList[] = [
+                'code' => $code,
+                'label' => $criterion['label'] ?? $code,
+                'score' => isset($visibleEval->criteria[$code]) ? (int) $visibleEval->criteria[$code] : null,
+            ];
+        }
+
+        $corrections = is_array($visibleEval->corrections) ? $visibleEval->corrections : [];
+        $essay = is_string($answer?->response) ? $answer->response : '';
+
+        return [
+            'state' => $state,
+            'is_ai_draft' => $state === 'ai_draft',
+            'bundle_title' => $bundle?->title ?? 'Writing',
+            'rubric_label' => $rubric['label'] ?? $rubricKey,
+            'is_ielts' => ($rubric['exam'] ?? '') === 'ielts',
+            'task_score' => number_format((float) $visibleEval->task_score, 1, '.', ''),
+            'criteria' => $criteriaList,
+            'feedback' => (string) ($visibleEval->feedback ?? ''),
+            'corrections' => $corrections,
+            'word_count' => $visibleEval->word_count,
+            'highlighted_essay' => CorrectionHighlighter::highlight($essay, $corrections),
         ];
     }
 

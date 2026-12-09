@@ -44,5 +44,7 @@
 @endif
 
 <div class="text-center mt-3">
+    <a href="{{ route('instructor.assessments.results.index', $assessment) }}" class="btn btn-outline-secondary mr-2">Hasil Siswa</a>
+    <a href="{{ route('instructor.assessments.writing.index', $assessment) }}" class="btn btn-outline-secondary mr-2">Koreksi Writing</a>
     <a href="{{ route('instructor.assessments.manage', $assessment) }}" class="btn btn-primary">Kelola Soal</a>
 </div>

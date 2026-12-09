@@ -3,9 +3,14 @@
 @section('title', $assessment->title)
 
 {{--
-    Hasil Assessment (Run 8b): skor mentah per section, perkiraan band/skor (berlabel "perkiraan"), benar/salah per
-    nomor. Kunci dan pembahasan hanya ada di $result bila reveal_answers. Writing tampil "sedang dinilai" (Run 10-11).
+    Hasil Assessment (Run 8b + Run 11): skor mentah per section, perkiraan band/skor (berlabel "perkiraan"),
+    hasil Writing sesuai writing_visibility (immediate -> Draf AI lalu nilai instructor; after_review -> Sedang dinilai
+    sampai disetujui), dan benar/salah per nomor. Kunci dan pembahasan hanya ada di $result bila reveal_answers.
 --}}
+
+@push('styles')
+    @include('assessments.partials._writing_highlight_styles')
+@endpush
 
 @section('content')
     @php
@@ -14,7 +19,10 @@
         $estimateLabel = ($profile['score']['type'] ?? null) === 'band' ? 'Perkiraan band' : 'Perkiraan skor';
         $sectionTitles = $assessment->parts->mapWithKeys(fn ($p) => [$p->section => $p->title])->all();
         $sectionTitle = fn (string $s) => $sectionTitles[$s] ?? ucfirst($s);
+        $writingItems = collect($result['items'])->where('mechanism', 'writing')->values();
+        $writingSections = $writingItems->pluck('section')->unique()->values();
         $writingPending = $result['writing_status'] === \App\Models\AssessmentAttempt::WRITING_PENDING;
+        $writingIsDraft = ! empty($result['writing_is_draft']);
         $fmt = fn ($n) => $n === null ? '-' : rtrim(rtrim(number_format((float) $n, 2, ',', '.'), '0'), ',');
         $numberLabel = fn (?array $n) => $n === null ? '?' : ($n[0] === $n[1] ? (string) $n[0] : $n[0].'-'.$n[1]);
         $show = fn ($v) => $v === null || $v === '' || $v === [] ? null : (is_array($v) ? implode(', ', $v) : (string) $v);
@@ -57,6 +65,10 @@
                                     <div class="alert alert-info" role="status">
                                         Writing sedang dinilai. Perkiraan keseluruhan muncul setelah Writing selesai dinilai.
                                     </div>
+                                @elseif ($writingIsDraft)
+                                    <div class="alert alert-warning" role="status">
+                                        Hasil Writing di bawah ini masih berstatus <strong>Draf AI, belum dicek instructor</strong> dan dapat berubah setelah diperiksa instructor.
+                                    </div>
                                 @endif
 
                                 <div class="card">
@@ -79,15 +91,28 @@
                                                             <td>{{ $result['estimated'][$section] ?? 'belum ada data' }}</td>
                                                         </tr>
                                                     @endforeach
-                                                    @if ($writingPending)
-                                                        @foreach (collect($result['items'])->where('mechanism', 'writing')->pluck('section')->unique() as $section)
-                                                            <tr>
-                                                                <td>{{ $sectionTitle($section) }}</td>
-                                                                <td>Sedang dinilai</td>
-                                                                <td>Sedang dinilai</td>
-                                                            </tr>
-                                                        @endforeach
-                                                    @endif
+                                                    @foreach ($writingSections as $section)
+                                                        <tr>
+                                                            <td>{{ $sectionTitle($section) }}</td>
+                                                            <td>
+                                                                @if ($writingPending)
+                                                                    Sedang dinilai
+                                                                @else
+                                                                    Dinilai rubrik
+                                                                @endif
+                                                            </td>
+                                                            <td>
+                                                                @if ($writingPending)
+                                                                    Sedang dinilai
+                                                                @else
+                                                                    {{ $result['estimated'][$section] ?? 'belum ada data' }}
+                                                                    @if ($writingIsDraft)
+                                                                        <span class="badge badge-warning ml-1">Draf AI, belum dicek instructor</span>
+                                                                    @endif
+                                                                @endif
+                                                            </td>
+                                                        </tr>
+                                                    @endforeach
                                                 </tbody>
                                                 <tfoot>
                                                     <tr class="font-weight-bold">
@@ -102,6 +127,9 @@
                                                         <td>
                                                             @if (isset($result['estimated']['overall']))
                                                                 {{ $result['estimated']['overall'] }}
+                                                                @if ($writingIsDraft)
+                                                                    <span class="badge badge-warning ml-1">Draf AI</span>
+                                                                @endif
                                                             @elseif ($writingPending && $result['estimated'] !== null)
                                                                 Menunggu Writing
                                                             @else
@@ -117,6 +145,80 @@
                                         {{ $estimateLabel }} dihitung dari tabel konversi instructor dan hanya perkiraan, bukan skor resmi.
                                     </div>
                                 </div>
+
+                                @if ($writingItems->isNotEmpty())
+                                    <div class="card" id="assessment-writing-results">
+                                        <div class="card-header"><h5 class="mb-0">Hasil Writing</h5></div>
+                                        <div class="card-body">
+                                            @foreach ($writingItems as $wRow)
+                                                @php $w = $wRow['writing'] ?? ['state' => 'pending']; @endphp
+                                                <div class="{{ ! $loop->last ? 'mb-4 pb-4 border-bottom' : '' }}">
+                                                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2" style="gap: .5rem;">
+                                                        <h6 class="mb-0">
+                                                            Soal {{ $numberLabel($wRow['number']) }}: {{ $w['bundle_title'] ?? $sectionTitle($wRow['section']) }}
+                                                        </h6>
+                                                        <div>
+                                                            @if (($w['state'] ?? 'pending') === 'approved')
+                                                                <span class="badge badge-success">Disetujui instructor</span>
+                                                                <strong class="ml-2">{{ ($w['is_ielts'] ?? true) ? 'Band' : 'Skor' }} {{ $w['task_score'] }}</strong>
+                                                            @elseif (($w['state'] ?? 'pending') === 'ai_draft')
+                                                                <span class="badge badge-warning">Draf AI, belum dicek instructor</span>
+                                                                <strong class="ml-2">{{ ($w['is_ielts'] ?? true) ? 'Band' : 'Skor' }} {{ $w['task_score'] }}</strong>
+                                                            @else
+                                                                <span class="badge badge-info">Sedang dinilai</span>
+                                                            @endif
+                                                        </div>
+                                                    </div>
+
+                                                    @if (($w['state'] ?? 'pending') === 'pending')
+                                                        <p class="text-muted mb-0">Jawaban Writing Anda sedang dinilai.</p>
+                                                    @else
+                                                        @if (! empty($w['criteria']))
+                                                            <div class="row mb-3">
+                                                                @foreach ($w['criteria'] as $crit)
+                                                                    <div class="col-6 col-md-3 mb-2">
+                                                                        <div class="p-2 border rounded bg-light text-center">
+                                                                            <div class="small text-muted">{{ $crit['label'] }} ({{ $crit['code'] }})</div>
+                                                                            <div class="font-weight-bold" style="font-size: 1.1rem;">{{ $crit['score'] ?? '-' }}</div>
+                                                                        </div>
+                                                                    </div>
+                                                                @endforeach
+                                                            </div>
+                                                        @endif
+
+                                                        @if (! empty($w['feedback']))
+                                                            <div class="mb-3">
+                                                                <div class="small font-weight-bold text-muted mb-1">Umpan Balik</div>
+                                                                <p class="mb-0" style="white-space: pre-line;">{{ $w['feedback'] }}</p>
+                                                            </div>
+                                                        @endif
+
+                                                        @if (! empty($w['highlighted_essay']))
+                                                            <div class="mb-3">
+                                                                <div class="small font-weight-bold text-muted mb-1">
+                                                                    Jawaban Anda
+                                                                    @if (isset($w['word_count']))
+                                                                        ({{ $w['word_count'] }} kata)
+                                                                    @endif
+                                                                </div>
+                                                                <div class="rs-wr-essay">{!! $w['highlighted_essay'] !!}</div>
+                                                            </div>
+                                                        @endif
+
+                                                        @if (! empty($w['corrections']))
+                                                            <div>
+                                                                <div class="small font-weight-bold text-muted mb-1">Kutipan Koreksi</div>
+                                                                @include('assessments.partials._writing_corrections', [
+                                                                    'corrections' => $w['corrections'],
+                                                                ])
+                                                            </div>
+                                                        @endif
+                                                    @endif
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endif
 
                                 <div class="card">
                                     <div class="card-header"><h5 class="mb-0">Jawaban per Nomor</h5></div>
@@ -151,7 +253,14 @@
                                                             </td>
                                                             <td>
                                                                 @if ($row['mechanism'] === 'writing')
-                                                                    <span class="badge badge-info">Sedang dinilai</span>
+                                                                    @php $wState = $row['writing']['state'] ?? 'pending'; @endphp
+                                                                    @if ($wState === 'approved')
+                                                                        <span class="badge badge-success">{{ $row['writing']['task_score'] }}</span>
+                                                                    @elseif ($wState === 'ai_draft')
+                                                                        <span class="badge badge-warning">{{ $row['writing']['task_score'] }} (Draf AI)</span>
+                                                                    @else
+                                                                        <span class="badge badge-info">Sedang dinilai</span>
+                                                                    @endif
                                                                 @elseif ($row['is_correct'])
                                                                     <span class="badge badge-success">Benar</span>
                                                                 @elseif ($row['points'] !== null && $row['points'] > 0)

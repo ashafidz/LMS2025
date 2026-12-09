@@ -9,8 +9,9 @@
     $mechanism = $row['mechanism'];
     $builder = Catalog::builderOf($row);
     $hasPassage = in_array($row['stimulus'], ['passage', 'passage_image'], true);
-    $needsJodit = $hasPassage || $builder === 'inline_gaps';
+    $needsJodit = $hasPassage || $builder === 'inline_gaps' || $mechanism === 'writing';
     $settings = $bundle?->settings ?? $row['default_settings'];
+    $taskKind = $settings['task_kind'] ?? ($row['default_settings']['task_kind'] ?? null);
     $hasImage = in_array($row['stimulus'], ['image', 'audio_image', 'passage_image'], true);
     $hasAudio = in_array($row['stimulus'], ['audio', 'audio_image'], true);
     $typeLabel = Catalog::label($exam, $section, $row['key']);
@@ -231,6 +232,43 @@
                         </div>
                     @endif
 
+                    @if ($mechanism === 'writing')
+                        @php
+                            $writingItem = old('items.0', $bundle?->items->first()?->only(['prompt', 'explanation']) ?? ['prompt' => '', 'explanation' => '']);
+                            $requiredPointsList = is_array($settings['required_points'] ?? null) ? $settings['required_points'] : [];
+                            $requiredPointsText = old('settings.required_points_text', implode("\n", $requiredPointsList));
+                        @endphp
+                        <div class="card">
+                            <div class="card-header"><h5>Pengaturan Writing</h5></div>
+                            <div class="card-block">
+                                <div class="form-group">
+                                    <label for="settings_min_words">Minimal kata</label>
+                                    <input type="number" name="settings[min_words]" id="settings_min_words" class="form-control" style="max-width: 10rem" min="1" max="5000"
+                                           value="{{ old('settings.min_words', $settings['min_words'] ?? '') }}" @disabled($locked)>
+                                    <small class="form-text text-muted">Bawaan katalog: {{ $row['default_settings']['min_words'] ?? '-' }} kata. Ditampilkan ke siswa dan dikirim ke AI.</small>
+                                </div>
+
+                                @if ($taskKind === 'task1_academic')
+                                    <div class="form-group">
+                                        <label for="settings_key_points">Poin kunci gambar <span class="text-danger">*</span></label>
+                                        <textarea name="settings[key_points]" id="settings_key_points" class="form-control" rows="6" maxlength="5000" required
+                                                  placeholder="Jelaskan isi grafik, tabel, atau diagram secara ringkas dalam kata-kata (tren utama, angka penting, perbandingan)." @disabled($locked)>{{ old('settings.key_points', $settings['key_points'] ?? '') }}</textarea>
+                                        <small class="form-text text-muted">Wajib untuk Task 1 Academic. Teks ini dikirim ke AI sebagai pengganti gambar agar AI dapat menilai ketepatan data.</small>
+                                    </div>
+                                @endif
+
+                                @if ($taskKind === 'toefl_email')
+                                    <div class="form-group">
+                                        <label for="settings_required_points_text">Butir wajib Email (satu per baris)</label>
+                                        <textarea name="settings[required_points_text]" id="settings_required_points_text" class="form-control" rows="4" maxlength="5000"
+                                                  placeholder="Contoh:&#10;Explain why you are writing&#10;Ask for an extension&#10;Suggest a new deadline" @disabled($locked)>{{ $requiredPointsText }}</textarea>
+                                        <small class="form-text text-muted">Dikirim ke AI sebagai daftar periksa cakupan isi email siswa.</small>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
+
                     @if ($builder === 'inline_gaps')
                         @php
                             $layoutState = old('layout', $bundle?->layout);
@@ -356,6 +394,22 @@
                                 <hr>
                                 <h6 class="mb-3">Daftar Pin &amp; Kunci Jawaban</h6>
                                 <div id="builder-pin-list"></div>
+                            </div>
+                        </div>
+                    @elseif ($mechanism === 'writing')
+                        <div class="card">
+                            <div class="card-header"><h5>Soal Writing</h5></div>
+                            <div class="card-block">
+                                <div class="form-group">
+                                    <label for="writing_prompt">Teks soal / prompt <span class="text-danger">*</span></label>
+                                    <textarea name="items[0][prompt]" id="writing_prompt" data-assessment-rich="writing_prompt" class="form-control" rows="10"
+                                              placeholder="Ketik soal atau skenario writing di sini..." @disabled($locked)>{{ $writingItem['prompt'] ?? '' }}</textarea>
+                                    <small class="form-text text-muted">Format HTML aman. Kalimat siswa yang menyalin persis dari soal tidak dihitung oleh server.</small>
+                                </div>
+                                <div class="form-group mb-0">
+                                    <label for="writing_explanation">Catatan koreksi untuk instructor (opsional)</label>
+                                    <textarea name="items[0][explanation]" id="writing_explanation" class="form-control" rows="3" maxlength="2000" @disabled($locked)>{{ $writingItem['explanation'] ?? '' }}</textarea>
+                                </div>
                             </div>
                         </div>
                     @else

@@ -11,19 +11,26 @@
     $layout = is_array($bundle['layout'] ?? null) ? $bundle['layout'] : null;
     $layoutType = $layout['type'] ?? null;
 @endphp
-<article class="card rs-at__bundle {{ $split ? 'rs-at__bundle--split' : '' }}" data-bundle-id="{{ $bundle['id'] }}">
+<article class="card rs-at__bundle {{ $split ? 'rs-at__bundle--split' : '' }}" data-bundle-id="{{ $bundle['id'] }}" @if ($split) data-active-tab="passage" @endif>
     <div class="card-body">
         <h6 class="font-weight-bold">{{ $bundle['title'] }}</h6>
         @if ($bundle['instructions'])
             <div class="rs-rich rs-at__instructions">{!! $bundle['instructions'] !!}</div>
         @endif
 
+        @if ($split)
+            <div class="rs-at__mobile-tabs" role="tablist" aria-label="Tampilan bacaan dan soal">
+                <button type="button" class="rs-at__mobile-tab is-active" role="tab" aria-selected="true" data-split-tab="passage">Bacaan</button>
+                <button type="button" class="rs-at__mobile-tab" role="tab" aria-selected="false" data-split-tab="questions">Soal</button>
+            </div>
+        @endif
+
         <div class="rs-at__split">
             @if ($split)
-                <div class="rs-rich rs-at__passage" tabindex="0" aria-label="Bacaan">{!! $bundle['passage'] !!}</div>
+                <div class="rs-rich rs-at__passage" data-split-panel="passage" tabindex="0" aria-label="Bacaan">{!! $bundle['passage'] !!}</div>
             @endif
 
-            <div class="rs-at__questions">
+            <div class="rs-at__questions" @if ($split) data-split-panel="questions" @endif>
                 @if ($preview && ($bundle['has_audio'] || ! empty($bundle['audio_note'])))
                     <div class="rs-at__audio">
                         @if (! empty($bundle['audio_url']))
@@ -37,7 +44,7 @@
                         <span class="small text-muted" data-audio-status>
                             {{ $isExam ? 'Audio hanya bisa diputar satu kali, tanpa jeda.' : '' }}
                         </span>
-                        <audio preload="auto" data-audio-el></audio>
+                        <audio preload="none" playsinline data-audio-el></audio>
                     </div>
                 @endif
 
@@ -92,7 +99,8 @@
                         <div class="rs-at__item" id="rs-at-item-{{ $item['id'] }}" data-item-id="{{ $item['id'] }}"
                             data-mechanism="{{ $item['mechanism'] }}" data-number="{{ $num }}"
                             @if ($item['choose']) data-choose="{{ $item['choose'] }}" @endif
-                            @if ($item['max_words']) data-max-words="{{ $item['max_words'] }}" @endif>
+                            @if ($item['max_words']) data-max-words="{{ $item['max_words'] }}" @endif
+                            @if (! empty($item['min_words'])) data-min-words="{{ $item['min_words'] }}" @endif>
                             <div class="rs-at__item-head">
                                 <span class="rs-at__num">{{ $num }}.</span>
                                 <button type="button" class="btn btn-link btn-sm rs-at__flag" data-flag aria-pressed="false">Tandai</button>
@@ -132,8 +140,21 @@
                                     @endif
                                     @break
 
+                                @case ('writing')
+                                    <textarea class="form-control rs-at__writing" rows="12" maxlength="20000" data-answer aria-label="Jawaban nomor {{ $num }}" placeholder="Tulis jawaban Anda di sini..."></textarea>
+                                    <div class="d-flex justify-content-between align-items-center mt-1">
+                                        <small class="text-muted" data-writing-word-count>
+                                            @if (! empty($item['min_words']))
+                                                0 / {{ $item['min_words'] }} kata (minimal {{ $item['min_words'] }} kata)
+                                            @else
+                                                0 kata
+                                            @endif
+                                        </small>
+                                    </div>
+                                    @break
+
                                 @default
-                                    {{-- writing dan mechanism lain: teks bebas. Halaman writing lengkap di Run 10. --}}
+                                    {{-- mechanism lain (Run 14): teks bebas. --}}
                                     <textarea class="form-control" rows="8" maxlength="20000" data-answer aria-label="Jawaban nomor {{ $num }}"></textarea>
                             @endswitch
                             @if ($preview)

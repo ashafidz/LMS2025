@@ -13,6 +13,7 @@ use App\Http\Controllers\Instructor\AssessmentBankController;
 use App\Http\Controllers\Instructor\AssessmentBundleController;
 use App\Http\Controllers\Instructor\AssessmentPartController;
 use App\Http\Controllers\Instructor\AssessmentPreviewController;
+use App\Http\Controllers\Instructor\AssessmentResultController;
 use App\Http\Controllers\Instructor\CourseController;
 use App\Http\Controllers\Instructor\InstructorAssignmentController;
 use App\Http\Controllers\Instructor\InstructorDashboardController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Instructor\QuestionImageController;
 use App\Http\Controllers\Instructor\QuestionTopicController;
 use App\Http\Controllers\Instructor\QuizQuestionController;
 use App\Http\Controllers\Instructor\QuizSecurityController;
+use App\Http\Controllers\Instructor\WritingReviewController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\RoleSwitchController;
@@ -427,6 +429,14 @@ Route::middleware(['auth', 'verified', 'role:instructor'])->group(function () {
             Route::put('/conversion', [AssessmentPartController::class, 'updateConversion'])->name('conversion.update');
             Route::get('/preview', [AssessmentPreviewController::class, 'showAssessment'])->name('preview');
             Route::post('/preview', [AssessmentPreviewController::class, 'gradeAssessment'])->middleware('throttle:60,1,assessment-preview')->name('preview.grade');
+            Route::get('/writing', [WritingReviewController::class, 'index'])->name('writing.index');
+            Route::get('/writing/{answer}', [WritingReviewController::class, 'show'])->whereNumber('answer')->name('writing.show');
+            Route::post('/writing/{answer}/approve', [WritingReviewController::class, 'approve'])->whereNumber('answer')->name('writing.approve');
+            Route::post('/writing/{answer}/retry-ai', [WritingReviewController::class, 'retryAi'])->whereNumber('answer')->middleware('throttle:15,1,writing-retry-ai')->name('writing.retry_ai');
+            Route::get('/results', [AssessmentResultController::class, 'index'])->name('results.index');
+            Route::get('/results/export', [AssessmentResultController::class, 'export'])->name('results.export');
+            Route::get('/results/{attempt}', [AssessmentResultController::class, 'show'])->name('results.show');
+            Route::post('/results/{attempt}/answers/{answer}/accept', [AssessmentResultController::class, 'acceptFillAnswer'])->whereNumber('answer')->name('results.accept_fill');
         });
 
         // Unggah audio bundle bertahap (potongan 2 MB), disimpan privat
