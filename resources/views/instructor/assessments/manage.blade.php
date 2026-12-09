@@ -264,7 +264,7 @@
                                         <div class="row">
                                             @foreach ($conversionSections as $section)
                                                 @php
-                                                    $sectionScale = array_merge($scale, $scale['section_ranges'][$section] ?? []);
+                                                    $sectionScale = \App\Services\Assessment\Profiles::sectionScale($scale, $section);
                                                     $rows = old("conversion.$section", $assessment->conversion[$section] ?? []);
                                                     $rows = array_values((array) $rows);
                                                     $rows[] = ['min' => '', 'max' => '', 'value' => ''];
