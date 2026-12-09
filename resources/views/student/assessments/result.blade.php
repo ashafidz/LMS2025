@@ -15,8 +15,7 @@
 @section('content')
     @php
         $course = $assessment->lesson?->module?->course;
-        $profile = \App\Services\Assessment\Profiles::find((string) $assessment->profile_key);
-        $estimateLabel = ($profile['score']['type'] ?? null) === 'band' ? 'Perkiraan band' : 'Perkiraan skor';
+        $estimateLabel ??= \App\Services\Assessment\AssessmentResultService::estimateLabel($assessment);
         $sectionTitles = $assessment->parts->mapWithKeys(fn ($p) => [$p->section => $p->title])->all();
         $sectionTitle = fn (string $s) => $sectionTitles[$s] ?? ucfirst($s);
         $writingItems = collect($result['items'])->where('mechanism', 'writing')->values();
@@ -25,16 +24,11 @@
         $writingIsDraft = ! empty($result['writing_is_draft']);
         $fmt = fn ($n) => $n === null ? '-' : rtrim(rtrim(number_format((float) $n, 2, ',', '.'), '0'), ',');
         $numberLabel = fn (?array $n) => $n === null ? '?' : ($n[0] === $n[1] ? (string) $n[0] : $n[0].'-'.$n[1]);
-        $show = fn ($v) => $v === null || $v === '' || $v === [] ? null : (is_array($v) ? implode(', ', $v) : (string) $v);
-        $keyText = function (array $row) {
-            $answer = (array) ($row['answer'] ?? []);
-            return match ($row['mechanism']) {
-                'fill' => implode(' / ', (array) ($answer['keys'] ?? [])),
-                'multi_pick' => implode(', ', (array) ($answer['correct'] ?? [])),
-                'writing' => '-',
-                default => is_array($answer['correct'] ?? null) ? implode(', ', $answer['correct']) : (string) ($answer['correct'] ?? '-'),
-            };
-        };
+        $show = fn ($v, string $mech = '') => \App\Services\Assessment\BundleView::responseText($v, $mech);
+        $keyText = fn (array $row) => \App\Services\Assessment\BundleView::keyText(
+            (string) ($row['mechanism'] ?? ''),
+            (array) ($row['answer'] ?? []),
+        );
         $tz = auth()->user()->timezone ?: config('app.timezone');
     @endphp
     <div class="pcoded-content">
@@ -238,7 +232,7 @@
                                                 </thead>
                                                 <tbody>
                                                     @foreach ($result['items'] as $row)
-                                                        @php $given = $show($row['response']); @endphp
+                                                        @php $given = $show($row['response'], (string) ($row['mechanism'] ?? '')); @endphp
                                                         <tr>
                                                             <td>{{ $numberLabel($row['number']) }}</td>
                                                             <td>{{ $sectionTitle($row['section']) }}</td>
@@ -272,6 +266,13 @@
                                                             @if ($result['reveal_answers'])
                                                                 <td>
                                                                     {{ $keyText($row) }}
+                                                                    @if (! empty($row['options_audio_only']) && ! empty($row['options']))
+                                                                        <ul class="list-unstyled small mb-0 mt-1 rs-assess-audio-options">
+                                                                            @foreach ($row['options'] as $opt)
+                                                                                <li><strong>{{ $opt['letter'] }}.</strong> <span class="rs-rich">{!! $opt['text'] !!}</span></li>
+                                                                            @endforeach
+                                                                        </ul>
+                                                                    @endif
                                                                     @if (! empty($row['explanation']))
                                                                         <div class="rs-rich small text-muted mt-1">{!! $row['explanation'] !!}</div>
                                                                     @endif
@@ -291,6 +292,66 @@
                                     @endif
                                 </div>
 
+                                @if ($assessment->isPlacement() && ! empty($placementHistory))
+                                    @php
+                                        $historySections = $assessment->parts
+                                            ->unique('section')
+                                            ->values()
+                                            ->map(fn ($p) => ['code' => $p->section, 'label' => $p->title])
+                                            ->all();
+                                        $chartPayload = [
+                                            'sections' => $historySections,
+                                            'rows' => $placementHistory,
+                                        ];
+                                    @endphp
+                                    <div class="card mb-4" id="placement-history">
+                                        <div class="card-header">
+                                            <h5 class="mb-0">Riwayat Tes Awal</h5>
+                                            <small class="text-muted">Daftar percobaan urut waktu (dari awal ke terbaru) beserta perkiraan kasarnya.</small>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="mb-3">
+                                                <canvas id="placement-history-chart" height="110" aria-label="Grafik perkembangan skor Tes Awal"></canvas>
+                                                <script type="application/json" id="placement-history-chart-data">@json($chartPayload)</script>
+                                            </div>
+                                            <div class="table-responsive">
+                                                <table class="table table-sm table-hover mb-0 rs-placement-history-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>#</th>
+                                                            <th>Tanggal</th>
+                                                            @foreach ($historySections as $hSec)
+                                                                <th>{{ $hSec['label'] }}</th>
+                                                            @endforeach
+                                                            <th>Overall</th>
+                                                            <th>Aksi</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @foreach ($placementHistory as $hRow)
+                                                            <tr @class(['table-active' => $hRow['is_current']])>
+                                                                <td>{{ $hRow['number'] }}</td>
+                                                                <td class="text-nowrap">{{ $hRow['date_label'] }}</td>
+                                                                @foreach ($historySections as $hSec)
+                                                                    <td>{{ $hRow['estimated'][$hSec['code']] ?? 'belum ada data' }}</td>
+                                                                @endforeach
+                                                                <td><strong>{{ $hRow['overall'] ?? 'belum ada data' }}</strong></td>
+                                                                <td>
+                                                                    @if ($hRow['is_current'])
+                                                                        <span class="badge badge-primary">Sedang dilihat</span>
+                                                                    @else
+                                                                        <a href="{{ $hRow['url'] }}" class="btn btn-outline-primary btn-sm">Lihat</a>
+                                                                    @endif
+                                                                </td>
+                                                            </tr>
+                                                        @endforeach
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endif
+
                                 <script type="application/json" id="assessment-result-data">@json($result)</script>
                             </div>
                         </div>
@@ -300,3 +361,10 @@
         </div>
     </div>
 @endsection
+
+@if ($assessment->isPlacement() && ! empty($placementHistory))
+    @push('scripts')
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" integrity="sha384-wFIO1nJgUOP2XDesMi2Xqyej8+jLnzOfBrJbdvz7Pp+UI88xOiL08fKFupi2KqR0" crossorigin="anonymous"></script>
+        <script src="{{ asset('js/assessment-placement-chart.js') }}"></script>
+    @endpush
+@endif

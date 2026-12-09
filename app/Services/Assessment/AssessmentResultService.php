@@ -53,9 +53,21 @@ class AssessmentResultService
         $rows = $attempts
             ->groupBy('student_id')
             ->map(function (Collection $studentAttempts) use ($mode) {
+                $chronological = $studentAttempts
+                    ->sort(fn (AssessmentAttempt $a, AssessmentAttempt $b) => $this->compareLatest($b, $a))
+                    ->values();
+                /** @var AssessmentAttempt $first */
+                $first = $chronological->first();
+                /** @var AssessmentAttempt $latest */
+                $latest = $chronological->last();
+
                 return [
                     'attempt' => $this->pickAttempt($studentAttempts, $mode),
                     'attempt_count' => $studentAttempts->count(),
+                    'first_attempt' => $first,
+                    'latest_attempt' => $latest,
+                    'first_score' => $this->attemptSummaryScore($first),
+                    'latest_score' => $this->attemptSummaryScore($latest),
                 ];
             })
             ->sortBy(fn (array $row) => mb_strtolower((string) ($row['attempt']->student?->name ?? '')))
@@ -77,6 +89,10 @@ class AssessmentResultService
         $recap = $this->buildRecap($assessment, $mode);
 
         $headings = ['Nama', 'Email', 'Attempt', 'Waktu Kirim'];
+        if ($assessment->isPlacement()) {
+            $headings[] = 'Skor Awal';
+            $headings[] = 'Skor Terakhir';
+        }
         foreach ($recap['sections'] as $section) {
             $headings[] = $section['label'].' (Mentah)';
             $headings[] = $section['label'].' (Perkiraan)';
@@ -96,6 +112,11 @@ class AssessmentResultService
                 (string) $entry['attempt_count'],
                 $attempt->submitted_at?->format('Y-m-d H:i') ?? '-',
             ];
+
+            if ($assessment->isPlacement()) {
+                $line[] = $entry['first_score'];
+                $line[] = $entry['latest_score'];
+            }
 
             $raw = is_array($attempt->raw_scores) ? $attempt->raw_scores : [];
             $est = is_array($attempt->estimated) ? $attempt->estimated : [];
@@ -206,8 +227,12 @@ class AssessmentResultService
         return $sections;
     }
 
-    public function estimateLabel(Assessment $assessment): string
+    public static function estimateLabel(Assessment $assessment): string
     {
+        if ($assessment->isPlacement()) {
+            return 'Perkiraan kasar (tes awal)';
+        }
+
         $profile = Profiles::find((string) $assessment->profile_key);
 
         return ($profile['score']['type'] ?? null) === 'band' ? 'Perkiraan band' : 'Perkiraan skor';
@@ -281,6 +306,34 @@ class AssessmentResultService
         }
 
         return $numericSections !== [] ? array_sum($numericSections) / count($numericSections) : -1.0;
+    }
+
+    /**
+     * Ringkasan skor satu attempt untuk kolom "Skor Awal" dan "Skor Terakhir" Tes Awal:
+     * pakai overall bila ada, atau perkiraan per section, atau skor mentah, atau "belum ada data".
+     */
+    private function attemptSummaryScore(AssessmentAttempt $attempt): string
+    {
+        $est = is_array($attempt->estimated) ? $attempt->estimated : [];
+        if (isset($est['overall']) && $est['overall'] !== '') {
+            return (string) $est['overall'];
+        }
+
+        $parts = [];
+        foreach ($est as $section => $val) {
+            if ($section !== 'overall' && $val !== null && $val !== '') {
+                $parts[] = Catalog::sectionLabel((string) $section).': '.$val;
+            }
+        }
+        if ($parts !== []) {
+            return implode(' / ', $parts);
+        }
+
+        if ($attempt->total_points !== null) {
+            return self::formatPoints($attempt->total_points).' / '.self::formatPoints($attempt->max_points);
+        }
+
+        return 'belum ada data';
     }
 
     private function responseMatchesKeys(AssessmentItem $item, string $normalizedResponse): bool

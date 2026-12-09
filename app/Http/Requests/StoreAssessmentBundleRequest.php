@@ -68,6 +68,10 @@ class StoreAssessmentBundleRequest extends FormRequest
         };
         $maxItems = $mechanism === AssessmentItem::MECHANISM_WRITING ? 1 : self::MAX_ITEMS;
 
+        $promptOptional = $layoutBuilder !== null
+            || ! empty($row['default_settings']['prompt_optional'])
+            || $mechanism === AssessmentItem::MECHANISM_LETTERS;
+
         $rules += [
             'title' => ['required', 'string', 'max:255'],
             'instructions' => ['nullable', 'string', 'max:5000'],
@@ -79,7 +83,7 @@ class StoreAssessmentBundleRequest extends FormRequest
             'remove_audio' => ['nullable', 'boolean'],
             'items' => ['required', 'array', 'min:1', 'max:'.$maxItems],
             'items.*' => ['array'],
-            'items.*.prompt' => [$layoutBuilder !== null ? 'nullable' : 'required', 'string', 'max:'.$promptMax],
+            'items.*.prompt' => [$promptOptional ? 'nullable' : 'required', 'string', 'max:'.$promptMax],
             'items.*.explanation' => ['nullable', 'string', 'max:2000'],
         ];
 
@@ -128,6 +132,22 @@ class StoreAssessmentBundleRequest extends FormRequest
             ];
         }
 
+        if ($mechanism === AssessmentItem::MECHANISM_LETTERS) {
+            $rules += [
+                'items.*.word' => ['required', 'string', 'min:2', 'max:50'],
+                'items.*.prefix_length' => ['required', 'integer', 'min:1', 'max:49'],
+            ];
+        }
+
+        if ($mechanism === AssessmentItem::MECHANISM_ORDER) {
+            $rules += [
+                'items.*.sequence' => ['required', 'array', 'min:2', 'max:15'],
+                'items.*.sequence.*' => ['required', 'string', 'max:200'],
+                'items.*.distractors' => ['nullable', 'array', 'max:5'],
+                'items.*.distractors.*' => ['nullable', 'string', 'max:200'],
+            ];
+        }
+
         if ($mechanism === AssessmentItem::MECHANISM_WRITING) {
             $taskKind = $row['default_settings']['task_kind'] ?? null;
             $rules += [
@@ -171,6 +191,17 @@ class StoreAssessmentBundleRequest extends FormRequest
             'pool.min' => 'Daftar pilihan bersama perlu minimal :min pilihan.',
             'pool.max' => 'Daftar pilihan bersama paling banyak :max pilihan.',
             'pool.*.required' => 'Setiap pilihan di daftar bersama harus diisi.',
+            'items.*.word.required' => 'Kata jawaban butir :position wajib diisi.',
+            'items.*.word.min' => 'Kata jawaban butir :position minimal :min huruf.',
+            'items.*.word.max' => 'Kata jawaban butir :position maksimal :max huruf.',
+            'items.*.prefix_length.required' => 'Jumlah huruf awal butir :position wajib diisi.',
+            'items.*.prefix_length.integer' => 'Jumlah huruf awal butir :position harus berupa angka.',
+            'items.*.prefix_length.min' => 'Jumlah huruf awal butir :position minimal :min.',
+            'items.*.sequence.required' => 'Potongan kalimat butir :position wajib diisi.',
+            'items.*.sequence.min' => 'Butir :position perlu minimal :min potongan kalimat.',
+            'items.*.sequence.max' => 'Butir :position paling banyak :max potongan kalimat.',
+            'items.*.sequence.*.required' => 'Setiap potongan kalimat harus diisi.',
+            'items.*.distractors.max' => 'Butir :position paling banyak :max potongan pengecoh.',
             'settings.max_words.integer' => 'Batas kata harus berupa angka.',
             'settings.max_words.min' => 'Batas kata minimal :min.',
             'settings.max_words.max' => 'Batas kata maksimal :max.',
@@ -284,6 +315,24 @@ class StoreAssessmentBundleRequest extends FormRequest
                         }
                         break;
 
+                    case AssessmentItem::MECHANISM_LETTERS:
+                        $word = trim((string) ($item['word'] ?? ''));
+                        $prefixLen = (int) ($item['prefix_length'] ?? 0);
+                        $wordLen = mb_strlen($word);
+                        if ($wordLen < 2) {
+                            $validator->errors()->add("items.$i.word", "Kata jawaban butir $n minimal 2 huruf.");
+                        } elseif ($prefixLen < 1 || $prefixLen >= $wordLen) {
+                            $validator->errors()->add("items.$i.prefix_length", "Butir $n: jumlah huruf awal harus lebih kecil dari panjang kata ($wordLen huruf).");
+                        }
+                        break;
+
+                    case AssessmentItem::MECHANISM_ORDER:
+                        $seq = $this->cleanStringList($item['sequence'] ?? []);
+                        if (count($seq) < 2) {
+                            $validator->errors()->add("items.$i.sequence", "Butir $n perlu minimal 2 potongan kalimat.");
+                        }
+                        break;
+
                     case AssessmentItem::MECHANISM_WRITING:
                         $writingPrompt = (string) ($item['prompt'] ?? '');
                         if (LayoutBuilder::hasDataImage($writingPrompt)) {
@@ -331,6 +380,12 @@ class StoreAssessmentBundleRequest extends FormRequest
         $settings = (array) ($bundle?->settings ?? $row['default_settings']);
         if (isset($row['default_settings']['preset'])) {
             $settings['preset'] = $row['default_settings']['preset'];
+        }
+        if (isset($row['default_settings']['highlight_segments'])) {
+            $settings['highlight_segments'] = (bool) $row['default_settings']['highlight_segments'];
+        }
+        if (isset($row['default_settings']['options_audio_only'])) {
+            $settings['options_audio_only'] = (bool) $row['default_settings']['options_audio_only'];
         }
         if ($mechanism === AssessmentItem::MECHANISM_FILL) {
             $maxWords = $this->input('settings.max_words');
@@ -433,6 +488,23 @@ class StoreAssessmentBundleRequest extends FormRequest
                     $points = 0;
                     break;
 
+                case AssessmentItem::MECHANISM_LETTERS:
+                    $word = trim((string) ($item['word'] ?? ''));
+                    $prefixLen = (int) ($item['prefix_length'] ?? 1);
+                    $answer = [
+                        'word' => $word,
+                        'shown_prefix' => mb_substr($word, 0, $prefixLen),
+                    ];
+                    break;
+
+                case AssessmentItem::MECHANISM_ORDER:
+                    $sequence = $this->cleanStringList($item['sequence'] ?? []);
+                    $distractors = $this->cleanStringList($item['distractors'] ?? []);
+                    $options = array_merge($sequence, $distractors);
+                    usort($options, fn (string $a, string $b) => strcasecmp($a, $b) ?: strcmp($a, $b));
+                    $answer = ['sequence' => $sequence];
+                    break;
+
                 default: // match
                     $answer = ['correct' => $item['correct']];
             }
@@ -512,6 +584,17 @@ class StoreAssessmentBundleRequest extends FormRequest
     public static function letters(int $count): array
     {
         return array_map(fn (int $i) => chr(65 + $i), range(0, max(0, min($count, 26)) - 1));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function cleanStringList(mixed $values): array
+    {
+        return array_values(array_filter(
+            array_map(fn ($s) => is_string($s) ? trim($s) : '', (array) $values),
+            fn (string $s) => $s !== '',
+        ));
     }
 
     private function letterRows(array $texts): array

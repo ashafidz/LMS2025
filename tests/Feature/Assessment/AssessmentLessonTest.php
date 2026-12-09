@@ -113,7 +113,7 @@ class AssessmentLessonTest extends TestCase
 
     public function test_invalid_values_are_rejected(): void
     {
-        foreach ([['profile_key' => 'toefl_x'], ['kind' => 'placement'], ['writing_visibility' => 'never'], ['max_attempts' => 0]] as $bad) {
+        foreach ([['profile_key' => 'toefl_x'], ['kind' => 'unknown'], ['writing_visibility' => 'never'], ['max_attempts' => 0]] as $bad) {
             $this->as($this->instructor)
                 ->post(route('instructor.modules.lessons.store', $this->module), $this->payload($bad))
                 ->assertSessionHasErrors(array_key_first($bad));

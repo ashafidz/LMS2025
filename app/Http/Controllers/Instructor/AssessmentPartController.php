@@ -10,6 +10,7 @@ use App\Models\AssessmentPart;
 use App\Services\Assessment\Catalog;
 use App\Services\Assessment\Numbering;
 use App\Services\Assessment\Profiles;
+use App\Services\Assessment\ScoreEstimator;
 use App\Support\ListQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -79,6 +80,7 @@ class AssessmentPartController extends Controller
             'sections' => Catalog::sections(),
             'conversionSections' => $this->conversionSections($assessment),
             'sectionMax' => $this->sectionMaxPoints($assessment),
+            'placementWarning' => $assessment->placementDurationWarning(),
         ]);
     }
 
@@ -223,16 +225,19 @@ class AssessmentPartController extends Controller
         ], [], ['conversion.*.*.min' => 'min', 'conversion.*.*.max' => 'max', 'conversion.*.*.value' => 'nilai']);
 
         $input = (array) $request->input('conversion', []);
-        $maxPoints = $this->sectionMaxPoints($assessment);
+        $isPercent = $assessment->isPlacement();
+        $maxPoints = $isPercent ? [] : $this->sectionMaxPoints($assessment);
         $conversion = [];
         $errors = [];
 
         foreach ($sections as $section) {
-            [$rows, $error] = $this->conversionRows((array) ($input[$section] ?? []), $scale, $maxPoints[$section] ?? 0.0);
+            $sectionScale = Profiles::sectionScale($scale, $section);
+            $ceiling = $isPercent ? 100.0 : ($maxPoints[$section] ?? 0.0);
+            [$rows, $error] = $this->conversionRows((array) ($input[$section] ?? []), $sectionScale, $ceiling, $isPercent);
             if ($error !== null) {
                 $errors["conversion.$section"] = Catalog::sectionLabel($section).': '.$error;
             } elseif ($rows !== []) {
-                $conversion[$section] = $rows;
+                $conversion[$section] = ScoreEstimator::formatSectionTable($rows, $isPercent);
             }
         }
 
@@ -291,7 +296,7 @@ class AssessmentPartController extends Controller
      * @param  array{min: int|float, max: int|float, step: int|float}  $scale
      * @return array{0: list<array{min: int|float, max: int|float, value: string}>, 1: ?string}
      */
-    private function conversionRows(array $input, array $scale, float $sectionMax): array
+    private function conversionRows(array $input, array $scale, float $sectionMax, bool $isPercent = false): array
     {
         $rows = [];
 
@@ -313,7 +318,7 @@ class AssessmentPartController extends Controller
                 return [[], "min ($min) lebih besar dari max ($max)."];
             }
             if ($max > $sectionMax) {
-                return [[], "max $max melebihi skor maks section ($sectionMax)."];
+                return [[], $isPercent ? "max $max melebihi 100%." : "max $max melebihi skor maks section ($sectionMax)."];
             }
             if ($value < $scale['min'] || $value > $scale['max'] || ! $this->onStep($value - $scale['min'], (float) $scale['step'])) {
                 return [[], "nilai $value harus antara {$scale['min']} dan {$scale['max']} dengan langkah {$scale['step']}."];
@@ -412,8 +417,14 @@ class AssessmentPartController extends Controller
 
     private function backToManage(Assessment $assessment, string $message, ?AssessmentPart $part = null): RedirectResponse
     {
-        return redirect()
+        $redirect = redirect()
             ->route('instructor.assessments.manage', array_filter(['assessment' => $assessment, 'part' => $part?->id]))
             ->with('success', $message);
+
+        if ($warning = $assessment->placementDurationWarning()) {
+            $redirect->with('warning', $warning);
+        }
+
+        return $redirect;
     }
 }

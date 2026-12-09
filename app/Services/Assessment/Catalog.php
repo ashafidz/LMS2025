@@ -14,9 +14,9 @@ class Catalog
     public const EXAM_CUSTOM = 'custom';
 
     /**
-     * Mechanism yang sudah punya editor (Run 4 + Run 10 writing). letters/order menyusul di Run 14.
+     * Mechanism yang sudah punya editor (Run 4, Run 10 writing, Run 14 letters & order).
      */
-    public const EDITABLE_MECHANISMS = ['choice', 'fill', 'multi_pick', 'match', 'writing'];
+    public const EDITABLE_MECHANISMS = ['choice', 'fill', 'multi_pick', 'match', 'letters', 'order', 'writing'];
 
     public const BUILDERS = ['inline_gaps', 'table', 'flowchart', 'diagram_pins'];
 
@@ -37,7 +37,17 @@ class Catalog
         return is_string($builder) && in_array($builder, self::EDITABLE_BUILDERS, true) ? $builder : null;
     }
 
-    public const EXAM_LABELS = ['ielts' => 'IELTS', 'custom' => 'Custom'];
+    public const EXAM_LABELS = [
+        'ielts' => 'IELTS',
+        'toefl_ibt' => 'TOEFL iBT',
+        'toefl_itp' => 'TOEFL ITP',
+        'toeic' => 'TOEIC',
+        'custom' => 'Custom',
+    ];
+
+    public const SECTION_LABELS = [
+        'structure' => 'Structure & Written Expression',
+    ];
 
     /**
      * Opsi tetap untuk preset choice (K-6): tidak bisa diubah instructor.
@@ -147,7 +157,7 @@ class Catalog
 
     public static function sectionLabel(string $section): string
     {
-        return ucfirst($section);
+        return self::SECTION_LABELS[$section] ?? ucfirst($section);
     }
 
     /**

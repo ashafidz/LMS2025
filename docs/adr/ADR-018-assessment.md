@@ -69,3 +69,4 @@ choose N, matching headings, labelling), a timer per part and an estimated band.
 - Bank queries must keep filtering on `question_topics.bank`; a new bank screen must not mix the two banks.
 - A shared-hosting deploy needs the scheduler running every minute for `assessments:close-expired`.
 - New mechanisms (Run 14) need a `Grader` branch, a partial branch in `_bundle.blade.php`, and editor support.
+- Route naming convention in `routes/web.php`: student routes use singular `student.assessment.*` (and `student.assessment-attempts.*`), while instructor routes use plural `instructor.assessments.*`.

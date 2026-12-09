@@ -17,7 +17,10 @@ use Illuminate\Support\Facades\Storage;
 class BundleView
 {
     /** Pengaturan bundle yang boleh tampil ke siswa. */
-    private const PUBLIC_SETTINGS = ['options_reusable', 'max_words', 'answer_format', 'options_audio_only', 'preset', 'task_kind', 'min_words'];
+    private const PUBLIC_SETTINGS = [
+        'options_reusable', 'max_words', 'answer_format', 'options_audio_only',
+        'preset', 'task_kind', 'min_words', 'highlight_segments', 'required_points',
+    ];
 
     /**
      * @param  iterable<AssessmentItem>  $items  butir yang ditampilkan, berurutan
@@ -54,12 +57,32 @@ class BundleView
     {
         $answer = (array) ($item->answer ?? []);
 
+        $isLetters = $item->mechanism === AssessmentItem::MECHANISM_LETTERS;
+        $isOrder = $item->mechanism === AssessmentItem::MECHANISM_ORDER;
+        $audioOnly = $item->mechanism === AssessmentItem::MECHANISM_CHOICE
+            && ! empty($bundle->settings['options_audio_only']);
+        $shownPrefix = $isLetters ? (string) ($answer['shown_prefix'] ?? '') : null;
+        $wordLen = $isLetters ? mb_strlen((string) ($answer['word'] ?? '')) : 0;
+
+        $options = in_array($item->mechanism, [
+            AssessmentItem::MECHANISM_CHOICE,
+            AssessmentItem::MECHANISM_MULTI_PICK,
+            AssessmentItem::MECHANISM_ORDER,
+        ], true) ? $item->options : null;
+
+        if ($audioOnly && is_array($options)) {
+            $options = array_values(array_map(
+                fn ($opt) => ['letter' => (string) ($opt['letter'] ?? '')],
+                $options,
+            ));
+        }
+
         return [
             'id' => $item->id,
             'number' => $number,
             'mechanism' => $item->mechanism,
             'prompt' => $item->prompt,
-            'options' => in_array($item->mechanism, [AssessmentItem::MECHANISM_CHOICE, AssessmentItem::MECHANISM_MULTI_PICK], true) ? $item->options : null,
+            'options' => $options,
             'choose' => $item->mechanism === AssessmentItem::MECHANISM_MULTI_PICK ? (int) ($answer['choose'] ?? 1) : null,
             'max_words' => $item->mechanism === AssessmentItem::MECHANISM_FILL
                 ? ($answer['max_words'] ?? ($bundle->settings['max_words'] ?? null))
@@ -67,6 +90,9 @@ class BundleView
             'min_words' => $item->mechanism === AssessmentItem::MECHANISM_WRITING
                 ? ($bundle->settings['min_words'] ?? null)
                 : null,
+            'shown_prefix' => $shownPrefix,
+            'missing_count' => $isLetters ? max(0, $wordLen - mb_strlen((string) $shownPrefix)) : null,
+            'sequence_length' => $isOrder ? count((array) ($answer['sequence'] ?? [])) : null,
         ];
     }
 
@@ -80,9 +106,55 @@ class BundleView
         return match ($mechanism) {
             AssessmentItem::MECHANISM_FILL => implode(' / ', (array) ($answer['keys'] ?? [])),
             AssessmentItem::MECHANISM_MULTI_PICK => implode(', ', (array) ($answer['correct'] ?? [])),
+            AssessmentItem::MECHANISM_LETTERS => (string) ($answer['word'] ?? '-'),
+            AssessmentItem::MECHANISM_ORDER => implode(' ', (array) ($answer['sequence'] ?? [])),
             AssessmentItem::MECHANISM_WRITING => '-',
             default => is_array($answer['correct'] ?? null) ? implode(', ', $answer['correct']) : (string) ($answer['correct'] ?? '-'),
         };
+    }
+
+    /**
+     * Format jawaban siswa untuk tampilan hasil (siswa dan instructor).
+     */
+    public static function responseText(mixed $response, string $mechanism = ''): ?string
+    {
+        if ($response === null || $response === '' || $response === []) {
+            return null;
+        }
+
+        if (is_array($response)) {
+            return implode($mechanism === AssessmentItem::MECHANISM_ORDER ? ' ' : ', ', $response);
+        }
+
+        return (string) $response;
+    }
+
+    /**
+     * Ganti penanda [A]..[D] di prompt TOEFL ITP Written Expression dengan segmen bergaris bawah berhuruf.
+     *
+     * @param  list<array{letter: string, text: string}>|null  $options
+     */
+    public static function formatHighlightedPrompt(?string $prompt, ?array $options): ?string
+    {
+        if ($prompt === null || $prompt === '' || empty($options)) {
+            return $prompt;
+        }
+
+        $html = $prompt;
+        foreach ($options as $opt) {
+            $letter = $opt['letter'] ?? null;
+            $text = $opt['text'] ?? '';
+            if (! is_string($letter) || $letter === '') {
+                continue;
+            }
+            $segment = '<span class="rs-at__segment">'
+                .'<u class="rs-at__segment-text">'.$text.'</u> '
+                .'<span class="rs-at__segment-label">('.e($letter).')</span>'
+                .'</span>';
+            $html = str_replace('['.$letter.']', $segment, $html);
+        }
+
+        return $html;
     }
 
     /**
@@ -98,16 +170,19 @@ class BundleView
         $preset = $row['default_settings']['preset'] ?? null;
         $letters = fn (array $texts) => array_map(fn ($t, $i) => ['letter' => chr(65 + $i), 'text' => e($t)], $texts, array_keys($texts));
 
-        $item = fn (int $n, string $prompt, ?array $options = null, ?int $choose = null, ?int $maxWords = null, ?int $minWords = null) => [
+        $item = fn (int $n, string $prompt, array $extra = []) => array_merge([
             'id' => 'sample-'.$row['key'].'-'.$n,
-            'number' => $mechanism === AssessmentItem::MECHANISM_MULTI_PICK ? [$n, $n + (int) $choose - 1] : [$n, $n],
+            'number' => $mechanism === AssessmentItem::MECHANISM_MULTI_PICK ? [$n, $n + (int) ($extra['choose'] ?? 0) - 1] : [$n, $n],
             'mechanism' => $mechanism,
-            'prompt' => '<p>'.e($prompt).'</p>',
-            'options' => $options,
-            'choose' => $choose,
-            'max_words' => $maxWords,
-            'min_words' => $minWords,
-        ];
+            'prompt' => $prompt !== '' ? '<p>'.e($prompt).'</p>' : null,
+            'options' => null,
+            'choose' => null,
+            'max_words' => null,
+            'min_words' => null,
+            'shown_prefix' => null,
+            'missing_count' => null,
+            'sequence_length' => null,
+        ], $extra);
 
         $pool = null;
         $layout = null;
@@ -124,33 +199,59 @@ class BundleView
             $itemCount = max(0, (int) $sampleLayout['item_count']);
             $items = $itemCount > 0
                 ? array_map(
-                    fn (int $n) => $item($n, (string) ($samplePrompts[$n - 1] ?? ''), maxWords: $maxWords),
+                    fn (int $n) => $item($n, (string) ($samplePrompts[$n - 1] ?? ''), ['max_words' => $maxWords]),
                     range(1, $itemCount),
                 )
                 : [];
         } else {
             $items = match ($mechanism) {
                 AssessmentItem::MECHANISM_FILL => [
-                    $item(1, 'The library opens at ________ on weekdays.', maxWords: 2),
-                    $item(2, 'Visitors must leave their bags in the ________.', maxWords: 2),
+                    $item(1, 'The library opens at ________ on weekdays.', ['max_words' => 2]),
+                    $item(2, 'Visitors must leave their bags in the ________.', ['max_words' => 2]),
                 ],
                 AssessmentItem::MECHANISM_MULTI_PICK => [
-                    $item(1, 'Which TWO facilities does the speaker mention?', $letters(['a cafe', 'a gym', 'a car park', 'a garden', 'a cinema']), 2),
+                    $item(1, 'Which TWO facilities does the speaker mention?', [
+                        'options' => $letters(['a cafe', 'a gym', 'a car park', 'a garden', 'a cinema']),
+                        'choose' => 2,
+                    ]),
                 ],
                 AssessmentItem::MECHANISM_MATCH => [
                     $item(1, 'Paragraph A'),
                     $item(2, 'Paragraph B'),
                 ],
-                AssessmentItem::MECHANISM_WRITING => [
-                    $item(
-                        1,
-                        'Write your response to the task prompt here.',
-                        minWords: isset($row['default_settings']['min_words']) ? (int) $row['default_settings']['min_words'] : null,
-                    ),
+                AssessmentItem::MECHANISM_LETTERS => [
+                    $item(1, '', ['shown_prefix' => 'envi', 'missing_count' => 7]),
+                    $item(2, '', ['shown_prefix' => 'cli', 'missing_count' => 4]),
                 ],
-                default => $preset !== null
-                    ? [$item(1, 'The museum was built in the last century.', $letters(Catalog::PRESET_OPTIONS[$preset]))]
-                    : [$item(1, 'Why did the student visit the office?', $letters(['to pay a fee', 'to collect a card', 'to change a course']))],
+                AssessmentItem::MECHANISM_ORDER => [
+                    $item(1, 'Why did you miss the meeting?', [
+                        'options' => ['had to', 'I', 'the doctor', 'visit', 'was'],
+                        'sequence_length' => 4,
+                    ]),
+                ],
+                AssessmentItem::MECHANISM_WRITING => [
+                    $item(1, 'Write your response to the task prompt here.', [
+                        'min_words' => isset($row['default_settings']['min_words']) ? (int) $row['default_settings']['min_words'] : null,
+                    ]),
+                ],
+                default => match (true) {
+                    $preset !== null => [$item(1, 'The museum was built in the last century.', ['options' => $letters(Catalog::PRESET_OPTIONS[$preset])])],
+                    ! empty($row['default_settings']['options_audio_only']) => [
+                        $item(1, '', [
+                            'options' => array_map(
+                                fn (int $i) => ['letter' => chr(65 + $i)],
+                                range(0, max(2, (int) ($row['default_settings']['expected_options'] ?? 4)) - 1),
+                            ),
+                        ]),
+                    ],
+                    ! empty($row['default_settings']['highlight_segments']) => [
+                        $item(1, 'The students [A] very [B] about [C] upcoming [D].', ['options' => $letters(['was', 'excited', 'their', 'trip'])]),
+                    ],
+                    ! empty($row['default_settings']['prompt_optional']) => [
+                        $item(1, '', ['options' => $letters(['Sure, I can help.', 'At three o clock.', 'In the library.', 'Yesterday morning.'])]),
+                    ],
+                    default => [$item(1, 'Why did the student visit the office?', ['options' => $letters(['to pay a fee', 'to collect a card', 'to change a course', 'to meet an advisor'])])],
+                },
             };
         }
 
@@ -162,6 +263,12 @@ class BundleView
         }
         if ($mechanism === AssessmentItem::MECHANISM_WRITING && $settings === []) {
             $settings = array_intersect_key((array) ($row['default_settings'] ?? []), array_flip(self::PUBLIC_SETTINGS));
+        }
+        if (! empty($row['default_settings']['highlight_segments'])) {
+            $settings['highlight_segments'] = true;
+        }
+        if (! empty($row['default_settings']['options_audio_only'])) {
+            $settings['options_audio_only'] = true;
         }
 
         return [

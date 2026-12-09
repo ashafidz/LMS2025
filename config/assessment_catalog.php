@@ -21,6 +21,12 @@ $ieltsListening = 'https://ielts.org/take-a-test/test-types/ielts-academic-test/
 $ieltsReadingAc = 'https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading';
 $ieltsWritingAc = 'https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing';
 $ieltsWritingGt = 'https://ielts.org/take-a-test/test-types/ielts-general-training-test/ielts-general-training-format-writing';
+$toeflIbtOverview = 'https://www.ets.org/pdfs/toefl/toefl-ibt-test-overview.pdf';
+$toeflIbtWriting = 'https://www.ets.org/content/dam/ets-org/pdfs/toefl/writing-rubrics.pdf';
+$toeflItpContent = 'https://www.ets.org/toefl/itp/test-content.html';
+$toeflItpListening = 'https://toefl-samples.ets-rschtech-prod.c.ets.org/toefl_www/toefl_itp/test_preparation/sample_questions/level1_section1_listening_comprehension.html';
+$toeflItpStructure = 'https://toefl-samples.ets-rschtech-prod.c.ets.org/toefl_www/toefl_itp/test_preparation/sample_questions/level1_section2_structure_written_expression.html';
+$toeicHandbook = 'https://www.ets.org/content/dam/ets-india/pdfs/toeic/toeic-listening-reading-test-examinee-handbook.pdf';
 
 // Batas kata disebut per soal (mis. "NO MORE THAN TWO WORDS AND/OR A NUMBER"), tidak ada nilai bawaan.
 $fillSettings = [
@@ -321,6 +327,225 @@ return [
         'default_settings' => ['task_kind' => 'task2', 'min_words' => 250, 'suggested_minutes' => 40],
         'source_url' => $ieltsWritingAc,
         'variants' => ['academic', 'general'],
+    ],
+
+    // ---------------------------------------------------------------
+    // TOEFL iBT (format baru, berlaku sejak 21 Januari 2026)
+    // ---------------------------------------------------------------
+
+    'toefl_ibt.reading.complete_the_words' => [
+        'exam' => 'toefl_ibt', 'sections' => ['reading'], 'name' => 'Complete the Words',
+        'mechanism' => 'letters', 'stimulus' => 'passage',
+        'description' => 'Paragraf akademik 70-100 kata; peserta melengkapi huruf yang hilang pada setiap kata yang ditandai.',
+        'default_instructions' => 'Complete the missing letters to form the correct word for each item.', // bukan kutipan resmi
+        'default_settings' => ['prompt_optional' => true],
+        'source_url' => $toeflIbtOverview,
+    ],
+
+    'toefl_ibt.reading.read_daily_life' => [
+        'exam' => 'toefl_ibt', 'sections' => ['reading'], 'name' => 'Read in Daily Life',
+        'mechanism' => 'choice', 'stimulus' => 'passage',
+        'description' => 'Teks non-akademik 15-150 kata (poster, menu, email, chat, jadwal, kuitansi) diikuti 2-3 soal pilihan ganda.',
+        'default_instructions' => 'Read the text and choose the best answer for each question.', // bukan kutipan resmi
+        'default_settings' => [],
+        'source_url' => $toeflIbtOverview,
+    ],
+
+    'toefl_ibt.reading.academic_passage' => [
+        'exam' => 'toefl_ibt', 'sections' => ['reading'], 'name' => 'Read an Academic Passage',
+        'mechanism' => 'choice', 'stimulus' => 'passage',
+        'description' => 'Teks akademik sekitar 200 kata diikuti 5 soal pilihan ganda.',
+        'default_instructions' => 'Read the passage and choose the best answer for each question.', // bukan kutipan resmi
+        'default_settings' => [],
+        'source_url' => $toeflIbtOverview,
+    ],
+
+    'toefl_ibt.listening.choose_response' => [
+        'exam' => 'toefl_ibt', 'sections' => ['listening'], 'name' => 'Listen and Choose a Response',
+        'mechanism' => 'choice', 'stimulus' => 'audio',
+        'description' => 'Pertanyaan atau pernyataan hanya didengar dari audio tanpa teks soal; peserta memilih respons terbaik dari 4 opsi.',
+        'default_instructions' => 'Listen to the recording and choose the best response.', // bukan kutipan resmi
+        'default_settings' => ['prompt_optional' => true],
+        'source_url' => $toeflIbtOverview,
+    ],
+
+    'toefl_ibt.listening.conversation' => [
+        'exam' => 'toefl_ibt', 'sections' => ['listening'], 'name' => 'Listen to a Conversation',
+        'mechanism' => 'choice', 'stimulus' => 'audio',
+        'description' => 'Percakapan pendek dua orang diikuti 2 soal pilihan ganda.',
+        'default_instructions' => 'Listen to the conversation and choose the best answer for each question.', // bukan kutipan resmi
+        'default_settings' => [],
+        'source_url' => $toeflIbtOverview,
+    ],
+
+    'toefl_ibt.listening.announcement' => [
+        'exam' => 'toefl_ibt', 'sections' => ['listening'], 'name' => 'Listen to an Announcement',
+        'mechanism' => 'choice', 'stimulus' => 'audio',
+        'description' => 'Pengumuman pendek 40-85 kata diikuti soal pilihan ganda.',
+        'default_instructions' => 'Listen to the announcement and choose the best answer for each question.', // bukan kutipan resmi
+        'default_settings' => [],
+        'source_url' => $toeflIbtOverview,
+    ],
+
+    'toefl_ibt.listening.academic_talk' => [
+        'exam' => 'toefl_ibt', 'sections' => ['listening'], 'name' => 'Listen to an Academic Talk',
+        'mechanism' => 'choice', 'stimulus' => 'audio',
+        'description' => 'Ceramah akademik 100-250 kata diikuti 4 soal pilihan ganda.',
+        'default_instructions' => 'Listen to the talk and choose the best answer for each question.', // bukan kutipan resmi
+        'default_settings' => [],
+        'source_url' => $toeflIbtOverview,
+    ],
+
+    'toefl_ibt.writing.build_a_sentence' => [
+        'exam' => 'toefl_ibt', 'sections' => ['writing'], 'name' => 'Build a Sentence',
+        'mechanism' => 'order', 'stimulus' => 'none',
+        'description' => 'Peserta menyusun potongan kata acak (termasuk pengecoh bila ada) menjadi kalimat balasan yang gramatikal.',
+        'default_instructions' => 'Arrange the words in the correct order to form a grammatical sentence.', // bukan kutipan resmi
+        'default_settings' => [],
+        'source_url' => $toeflIbtOverview,
+    ],
+
+    'toefl_ibt.writing.email' => [
+        'exam' => 'toefl_ibt', 'sections' => ['writing'], 'name' => 'Write an Email',
+        'mechanism' => 'writing', 'stimulus' => 'none',
+        'description' => 'Skenario akademik atau sosial; peserta menulis email yang mencakup 3 butir wajib, sekitar 7 menit, skor 0-5.',
+        'default_instructions' => 'Read the scenario and write an email that addresses all required points.', // bukan kutipan resmi
+        'default_settings' => ['task_kind' => 'toefl_email', 'min_words' => null, 'suggested_minutes' => 7, 'required_points' => []],
+        'source_url' => $toeflIbtWriting,
+    ],
+
+    'toefl_ibt.writing.academic_discussion' => [
+        'exam' => 'toefl_ibt', 'sections' => ['writing'], 'name' => 'Write for an Academic Discussion',
+        'mechanism' => 'writing', 'stimulus' => 'none',
+        'description' => 'Forum kelas berisi pertanyaan dosen dan dua tanggapan mahasiswa; peserta menulis posisinya, sekitar 10 menit, skor 0-5.',
+        'default_instructions' => 'Read the discussion and write a post expressing and supporting your opinion.', // bukan kutipan resmi
+        'default_settings' => ['task_kind' => 'toefl_discussion', 'min_words' => null, 'suggested_minutes' => 10],
+        'source_url' => $toeflIbtWriting,
+    ],
+
+    // ---------------------------------------------------------------
+    // TOEFL ITP (Level 1 dan Level 2; semua soal pilihan ganda 4 opsi A-D)
+    // ---------------------------------------------------------------
+
+    'toefl_itp.listening.part_a' => [
+        'exam' => 'toefl_itp', 'sections' => ['listening'], 'name' => 'Listening Part A (Short Conversations)',
+        'mechanism' => 'choice', 'stimulus' => 'audio',
+        'description' => 'Percakapan pendek dua pembicara diikuti 1 pertanyaan yang hanya didengar; 4 pilihan dibaca di layar.',
+        'default_instructions' => 'Listen to the short conversation and question, then choose the best answer (A, B, C, or D).', // bukan kutipan resmi
+        'default_settings' => ['expected_options' => 4, 'prompt_optional' => true],
+        'source_url' => $toeflItpListening,
+    ],
+
+    'toefl_itp.listening.part_b' => [
+        'exam' => 'toefl_itp', 'sections' => ['listening'], 'name' => 'Listening Part B (Longer Conversations)',
+        'mechanism' => 'choice', 'stimulus' => 'audio',
+        'description' => 'Percakapan lebih panjang diikuti beberapa pertanyaan yang didengar; 4 pilihan dibaca di layar.',
+        'default_instructions' => 'Listen to the conversation and questions, then choose the best answer (A, B, C, or D).', // bukan kutipan resmi
+        'default_settings' => ['expected_options' => 4, 'prompt_optional' => true],
+        'source_url' => $toeflItpListening,
+    ],
+
+    'toefl_itp.listening.part_c' => [
+        'exam' => 'toefl_itp', 'sections' => ['listening'], 'name' => 'Listening Part C (Talks)',
+        'mechanism' => 'choice', 'stimulus' => 'audio',
+        'description' => 'Monolog atau ceramah pendek diikuti beberapa pertanyaan yang didengar; 4 pilihan dibaca di layar.',
+        'default_instructions' => 'Listen to the talk and questions, then choose the best answer (A, B, C, or D).', // bukan kutipan resmi
+        'default_settings' => ['expected_options' => 4, 'prompt_optional' => true],
+        'source_url' => $toeflItpListening,
+    ],
+
+    'toefl_itp.structure.structure' => [
+        'exam' => 'toefl_itp', 'sections' => ['structure'], 'name' => 'Structure',
+        'mechanism' => 'choice', 'stimulus' => 'none',
+        'description' => 'Kalimat rumpang; peserta memilih 1 dari 4 kata atau frasa (A-D) yang paling tepat melengkapi kalimat.',
+        'default_instructions' => 'Choose the one word or phrase (A, B, C, or D) that best completes the sentence.', // bukan kutipan resmi
+        'default_settings' => ['expected_options' => 4],
+        'source_url' => $toeflItpStructure,
+    ],
+
+    'toefl_itp.structure.written_expression' => [
+        'exam' => 'toefl_itp', 'sections' => ['structure'], 'name' => 'Written Expression',
+        'mechanism' => 'choice', 'stimulus' => 'none',
+        'description' => 'Kalimat dengan 4 segmen bergaris bawah berhuruf A-D; peserta memilih bagian yang harus diubah agar kalimat benar.',
+        'default_instructions' => 'Identify the one underlined word or phrase (A, B, C, or D) that must be changed for the sentence to be correct.', // bukan kutipan resmi
+        'default_settings' => ['highlight_segments' => true, 'expected_options' => 4],
+        'source_url' => $toeflItpStructure,
+    ],
+
+    'toefl_itp.reading.reading' => [
+        'exam' => 'toefl_itp', 'sections' => ['reading'], 'name' => 'Reading Comprehension',
+        'mechanism' => 'choice', 'stimulus' => 'passage',
+        'description' => 'Teks bacaan diikuti soal pilihan ganda dengan 4 pilihan jawaban (A-D).',
+        'default_instructions' => 'Read the passage and choose the best answer (A, B, C, or D) for each question.', // bukan kutipan resmi
+        'default_settings' => ['expected_options' => 4],
+        'source_url' => $toeflItpContent,
+    ],
+
+    // ---------------------------------------------------------------
+    // TOEIC Listening & Reading (Part 1-7; semua pilihan ganda)
+    // ---------------------------------------------------------------
+
+    'toeic.listening.photographs' => [
+        'exam' => 'toeic', 'sections' => ['listening'], 'name' => 'Part 1: Photographs',
+        'mechanism' => 'choice', 'stimulus' => 'audio_image',
+        'description' => 'Foto ditampilkan di layar; 4 pernyataan hanya didengar dari audio tanpa dicetak, peserta memilih huruf yang sesuai.',
+        'default_instructions' => 'Look at the photograph and listen to the four statements. Choose the letter (A, B, C, or D) that best describes the picture.', // bukan kutipan resmi
+        'default_settings' => ['options_audio_only' => true, 'expected_options' => 4, 'prompt_optional' => true],
+        'source_url' => $toeicHandbook,
+    ],
+
+    'toeic.listening.question_response' => [
+        'exam' => 'toeic', 'sections' => ['listening'], 'name' => 'Part 2: Question-Response',
+        'mechanism' => 'choice', 'stimulus' => 'audio',
+        'description' => 'Pertanyaan atau pernyataan dan 3 respons hanya didengar dari audio; peserta memilih huruf respons terbaik (A-C).',
+        'default_instructions' => 'Listen to the question and the three responses. Choose the best response (A, B, or C).', // bukan kutipan resmi
+        'default_settings' => ['options_audio_only' => true, 'expected_options' => 3, 'prompt_optional' => true],
+        'source_url' => $toeicHandbook,
+    ],
+
+    'toeic.listening.conversations' => [
+        'exam' => 'toeic', 'sections' => ['listening'], 'name' => 'Part 3: Conversations',
+        'mechanism' => 'choice', 'stimulus' => 'audio_image',
+        'description' => 'Percakapan dua atau lebih pembicara (dengan gambar/grafik opsional) diikuti soal pilihan ganda 4 opsi (A-D).',
+        'default_instructions' => 'Listen to the conversation and choose the best answer (A, B, C, or D) for each question.', // bukan kutipan resmi
+        'default_settings' => ['expected_options' => 4],
+        'source_url' => $toeicHandbook,
+    ],
+
+    'toeic.listening.talks' => [
+        'exam' => 'toeic', 'sections' => ['listening'], 'name' => 'Part 4: Talks',
+        'mechanism' => 'choice', 'stimulus' => 'audio_image',
+        'description' => 'Monolog atau pengumuman satu pembicara (dengan gambar/grafik opsional) diikuti soal pilihan ganda 4 opsi (A-D).',
+        'default_instructions' => 'Listen to the talk and choose the best answer (A, B, C, or D) for each question.', // bukan kutipan resmi
+        'default_settings' => ['expected_options' => 4],
+        'source_url' => $toeicHandbook,
+    ],
+
+    'toeic.reading.incomplete_sentences' => [
+        'exam' => 'toeic', 'sections' => ['reading'], 'name' => 'Part 5: Incomplete Sentences',
+        'mechanism' => 'choice', 'stimulus' => 'none',
+        'description' => 'Kalimat rumpang; peserta memilih 1 dari 4 kata atau frasa (A-D) yang paling tepat melengkapi kalimat.',
+        'default_instructions' => 'Choose the word or phrase (A, B, C, or D) that best completes each sentence.', // bukan kutipan resmi
+        'default_settings' => ['expected_options' => 4],
+        'source_url' => $toeicHandbook,
+    ],
+
+    'toeic.reading.text_completion' => [
+        'exam' => 'toeic', 'sections' => ['reading'], 'name' => 'Part 6: Text Completion',
+        'mechanism' => 'choice', 'stimulus' => 'passage',
+        'description' => 'Teks pendek (email, memo, artikel) dengan beberapa bagian rumpang; peserta memilih 1 dari 4 pilihan (A-D) tiap nomor.',
+        'default_instructions' => 'Read the text and choose the best word, phrase, or sentence (A, B, C, or D) for each blank.', // bukan kutipan resmi
+        'default_settings' => ['expected_options' => 4],
+        'source_url' => $toeicHandbook,
+    ],
+
+    'toeic.reading.reading_comprehension' => [
+        'exam' => 'toeic', 'sections' => ['reading'], 'name' => 'Part 7: Reading Comprehension',
+        'mechanism' => 'choice', 'stimulus' => 'passage',
+        'description' => 'Satu atau beberapa teks (single/multiple passages) diikuti soal pilihan ganda 4 opsi (A-D).',
+        'default_instructions' => 'Read the passage(s) and choose the best answer (A, B, C, or D) for each question.', // bukan kutipan resmi
+        'default_settings' => ['expected_options' => 4],
+        'source_url' => $toeicHandbook,
     ],
 
 ];

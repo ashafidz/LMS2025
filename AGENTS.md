@@ -3,7 +3,8 @@
 Instructions for AI coding agents (Antigravity, Cursor, Claude Code, Copilot, etc.) and human developers working in this repository.
 
 The binding project rules live in **[.claude/CLAUDE.md](.claude/CLAUDE.md)** and **[.cursor/rules/](.cursor/rules/)**.
-Read both before starting any non-trivial task.
+Review-time judgement calls live in **[CODING_STANDARDS.md](CODING_STANDARDS.md)**.
+Read them before starting any non-trivial task.
 
 ---
 
@@ -27,9 +28,8 @@ Read both before starting any non-trivial task.
    Whenever a bug is fixed, a merge conflict occurs, or a user correction is made, document the symptom,
    root cause, and prevention rule in `tasks/lessons.md`. Review this file before starting new work.
 
-5. **Plain ASCII Punctuation in New Code and UI Strings**:
-   Do not use smart curly quotes, em-dash, en-dash, or Unicode ellipsis in code, Blade views, or translations.
-   Use standard plain ASCII quotes and hyphens.
+5. **Plain ASCII Punctuation**:
+   Enforced by `./scripts/check-ascii.sh`; see [.cursor/rules/code-hygiene.mdc](.cursor/rules/code-hygiene.mdc).
 
 ---
 
@@ -52,9 +52,8 @@ Read both before starting any non-trivial task.
 - Tests: SQLite in-memory (configured in `phpunit.xml`), never the dev MySQL database
 - App timezone: `UTC` (`config/app.php`); per-user display timezone lives in `users.timezone`
 - Environment file: `.env` (keep `.env.example` up to date when adding a new variable)
-- Dev server: `composer dev` (serve + queue + vite). Before browser QA against local MySQL, check `mise exec -- php artisan migrate:status` (PHPUnit uses SQLite in-memory so local MySQL can lag behind) and use existing model factories for temporary `zz-test-*` fixtures.
-- Xendit: callback URL for "Invoices paid" in the Xendit dashboard must be `https://<domain>/xendit/callback`; set `XENDIT_SECRET_KEY` and `XENDIT_CALLBACK_TOKEN`. Locally use a tunnel (ngrok) or rely on the status check on the success page. The dashboard "Test" button sends a fake `external_id`, so a 404 `Order not found` answer is expected. The callback also relays FlowPlay invoices (`external_id` prefix `sub_`) to `XENDIT_FLOWPLAY_CALLBACK_URL` (empty = off, must be the final `https://` URL because redirects are not followed); an upstream 3xx/5xx or connection error answers 502 so Xendit retries. The Xendit account and callback token are shared with FlowPlay.
-- Scheduler: Production needs the Laravel scheduler cron (`* * * * * cd /path && php artisan schedule:run >> /dev/null 2>&1`) for `orders:sync-pending`; the Xendit callback stays the primary path.
+- Dev server: `composer dev` (serve + queue + vite). Before browser QA against local MySQL, run `./scripts/qa-preflight.sh` (checks Chrome debugging, pending migrations, `.env` drift) and use model factories + `tests/Concerns/BuildsLessonFixtures.php` patterns for temporary `zz-test-*` fixtures.
+- Xendit & FlowPlay callbacks / scheduler: see [docs/xendit.md](docs/xendit.md).
 
 ---
 

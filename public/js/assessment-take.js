@@ -248,6 +248,12 @@
             });
             return values.length ? values.sort() : null;
         }
+        if (mechanism === 'letters' && window.RsAssessmentMechanisms) {
+            return window.RsAssessmentMechanisms.readLettersValue(itemEl);
+        }
+        if (mechanism === 'order' && window.RsAssessmentMechanisms) {
+            return window.RsAssessmentMechanisms.readOrderValue(itemEl);
+        }
         var value = inputs.length ? inputs[0].value : '';
         return value.trim() === '' ? null : value;
     }
@@ -260,6 +266,14 @@
             inputs.forEach(function (input) {
                 input.checked = chosen.indexOf(input.value) !== -1;
             });
+            return;
+        }
+        if (mechanism === 'letters' && window.RsAssessmentMechanisms) {
+            window.RsAssessmentMechanisms.writeLettersValue(itemEl, value);
+            return;
+        }
+        if (mechanism === 'order' && window.RsAssessmentMechanisms) {
+            window.RsAssessmentMechanisms.writeOrderValue(itemEl, value);
             return;
         }
         if (inputs.length) {
@@ -603,6 +617,9 @@
         inputsOf(itemEl).forEach(function (input) {
             input.disabled = true;
         });
+        if (window.RsAssessmentMechanisms && window.RsAssessmentMechanisms.disableOrder) {
+            window.RsAssessmentMechanisms.disableOrder(itemEl);
+        }
         if (Object.prototype.hasOwnProperty.call(responses, id)) {
             setValue(itemEl, responses[id]);
             updateNav(id);
@@ -663,22 +680,11 @@
 
     // ---------- Input ----------
 
-    function onAnswer(e) {
-        var itemEl = e.target.closest('[data-item-id]');
-        if (!itemEl || !e.target.hasAttribute('data-answer') || finished) {
+    function recordItemChange(itemEl) {
+        if (!itemEl || finished) {
             return;
         }
         var id = itemEl.getAttribute('data-item-id');
-
-        if (itemEl.getAttribute('data-mechanism') === 'multi_pick' && e.target.checked) {
-            var choose = parseInt(itemEl.getAttribute('data-choose'), 10) || 1;
-            if (itemEl.querySelectorAll('[data-answer]:checked').length > choose) {
-                e.target.checked = false;
-                showMessage('Nomor ' + itemEl.getAttribute('data-number') + ': pilih paling banyak ' + choose + ' jawaban.');
-                return;
-            }
-        }
-
         var value = getValue(itemEl);
         if (sameValue(value, pending.hasOwnProperty(id) ? pending[id] : responses[id]) && !pending.hasOwnProperty(id)) {
             updateWordCount(itemEl);
@@ -690,6 +696,29 @@
         updateNav(id);
         setSave('Belum tersimpan...');
         scheduleSave();
+    }
+
+    function onAnswer(e) {
+        var itemEl = e.target.closest('[data-item-id]');
+        if (!itemEl || !e.target.hasAttribute('data-answer') || finished) {
+            return;
+        }
+
+        if (itemEl.getAttribute('data-mechanism') === 'multi_pick' && e.target.checked) {
+            var choose = parseInt(itemEl.getAttribute('data-choose'), 10) || 1;
+            if (itemEl.querySelectorAll('[data-answer]:checked').length > choose) {
+                e.target.checked = false;
+                showMessage('Nomor ' + itemEl.getAttribute('data-number') + ': pilih paling banyak ' + choose + ' jawaban.');
+                return;
+            }
+        }
+
+        recordItemChange(itemEl);
+    }
+
+    if (window.RsAssessmentMechanisms) {
+        window.RsAssessmentMechanisms.bindLetters(root, recordItemChange);
+        window.RsAssessmentMechanisms.initOrder(root, recordItemChange);
     }
 
     root.addEventListener('input', onAnswer);
@@ -747,6 +776,9 @@
         section.querySelectorAll('[data-answer], [data-audio-play]').forEach(function (el) {
             el.disabled = true;
         });
+        if (window.RsAssessmentMechanisms && window.RsAssessmentMechanisms.disableOrder) {
+            window.RsAssessmentMechanisms.disableOrder(section);
+        }
         section.querySelectorAll('audio').forEach(function (audio) {
             audio.pause();
         });

@@ -1,12 +1,23 @@
 {{-- Field Assessment, dipakai create-assessment dan edit-assessment. $assessment null saat membuat. --}}
 @php
-    $profiles = \App\Services\Assessment\Profiles::profiles();
-    $hasAttempts = $assessment ? $assessment->attempts()->exists() : false;
+    $formMeta = $assessmentForm ?? [];
+    $profiles = $formMeta['profiles'] ?? \App\Services\Assessment\Profiles::profiles();
+    $hasAttempts = (bool) ($formMeta['hasAttempts'] ?? false);
     $kind = old('kind', $assessment->kind ?? \App\Models\Assessment::KIND_PRACTICE);
     $profileKey = old('profile_key', $assessment->profile_key ?? array_key_first($profiles));
     $writingVisibility = old('writing_visibility', $assessment->writing_visibility ?? \App\Models\Assessment::defaultWritingVisibility($kind));
     $reveal = old('reveal_answers', $assessment ? (int) $assessment->reveal_answers : 0);
     $tabDetection = old('tab_detection', $assessment ? (int) $assessment->tab_detection : 0);
+    $partMinutes = old('part_minutes', $formMeta['existingPartMinutes'] ?? []);
+    $profilePartsMeta = $formMeta['profilePartsMeta'] ?? [];
+    $placementMinMinutes = (int) ($formMeta['placementMinMinutes'] ?? \App\Models\Assessment::PLACEMENT_MIN_MINUTES);
+    $placementMaxMinutes = (int) ($formMeta['placementMaxMinutes'] ?? \App\Models\Assessment::PLACEMENT_MAX_MINUTES);
+    $profilesMetaPayload = [
+        'profiles' => $profilePartsMeta,
+        'minutes' => $partMinutes,
+        'minMinutes' => $placementMinMinutes,
+        'maxMinutes' => $placementMaxMinutes,
+    ];
 @endphp
 
 <div class="form-group row">
@@ -55,7 +66,28 @@
             <div class="radio radio-inline">
                 <label><input type="radio" name="kind" value="exam" class="js-assessment-kind" @checked($kind === 'exam')><i class="helper"></i>Ujian</label>
             </div>
+            <div class="radio radio-inline">
+                <label><input type="radio" name="kind" value="placement" class="js-assessment-kind" @checked($kind === 'placement')><i class="helper"></i>Tes Awal</label>
+            </div>
         </div>
+        <small class="form-text text-muted">Tes Awal dipakai mengukur perkiraan awal (disarankan total {{ $placementMinMinutes }}-{{ $placementMaxMinutes }} menit, percobaan tanpa batas, tabel konversi berbasis persentase).</small>
+    </div>
+</div>
+<div class="form-group row" id="placement-minutes-group" @if ($kind !== 'placement') style="display: none;" @endif>
+    <label class="col-sm-3 col-form-label">Durasi Part Tes Awal (Menit)</label>
+    <div class="col-sm-9">
+        <div class="row" id="placement-minutes-fields">
+            @foreach ($profilePartsMeta[$profileKey] ?? [] as $pPart)
+                <div class="col-md-4 mb-2">
+                    <label class="small" for="part_minutes_{{ $pPart['section'] }}">{{ $pPart['title'] }}</label>
+                    <input type="number" name="part_minutes[{{ $pPart['section'] }}]" id="part_minutes_{{ $pPart['section'] }}"
+                        class="form-control form-control-sm js-placement-minute" min="1" max="600"
+                        value="{{ $partMinutes[$pPart['section']] ?? '' }}" placeholder="Menit">
+                </div>
+            @endforeach
+        </div>
+        <small class="form-text text-muted" id="placement-minutes-summary">Disarankan total durasi semua part antara {{ $placementMinMinutes }}-{{ $placementMaxMinutes }} menit (peringatan saja, tidak memblokir).</small>
+        <script type="application/json" id="assessment-profiles-meta">@json($profilesMetaPayload)</script>
     </div>
 </div>
 <div class="form-group row">
@@ -69,7 +101,7 @@
                 <label><input type="radio" name="writing_visibility" value="after_review" class="js-writing-visibility" @checked($writingVisibility === 'after_review')><i class="helper"></i>Setelah dikoreksi instructor</label>
             </div>
         </div>
-        <small class="form-text text-muted">Bawaan: Latihan langsung, Ujian setelah dikoreksi.</small>
+        <small class="form-text text-muted">Bawaan: Latihan & Tes Awal langsung, Ujian setelah dikoreksi.</small>
     </div>
 </div>
 
@@ -78,7 +110,11 @@
     <label class="col-sm-3 col-form-label" for="max_attempts">Batas Pengerjaan</label>
     <div class="col-sm-9">
         <input type="number" name="max_attempts" id="max_attempts" class="form-control" min="1" max="1000"
-            value="{{ old('max_attempts', $assessment->max_attempts ?? '') }}" placeholder="Kosongkan jika tanpa batas">
+            value="{{ $kind === 'placement' ? '' : old('max_attempts', $assessment->max_attempts ?? '') }}"
+            placeholder="Kosongkan jika tanpa batas" @disabled($kind === 'placement')>
+        <small class="form-text text-muted" id="max_attempts_placement_note" @if ($kind !== 'placement') style="display: none;" @endif>
+            Tes Awal selalu tanpa batas percobaan agar siswa dapat melihat perkembangan skornya.
+        </small>
     </div>
 </div>
 <div class="form-group row">

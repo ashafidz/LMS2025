@@ -66,6 +66,10 @@
                                                     <th>Siswa</th>
                                                     <th>Attempt</th>
                                                     <th>Waktu Kirim</th>
+                                                    @if ($assessment->isPlacement())
+                                                        <th>Skor Awal</th>
+                                                        <th>Skor Terakhir</th>
+                                                    @endif
                                                     @foreach ($sections as $section)
                                                         <th>{{ $section['label'] }}</th>
                                                     @endforeach
@@ -100,6 +104,10 @@
                                                         <td class="text-nowrap">
                                                             {{ $attempt->submitted_at?->format('d M Y, H:i') ?? '-' }}
                                                         </td>
+                                                        @if ($assessment->isPlacement())
+                                                            <td><strong>{{ $entry['first_score'] }}</strong></td>
+                                                            <td><strong>{{ $entry['latest_score'] }}</strong></td>
+                                                        @endif
                                                         @foreach ($sections as $section)
                                                             @php $code = $section['code']; @endphp
                                                             <td>

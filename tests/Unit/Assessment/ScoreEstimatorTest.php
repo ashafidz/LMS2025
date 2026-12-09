@@ -82,4 +82,81 @@ class ScoreEstimatorTest extends TestCase
         $this->assertSame('9.0', $result['listening']);
         $this->assertNull($result['overall']);
     }
+
+    public function test_sum_overall_rule_sums_section_scores_for_toeic(): void
+    {
+        $conversion = [
+            'listening' => [['min' => 0, 'max' => 100, 'value' => '450']],
+            'reading' => [['min' => 0, 'max' => 100, 'value' => '420']],
+        ];
+
+        $result = ScoreEstimator::estimate([
+            'listening' => ['points' => 85, 'max' => 100],
+            'reading' => ['points' => 80, 'max' => 100],
+        ], $conversion, ScoreEstimator::OVERALL_SUM);
+
+        $this->assertSame('450', $result['listening']);
+        $this->assertSame('420', $result['reading']);
+        $this->assertSame('870', $result['overall']);
+    }
+
+    public function test_sum_overall_is_null_when_any_section_missing(): void
+    {
+        $conversion = [
+            'listening' => [['min' => 0, 'max' => 100, 'value' => '450']],
+        ];
+
+        $result = ScoreEstimator::estimate([
+            'listening' => ['points' => 85, 'max' => 100],
+            'reading' => ['points' => 80, 'max' => 100],
+        ], $conversion, ScoreEstimator::OVERALL_SUM);
+
+        $this->assertSame('450', $result['listening']);
+        $this->assertNull($result['reading']);
+        $this->assertNull($result['overall']);
+    }
+
+    public function test_percent_mode_conversion_uses_percentage_of_max(): void
+    {
+        $conversion = [
+            'listening' => [
+                'mode' => 'percent',
+                'rows' => [
+                    ['min' => 0, 'max' => 39, 'value' => '4.5'],
+                    ['min' => 40, 'max' => 69, 'value' => '6.0'],
+                    ['min' => 70, 'max' => 100, 'value' => '7.5'],
+                ],
+            ],
+            'reading' => [
+                'mode' => 'percent',
+                'rows' => [
+                    ['min' => 0, 'max' => 39, 'value' => '4.5'],
+                    ['min' => 40, 'max' => 69, 'value' => '6.0'],
+                    ['min' => 70, 'max' => 100, 'value' => '7.5'],
+                ],
+            ],
+        ];
+
+        // 3/10 = 30% -> 4.5; 7/10 = 70% -> 7.5; overall IELTS avg = 6.0
+        $result = ScoreEstimator::estimate([
+            'listening' => ['points' => 3, 'max' => 10],
+            'reading' => ['points' => 7, 'max' => 10],
+        ], $conversion, ScoreEstimator::OVERALL_IELTS_AVERAGE);
+
+        $this->assertSame('4.5', $result['listening']);
+        $this->assertSame('7.5', $result['reading']);
+        $this->assertSame('6.0', $result['overall']);
+
+        // Boundary between integer percent ranges: 11/28 = 39.29% -> rounds to 39% -> 4.5
+        $boundary = ScoreEstimator::estimate([
+            'listening' => ['points' => 11, 'max' => 28],
+        ], ['listening' => $conversion['listening']], null);
+        $this->assertSame('4.5', $boundary['listening']);
+
+        // Zero max -> null (never divide by zero)
+        $zeroMax = ScoreEstimator::estimate([
+            'listening' => ['points' => 0, 'max' => 0],
+        ], ['listening' => $conversion['listening']], null);
+        $this->assertNull($zeroMax['listening']);
+    }
 }

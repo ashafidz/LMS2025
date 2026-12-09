@@ -80,6 +80,17 @@
                     <p class="small text-muted">Format jawaban: {{ $bundle['settings']['answer_format'] }}</p>
                 @endif
 
+                @if (! empty($bundle['settings']['required_points']) && is_array($bundle['settings']['required_points']))
+                    <div class="rs-at__required-points">
+                        <strong>Poin yang harus dibahas:</strong>
+                        <ul class="mb-0 mt-1">
+                            @foreach ($bundle['settings']['required_points'] as $point)
+                                <li>{{ $point }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 @php
                     $layoutBoxClass = \App\Services\Assessment\LayoutRenderer::boxClass(is_string($layoutType) ? $layoutType : null);
                 @endphp
@@ -106,22 +117,41 @@
                                 <button type="button" class="btn btn-link btn-sm rs-at__flag" data-flag aria-pressed="false">Tandai</button>
                             </div>
                             @if ($item['prompt'])
-                                <div class="rs-rich rs-at__prompt">{!! $item['prompt'] !!}</div>
+                                @php
+                                    $renderedPrompt = ! empty($bundle['settings']['highlight_segments']) && $item['mechanism'] === 'choice'
+                                        ? \App\Services\Assessment\BundleView::formatHighlightedPrompt($item['prompt'], $item['options'] ?? [])
+                                        : $item['prompt'];
+                                @endphp
+                                <div class="rs-rich rs-at__prompt">{!! $renderedPrompt !!}</div>
                             @endif
 
                             @switch ($item['mechanism'])
                                 @case ('choice')
                                 @case ('multi_pick')
-                                    @php $type = $item['mechanism'] === 'choice' ? 'radio' : 'checkbox'; @endphp
+                                    @php
+                                        $type = $item['mechanism'] === 'choice' ? 'radio' : 'checkbox';
+                                        $audioOnlyChoices = $item['mechanism'] === 'choice' && ! empty($bundle['settings']['options_audio_only']);
+                                    @endphp
                                     @if ($type === 'checkbox')
                                         <p class="small text-muted mb-1">Pilih {{ $item['choose'] }} jawaban.</p>
                                     @endif
-                                    @foreach ($item['options'] ?? [] as $opt)
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="{{ $type }}" name="rs-at-{{ $item['id'] }}" id="rs-at-{{ $item['id'] }}-{{ $opt['letter'] }}" value="{{ $opt['letter'] }}" data-answer>
-                                            <label class="form-check-label" for="rs-at-{{ $item['id'] }}-{{ $opt['letter'] }}"><strong>{{ $opt['letter'] }}.</strong> <span class="rs-rich">{!! $opt['text'] !!}</span></label>
+                                    @if ($audioOnlyChoices)
+                                        <div class="rs-at__audio-choices" role="radiogroup" aria-label="Pilihan nomor {{ $num }}">
+                                            @foreach ($item['options'] ?? [] as $opt)
+                                                <label class="rs-at__audio-choice" for="rs-at-{{ $item['id'] }}-{{ $opt['letter'] }}">
+                                                    <input class="rs-at__audio-choice-input" type="radio" name="rs-at-{{ $item['id'] }}" id="rs-at-{{ $item['id'] }}-{{ $opt['letter'] }}" value="{{ $opt['letter'] }}" data-answer aria-label="Pilihan {{ $opt['letter'] }}">
+                                                    <span class="rs-at__audio-choice-btn">{{ $opt['letter'] }}</span>
+                                                </label>
+                                            @endforeach
                                         </div>
-                                    @endforeach
+                                    @else
+                                        @foreach ($item['options'] ?? [] as $opt)
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="{{ $type }}" name="rs-at-{{ $item['id'] }}" id="rs-at-{{ $item['id'] }}-{{ $opt['letter'] }}" value="{{ $opt['letter'] }}" data-answer>
+                                                <label class="form-check-label" for="rs-at-{{ $item['id'] }}-{{ $opt['letter'] }}"><strong>{{ $opt['letter'] }}.</strong> <span class="rs-rich">{!! $opt['text'] !!}</span></label>
+                                            </div>
+                                        @endforeach
+                                    @endif
                                     @break
 
                                 @case ('match')
@@ -138,6 +168,35 @@
                                     @if ($item['max_words'])
                                         <small class="text-muted" data-word-count>0/{{ $item['max_words'] }} kata</small>
                                     @endif
+                                    @break
+
+                                @case ('letters')
+                                    @php
+                                        $prefix = (string) ($item['shown_prefix'] ?? '');
+                                        $missing = max(0, (int) ($item['missing_count'] ?? 0));
+                                    @endphp
+                                    <div class="rs-at__letters" data-letters-prefix="{{ $prefix }}" data-letters-missing="{{ $missing }}" role="group" aria-label="Lengkapi huruf nomor {{ $num }}">
+                                        @foreach (preg_split('//u', $prefix, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $ch)
+                                            <span class="rs-at__letter-prefix" aria-hidden="true">{{ $ch }}</span>
+                                        @endforeach
+                                        @for ($k = 0; $k < $missing; $k++)
+                                            <input type="text" class="rs-at__letter-box" autocomplete="off" spellcheck="false"
+                                                   inputmode="text" data-letter-box="{{ $k }}" data-answer
+                                                   aria-label="Huruf ke-{{ $k + 1 }} untuk nomor {{ $num }}">
+                                        @endfor
+                                    </div>
+                                    @break
+
+                                @case ('order')
+                                    <div class="rs-at__order" data-order-item="{{ $item['id'] }}" data-sequence-length="{{ (int) ($item['sequence_length'] ?? 0) }}">
+                                        <div class="small text-muted mb-1">Susun potongan di bawah (seret atau ketuk berurutan):</div>
+                                        <div class="rs-at__order-target" data-order-target aria-label="Urutan jawaban nomor {{ $num }}"></div>
+                                        <div class="rs-at__order-bank" data-order-bank aria-label="Daftar potongan kata nomor {{ $num }}">
+                                            @foreach ($item['options'] ?? [] as $idx => $chunk)
+                                                <button type="button" class="rs-at__order-chip" data-answer data-chunk="{{ $chunk }}" data-chunk-idx="{{ $idx }}">{{ $chunk }}</button>
+                                            @endforeach
+                                        </div>
+                                    </div>
                                     @break
 
                                 @case ('writing')

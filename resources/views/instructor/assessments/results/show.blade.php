@@ -5,7 +5,7 @@
     $module = $assessment->lesson->module;
     $fmt = fn ($n) => \App\Services\Assessment\AssessmentResultService::formatPoints($n);
     $numberLabel = fn (?array $n) => $n === null ? '?' : ($n[0] === $n[1] ? (string) $n[0] : $n[0].'-'.$n[1]);
-    $showResponse = fn ($v) => $v === null || $v === '' || $v === [] ? null : (is_array($v) ? implode(', ', $v) : (string) $v);
+    $showResponse = fn ($v, string $mech = '') => \App\Services\Assessment\BundleView::responseText($v, $mech);
     $raw = is_array($attempt->raw_scores) ? $attempt->raw_scores : [];
     $est = is_array($attempt->estimated) ? $attempt->estimated : [];
 @endphp
@@ -141,7 +141,7 @@
                                             @foreach ($items as $row)
                                                 @php
                                                     $num = $numberLabel($row['number']);
-                                                    $resp = $showResponse($row['response']);
+                                                    $resp = $showResponse($row['response'], (string) ($row['mechanism'] ?? ''));
                                                     $isWriting = $row['mechanism'] === \App\Models\AssessmentItem::MECHANISM_WRITING;
                                                 @endphp
                                                 <tr>

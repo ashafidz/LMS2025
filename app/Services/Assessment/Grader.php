@@ -16,7 +16,9 @@ use LogicException;
  *   fifty" dan sebaliknya (NumberWords). Ejaan lain hanya benar bila tertulis sebagai kunci.
  * - choice, match: satu huruf yang ada di opsi butir (choice) atau pool bundle (match).
  * - multi_pick: array huruf, urutan bebas; 1 poin per huruf benar; lebih dari `choose` huruf atau huruf di luar opsi = 0.
- * - writing: points null (Run 10). letters, order: LogicException sampai Run 14.
+ * - letters: string kata lengkap, dibandingkan dalam huruf kecil (trim).
+ * - order: array string potongan kata; benar hanya bila urutan persis sama dengan `sequence`.
+ * - writing: points null (Run 10).
  */
 class Grader
 {
@@ -30,8 +32,9 @@ class Grader
             AssessmentItem::MECHANISM_CHOICE => self::letter($answer, self::lettersOf($item->options), $response, $max),
             AssessmentItem::MECHANISM_MATCH => self::letter($answer, self::lettersOf($bundle->pool), $response, $max),
             AssessmentItem::MECHANISM_MULTI_PICK => self::multiPick($answer, self::lettersOf($item->options), $response),
+            AssessmentItem::MECHANISM_LETTERS => self::letters($answer, $response, $max),
+            AssessmentItem::MECHANISM_ORDER => self::order($answer, $response, $max),
             AssessmentItem::MECHANISM_WRITING => new GradeResult(null, $max, null),
-            AssessmentItem::MECHANISM_LETTERS, AssessmentItem::MECHANISM_ORDER => throw new LogicException("Mechanism {$item->mechanism} belum didukung (Run 14)."),
             default => throw new LogicException("Mechanism tidak dikenal: {$item->mechanism}."),
         };
     }
@@ -122,6 +125,39 @@ class Grader
         $hits = count(array_intersect($picked, $correct));
 
         return new GradeResult((float) $hits, $max, $hits === $choose);
+    }
+
+    private static function letters(array $answer, mixed $response, float $max): GradeResult
+    {
+        if (! is_string($response)) {
+            return GradeResult::wrong($max);
+        }
+
+        $expected = mb_strtolower(trim((string) ($answer['word'] ?? '')));
+        $given = mb_strtolower(trim($response));
+
+        if ($expected === '' || $given === '') {
+            return GradeResult::wrong($max);
+        }
+
+        return $given === $expected ? GradeResult::correct($max) : GradeResult::wrong($max);
+    }
+
+    private static function order(array $answer, mixed $response, float $max): GradeResult
+    {
+        $expected = array_values(array_filter((array) ($answer['sequence'] ?? []), 'is_string'));
+        if ($expected === [] || ! is_array($response) || count($response) !== count($expected)) {
+            return GradeResult::wrong($max);
+        }
+
+        $given = array_values($response);
+        foreach ($given as $chunk) {
+            if (! is_string($chunk)) {
+                return GradeResult::wrong($max);
+            }
+        }
+
+        return $given === $expected ? GradeResult::correct($max) : GradeResult::wrong($max);
     }
 
     /**

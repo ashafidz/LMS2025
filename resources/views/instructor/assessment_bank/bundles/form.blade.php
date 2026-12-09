@@ -416,6 +416,9 @@
                         <div class="card">
                             <div class="card-header"><h5>Butir soal</h5></div>
                             <div class="card-block">
+                                <div id="bundle-options-warning" class="alert alert-warning mb-3" hidden>
+                                    {{ $formState['expectedOptionsWarning'] ?? '' }}
+                                </div>
                                 <div id="bundle-items"></div>
                                 <button type="button" id="bundle-add-item" class="btn btn-outline-primary" @disabled($locked)>Tambah butir</button>
                             </div>
