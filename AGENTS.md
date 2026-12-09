@@ -3,7 +3,8 @@
 Instructions for AI coding agents (Antigravity, Cursor, Claude Code, Copilot, etc.) and human developers working in this repository.
 
 The binding project rules live in **[.claude/CLAUDE.md](.claude/CLAUDE.md)** and **[.cursor/rules/](.cursor/rules/)**.
-Read both before starting any non-trivial task.
+Review-time judgement calls live in **[CODING_STANDARDS.md](CODING_STANDARDS.md)**.
+Read them before starting any non-trivial task.
 
 ---
 
@@ -51,7 +52,7 @@ Read both before starting any non-trivial task.
 - Tests: SQLite in-memory (configured in `phpunit.xml`), never the dev MySQL database
 - App timezone: `UTC` (`config/app.php`); per-user display timezone lives in `users.timezone`
 - Environment file: `.env` (keep `.env.example` up to date when adding a new variable)
-- Dev server: `composer dev` (serve + queue + vite). Before browser QA against local MySQL, run `./scripts/qa-preflight.sh` (checks Chrome debugging, pending migrations, `.env` drift) and use existing model factories for temporary `zz-test-*` fixtures.
+- Dev server: `composer dev` (serve + queue + vite). Before browser QA against local MySQL, run `./scripts/qa-preflight.sh` (checks Chrome debugging, pending migrations, `.env` drift) and use model factories + `tests/Concerns/BuildsLessonFixtures.php` patterns for temporary `zz-test-*` fixtures.
 - Xendit & FlowPlay callbacks / scheduler: see [docs/xendit.md](docs/xendit.md).
 
 ---

@@ -74,5 +74,10 @@ jobs:
       - name: 🔤 Check Plain ASCII Punctuation
         run: ./scripts/check-ascii.sh
 
+      - name: 🧩 Compile Blade Views
+        run: |
+          php artisan view:cache
+          php artisan view:clear
+
       - name: 🧪 Run PHPUnit Tests
         run: php artisan test
