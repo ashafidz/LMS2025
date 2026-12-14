@@ -144,6 +144,13 @@ function createDiagramPinsHarness(state) {
     const empty = register('builder-pin-empty', 'p');
     const list = register('builder-pin-list');
 
+    const startNumberInput = new StubElement('input');
+    startNumberInput.setAttribute('name', 'settings[start_number]');
+    if (state.start_number !== undefined) {
+        startNumberInput.value = String(state.start_number);
+    }
+
+    form.appendChild(startNumberInput);
     form.appendChild(serialized);
     form.appendChild(canvas);
     canvas.appendChild(img);
@@ -190,7 +197,7 @@ function createDiagramPinsHarness(state) {
     const code = fs.readFileSync(SCRIPT_PATH, 'utf8');
     vm.runInNewContext(code, sandbox, { filename: SCRIPT_PATH });
 
-    return { form, list, layer, serialized };
+    return { form, list, layer, serialized, startNumberInput };
 }
 
 test('diagram_pins initializes, reorders pins via Naik/Turun without #builder-gap-keys, and deletes pins', () => {
@@ -238,4 +245,54 @@ test('diagram_pins initializes, reorders pins via Naik/Turun without #builder-ga
     delBtn.dispatchEvent({ type: 'click' });
 
     assert.equal(list.querySelectorAll('[data-pin-row]').length, 1);
+});
+
+test('diagram_pins updates pin markers and labels live when settings[start_number] changes', () => {
+    const { list, layer, startNumberInput } = createDiagramPinsHarness({
+        builder: 'diagram_pins',
+        mechanism: 'fill',
+        locked: false,
+        start_number: 6,
+        image_url: '/storage/diagram.png',
+        layout: {
+            type: 'diagram_pins',
+            pins: [
+                { x: 10, y: 20 },
+                { x: 80, y: 90 },
+            ],
+        },
+        items: [
+            { prompt: 'North gate', keys: 'entrance', explanation: '' },
+            { prompt: 'South hall', keys: 'library', explanation: '' },
+        ],
+    });
+
+    assert.deepEqual(
+        layer.querySelectorAll('.rs-pin-marker').map((m) => m.textContent),
+        ['6', '7']
+    );
+    assert.deepEqual(
+        list.querySelectorAll('strong').map((s) => s.textContent),
+        ['Pin #6', 'Pin #7']
+    );
+
+    startNumberInput.value = '17';
+    startNumberInput.dispatchEvent({ type: 'input' });
+
+    assert.deepEqual(
+        layer.querySelectorAll('.rs-pin-marker').map((m) => m.textContent),
+        ['17', '18']
+    );
+    assert.deepEqual(
+        list.querySelectorAll('strong').map((s) => s.textContent),
+        ['Pin #17', 'Pin #18']
+    );
+
+    startNumberInput.value = '';
+    startNumberInput.dispatchEvent({ type: 'input' });
+
+    assert.deepEqual(
+        layer.querySelectorAll('.rs-pin-marker').map((m) => m.textContent),
+        ['1', '2']
+    );
 });

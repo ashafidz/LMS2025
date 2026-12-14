@@ -33,6 +33,19 @@
 
     var nextSlotId = 1;
     var slotMap = {};
+    var startNumberInput = form.querySelector('input[name="settings[start_number]"]');
+
+    function getStartNumber() {
+        if (!startNumberInput) {
+            return 1;
+        }
+        var raw = String(startNumberInput.value || '').trim();
+        if (!/^\d+$/.test(raw)) {
+            return 1;
+        }
+        var parsed = parseInt(raw, 10);
+        return parsed >= 1 && parsed <= 999 ? parsed : 1;
+    }
 
     function asArray(value) {
         if (Array.isArray(value)) {
@@ -164,7 +177,7 @@
                 'data-gap-slot': slotId
             }, [
                 el('div', { className: 'card-header py-2 d-flex justify-content-between align-items-center' }, [
-                    el('strong', { text: 'Celah #' + (i + 1) }),
+                    el('strong', { text: 'Celah #' + (getStartNumber() + i) }),
                     removeBtn
                 ]),
                 el('div', { className: 'card-block py-2' }, [
@@ -317,8 +330,9 @@
             });
             displayToSlot = {};
             slotToDisplay = {};
+            var startAt = getStartNumber();
             order.forEach(function (slotId, idx) {
-                var num = String(idx + 1);
+                var num = String(startAt + idx);
                 displayToSlot[num] = slotId;
                 slotToDisplay[slotId] = num;
             });
@@ -400,6 +414,16 @@
             return slotToIndex;
         }
 
+        if (startNumberInput) {
+            var onStartNumberChange = function () {
+                collectKeys();
+                options.collect();
+                options.render(true);
+            };
+            startNumberInput.addEventListener('input', onStartNumberChange);
+            startNumberInput.addEventListener('change', onStartNumberChange);
+        }
+
         return {
             syncKeys: syncKeys,
             handleTextareaInput: handleTextareaInput,
@@ -440,7 +464,7 @@
                     keys: item.keys || '',
                     explanation: item.explanation || ''
                 };
-                return '<span class="rs-gap-chip" data-gap-slot="' + slotId + '" contenteditable="false">[' + (idx + 1) + ']</span>';
+                return '<span class="rs-gap-chip" data-gap-slot="' + slotId + '" contenteditable="false">[' + (getStartNumber() + idx) + ']</span>';
             });
         };
 
@@ -468,7 +492,7 @@
                 if (chip.className !== 'rs-gap-chip') {
                     chip.className = 'rs-gap-chip';
                 }
-                var label = '[' + (idx + 1) + ']';
+                var label = '[' + (getStartNumber() + idx) + ']';
                 if (chip.textContent !== label) {
                     chip.textContent = label;
                 }
@@ -572,6 +596,14 @@
         }
 
         sync(true);
+
+        if (startNumberInput) {
+            var onStartNumberChange = function () {
+                sync(true);
+            };
+            startNumberInput.addEventListener('input', onStartNumberChange);
+            startNumberInput.addEventListener('change', onStartNumberChange);
+        }
 
         form.addEventListener('bundle:sync', function () {
             sync(true);
@@ -1282,13 +1314,14 @@
         var renderMarkers = function () {
             layerEl.innerHTML = '';
             pins.forEach(function (pin, idx) {
+                var num = getStartNumber() + idx;
                 var marker = el('button', {
                     type: 'button',
                     className: 'rs-pin-marker',
-                    text: String(idx + 1),
+                    text: String(num),
                     style: 'left: ' + pin.x + '%; top: ' + pin.y + '%;',
                     'data-pin-idx': String(idx),
-                    'aria-label': 'Pin nomor ' + (idx + 1) + ' (' + pin.x + '%, ' + pin.y + '%)'
+                    'aria-label': 'Pin nomor ' + num + ' (' + pin.x + '%, ' + pin.y + '%)'
                 });
 
                 if (!locked) {
@@ -1400,7 +1433,7 @@
             var poolCount = currentPoolCount();
 
             pins.forEach(function (pin, idx) {
-                var num = idx + 1;
+                var num = getStartNumber() + idx;
                 var moveBtns = createMoveButtons({
                     getList: function () { return pins; },
                     index: idx,
@@ -1566,6 +1599,15 @@
                 collectPinRows();
                 renderPinList();
             });
+        }
+
+        if (startNumberInput) {
+            var onStartNumberChange = function () {
+                collectPinRows();
+                renderAll();
+            };
+            startNumberInput.addEventListener('input', onStartNumberChange);
+            startNumberInput.addEventListener('change', onStartNumberChange);
         }
 
         window.addEventListener('beforeunload', function () {

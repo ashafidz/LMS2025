@@ -421,7 +421,7 @@
         ]);
     }
 
-    function itemCard(item, i) {
+    function itemCard(item, i, numberLabel) {
         var promptLabel = 'Teks soal';
         if (mechanism === 'fill') {
             promptLabel = 'Teks soal (tandai celah dengan ___ )';
@@ -456,7 +456,7 @@
 
         return el('div', { className: 'card mb-3', 'data-item': true }, [
             el('div', { className: 'card-header d-flex justify-content-between align-items-center' }, [
-                el('h6', { className: 'mb-0', text: 'Butir ' + (i + 1) }),
+                el('h6', { className: 'mb-0', text: 'Butir ' + numberLabel }),
                 button('Hapus butir', 'btn btn-outline-danger btn-sm', function () {
                     state.items.splice(i, 1);
                 }, state.items.length <= 1)
@@ -510,6 +510,28 @@
         }
     }
 
+    var startNumberInput = form.querySelector('input[name="settings[start_number]"]');
+
+    function getStartNumber() {
+        if (!startNumberInput) {
+            return 1;
+        }
+        var raw = String(startNumberInput.value || '').trim();
+        if (!/^\d+$/.test(raw)) {
+            return 1;
+        }
+        var parsed = parseInt(raw, 10);
+        return parsed >= 1 && parsed <= 999 ? parsed : 1;
+    }
+
+    function itemSpan(item) {
+        if (mechanism !== 'multi_pick') {
+            return 1;
+        }
+        var choose = parseInt(item && item.choose, 10);
+        return choose > 1 ? choose : 1;
+    }
+
     function render() {
         if (mechanism === 'match' && asArray(state.pool).length === 0) {
             state.pool = ['', '', ''];
@@ -521,8 +543,12 @@
                 state.items = [newItem()];
             }
             itemsEl.innerHTML = '';
+            var nextNum = getStartNumber();
             state.items.forEach(function (item, i) {
-                itemsEl.appendChild(itemCard(item, i));
+                var span = itemSpan(item);
+                var label = span > 1 ? (nextNum + '-' + (nextNum + span - 1)) : String(nextNum);
+                nextNum += span;
+                itemsEl.appendChild(itemCard(item, i, label));
             });
             var add = document.getElementById('bundle-add-item');
             if (add) {
@@ -543,6 +569,14 @@
         }
         if (reusableEl) {
             reusableEl.addEventListener('change', updateWarning);
+        }
+        if (startNumberInput) {
+            var onStartNumberChange = function () {
+                collect();
+                render();
+            };
+            startNumberInput.addEventListener('input', onStartNumberChange);
+            startNumberInput.addEventListener('change', onStartNumberChange);
         }
 
         render();
