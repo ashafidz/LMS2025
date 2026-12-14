@@ -113,6 +113,13 @@
                                 <textarea name="instructions" id="instructions" class="form-control" rows="3" @disabled($locked)>{{ old('instructions', $isEdit ? $bundle->instructions : $row['default_instructions']) }}</textarea>
                                 <small class="form-text text-muted">Terisi instruksi bawaan tipe ini. Ubah bila perlu.</small>
                             </div>
+                            <div class="form-group mb-0">
+                                <label for="settings_start_number">Mulai nomor dari (opsional)</label>
+                                <input type="number" name="settings[start_number]" id="settings_start_number" class="form-control" style="max-width: 12rem" min="1" max="999"
+                                       placeholder="Otomatis (lanjut)"
+                                       value="{{ old('settings.start_number', $settings['start_number'] ?? '') }}" @disabled($locked)>
+                                <small class="form-text text-muted">Kosongkan agar nomor otomatis melanjutkan paket sebelumnya (atau mulai dari 1). Isi mis. 6 untuk potongan soal nomor 6-10, atau 1 untuk mengulang penomoran di section baru.</small>
+                            </div>
                         </div>
                     </div>
 

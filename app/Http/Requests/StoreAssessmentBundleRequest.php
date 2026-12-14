@@ -85,6 +85,7 @@ class StoreAssessmentBundleRequest extends FormRequest
             'items.*' => ['array'],
             'items.*.prompt' => [$promptOptional ? 'nullable' : 'required', 'string', 'max:'.$promptMax],
             'items.*.explanation' => ['nullable', 'string', 'max:2000'],
+            'settings.start_number' => ['nullable', 'integer', 'min:1', 'max:999'],
         ];
 
         if ($layoutBuilder !== null) {
@@ -202,6 +203,9 @@ class StoreAssessmentBundleRequest extends FormRequest
             'items.*.sequence.max' => 'Butir :position paling banyak :max potongan kalimat.',
             'items.*.sequence.*.required' => 'Setiap potongan kalimat harus diisi.',
             'items.*.distractors.max' => 'Butir :position paling banyak :max potongan pengecoh.',
+            'settings.start_number.integer' => 'Nomor awal soal harus berupa angka bulat.',
+            'settings.start_number.min' => 'Nomor awal soal minimal :min.',
+            'settings.start_number.max' => 'Nomor awal soal maksimal :max.',
             'settings.max_words.integer' => 'Batas kata harus berupa angka.',
             'settings.max_words.min' => 'Batas kata minimal :min.',
             'settings.max_words.max' => 'Batas kata maksimal :max.',
@@ -378,6 +382,8 @@ class StoreAssessmentBundleRequest extends FormRequest
         $mechanism = $row['mechanism'];
 
         $settings = (array) ($bundle?->settings ?? $row['default_settings']);
+        $startNumber = $this->input('settings.start_number');
+        $settings['start_number'] = $startNumber === null || $startNumber === '' ? null : (int) $startNumber;
         if (isset($row['default_settings']['preset'])) {
             $settings['preset'] = $row['default_settings']['preset'];
         }

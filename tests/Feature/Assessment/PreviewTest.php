@@ -210,4 +210,67 @@ class PreviewTest extends TestCase
             ->assertDontSee('Kunci:')
             ->assertDontSee('assessment-preview.js', false);
     }
+
+    public function test_draft_and_saved_bundle_preview_respect_custom_start_number(): void
+    {
+        $this->makeAssessment();
+        $topic = $this->bundles['reading']->topic;
+        $url = route('instructor.assessment-bank.bundles.preview', $topic);
+
+        // Draft preview kartu soal (choice) dengan start_number = 6
+        $cardHtml = $this->asInstructor()->postJson($url, $this->draftPayload([
+            'settings' => ['start_number' => 6],
+        ]))->assertOk()->json('html');
+        $this->assertStringContainsString('data-number="6"', $cardHtml);
+        $this->assertStringContainsString('data-number="7"', $cardHtml);
+        $this->assertStringNotContainsString('data-number="1"', $cardHtml);
+
+        // Draft preview inline_gaps dengan start_number = 6 -> tampil [6] dan [7], bukan [1]
+        $inlinePayload = [
+            'exam' => 'ielts',
+            'section' => 'reading',
+            'catalog_key' => 'ielts.reading.summary_completion',
+            'title' => 'Draf Inline Gaps',
+            'instructions' => 'Complete the summary.',
+            'passage' => '<p>The canal opened in 1825 to carry timber.</p>',
+            'settings' => ['start_number' => 6, 'max_words' => 2],
+            'layout' => [
+                'type' => 'inline_gaps',
+                'title' => 'Canal History',
+                'body' => '<p>Opened in {{0}} to carry {{1}}.</p>',
+            ],
+            'items' => [
+                ['keys' => '1825'],
+                ['keys' => 'timber'],
+            ],
+        ];
+        $inlineDraftHtml = $this->asInstructor()->postJson($url, $inlinePayload)->assertOk()->json('html');
+        $this->assertStringContainsString('[6]', $inlineDraftHtml);
+        $this->assertStringContainsString('[7]', $inlineDraftHtml);
+        $this->assertStringNotContainsString('[1]', $inlineDraftHtml);
+
+        // Saved bundle preview (showBundle) juga memakai start_number = 6
+        $this->asInstructor()->post(route('instructor.assessment-bank.bundles.store', $topic), $inlinePayload)
+            ->assertSessionHasNoErrors();
+        $savedInline = AssessmentBundle::where('title', 'Draf Inline Gaps')->firstOrFail();
+
+        $savedInlineHtml = $this->asInstructor()
+            ->getJson(route('instructor.assessment-bank.bundles.preview.show', $savedInline))
+            ->assertOk()
+            ->json('html');
+        $this->assertStringContainsString('[6]', $savedInlineHtml);
+        $this->assertStringContainsString('[7]', $savedInlineHtml);
+        $this->assertStringNotContainsString('[1]', $savedInlineHtml);
+
+        // Saved bundle kartu soal dengan start_number = 6
+        $savedCard = $this->bundles['listening'];
+        $savedCard->update(['settings' => array_merge((array) $savedCard->settings, ['start_number' => 6])]);
+        $savedCardHtml = $this->asInstructor()
+            ->getJson(route('instructor.assessment-bank.bundles.preview.show', $savedCard))
+            ->assertOk()
+            ->json('html');
+        $this->assertStringContainsString('data-number="6"', $savedCardHtml);
+        $this->assertStringContainsString('data-number="7"', $savedCardHtml);
+        $this->assertStringNotContainsString('data-number="1"', $savedCardHtml);
+    }
 }

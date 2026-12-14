@@ -64,6 +64,7 @@ class AssessmentPartController extends Controller
         $bank = $bank->take(self::BANK_LIMIT);
 
         $numbers = Numbering::forAssessment($assessment);
+        $partNumberCollisions = Numbering::partCollisions($assessment, $numbers);
 
         return view('instructor.assessments.manage', [
             'assessment' => $assessment,
@@ -77,6 +78,7 @@ class AssessmentPartController extends Controller
             'bankTruncated' => $bankTruncated,
             'usedIn' => $usedIn,
             'numbers' => $numbers,
+            'partNumberCollisions' => $partNumberCollisions,
             'sections' => Catalog::sections(),
             'conversionSections' => $this->conversionSections($assessment),
             'sectionMax' => $this->sectionMaxPoints($assessment),

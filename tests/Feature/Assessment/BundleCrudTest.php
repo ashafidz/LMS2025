@@ -497,4 +497,56 @@ class BundleCrudTest extends TestCase
         $this->assertSame(AssessmentItem::MECHANISM_CHOICE, $this->onlyBundle()->items[0]->mechanism);
         $this->assertSame(['YES', 'NO', 'NOT GIVEN'], array_column($this->onlyBundle()->items[0]->options, 'text'));
     }
+
+    public function test_start_number_is_validated_stored_updated_cleared_and_duplicated(): void
+    {
+        $payload = fn (mixed $startNumber) => $this->base('ielts', 'reading', 'ielts.reading.multiple_choice', [
+            'passage' => '<p>Teks bacaan.</p>',
+            'settings' => ['start_number' => $startNumber],
+            'items' => [['prompt' => 'Q1', 'options' => ['a', 'b'], 'correct' => 'A']],
+        ]);
+
+        foreach ([0, -1, 1000, 'abc'] as $invalid) {
+            $this->store($payload($invalid))->assertSessionHasErrors('settings.start_number');
+        }
+        $this->assertSame(0, AssessmentBundle::count());
+
+        // Store dengan start_number = 6
+        $this->store($payload(6))->assertSessionHasNoErrors();
+        $bundle = $this->onlyBundle();
+        $this->assertSame(6, $bundle->settings['start_number']);
+
+        // Form edit menampilkan nilai start_number
+        $this->as($this->instructor)
+            ->get(route('instructor.assessment-bank.bundles.edit', $bundle))
+            ->assertOk()
+            ->assertSee('name="settings[start_number]"', false)
+            ->assertSee('value="6"', false);
+
+        // Duplicate mempertahankan start_number
+        $this->as($this->instructor)
+            ->post(route('instructor.assessment-bank.bundles.duplicate', $bundle))
+            ->assertSessionHas('success');
+        $copy = AssessmentBundle::where('id', '!=', $bundle->id)->firstOrFail();
+        $this->assertSame(6, $copy->settings['start_number']);
+
+        // Update ke nilai baru lalu kosongkan -> null
+        $this->as($this->instructor)
+            ->put(route('instructor.assessment-bank.bundles.update', $bundle), [
+                'title' => 'Bundle Uji',
+                'passage' => '<p>Teks bacaan.</p>',
+                'settings' => ['start_number' => 11],
+                'items' => [['prompt' => 'Q1', 'options' => ['a', 'b'], 'correct' => 'A']],
+            ])->assertSessionHasNoErrors();
+        $this->assertSame(11, $bundle->fresh()->settings['start_number']);
+
+        $this->as($this->instructor)
+            ->put(route('instructor.assessment-bank.bundles.update', $bundle), [
+                'title' => 'Bundle Uji',
+                'passage' => '<p>Teks bacaan.</p>',
+                'settings' => ['start_number' => ''],
+                'items' => [['prompt' => 'Q1', 'options' => ['a', 'b'], 'correct' => 'A']],
+            ])->assertSessionHasNoErrors();
+        $this->assertNull($bundle->fresh()->settings['start_number']);
+    }
 }

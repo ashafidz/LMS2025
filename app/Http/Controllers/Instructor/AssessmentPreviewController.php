@@ -52,7 +52,10 @@ class AssessmentPreviewController extends Controller
 
         $saved = $this->savedBundleOf($request, $topic);
         // Media pratinjau menggantikan nilai bundle kosong (belum ada file tersimpan).
-        $view = array_merge(BundleView::bundle($bundle, $items, Numbering::forItems($items)), $this->draftMedia($request, $saved));
+        $view = array_merge(
+            BundleView::bundle($bundle, $items, Numbering::forItems($items, Numbering::startNumberOf($bundle) ?? 1)),
+            $this->draftMedia($request, $saved),
+        );
 
         if ($request->has('responses')) {
             return response()->json($this->grade(array_map(fn ($item) => [$item, $bundle], $items), $request->input('responses')));
@@ -69,7 +72,7 @@ class AssessmentPreviewController extends Controller
         $bundle->load('items');
         $items = $bundle->items->all();
 
-        $view = BundleView::bundle($bundle, $items, Numbering::forItems($items)) + $this->savedMedia($bundle);
+        $view = BundleView::bundle($bundle, $items, Numbering::forItems($items, Numbering::startNumberOf($bundle) ?? 1)) + $this->savedMedia($bundle);
 
         return response()->json([
             'title' => $bundle->title,

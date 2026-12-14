@@ -391,4 +391,31 @@ class AssessmentPartTest extends TestCase
             ->assertOk()->assertDontSee('Tabel Konversi');
         $this->conversion($custom, ['reading' => []])->assertNotFound();
     }
+
+    public function test_manage_warns_on_number_collision_within_same_part_only(): void
+    {
+        $assessment = $this->assessment();
+        $listening = $this->part($assessment, 'listening');
+        $reading = $this->part($assessment, 'reading');
+
+        // Bentrok di dalam Part Listening: Bundle 1 (1-5) dan Bundle 2 (start_number=4 -> 4-6)
+        $b1 = $this->bundle('listening', ['title' => 'Listening A'], 5);
+        $b2 = $this->bundle('listening', ['title' => 'Listening B', 'settings' => ['start_number' => 4]], 3);
+        $this->sync($assessment, $listening, [$b1->id, $b2->id])->assertOk();
+
+        $this->as($this->instructor)->get(route('instructor.assessments.manage', $assessment))
+            ->assertOk()
+            ->assertSee('Nomor soal ganda di part ini: 4, 5.');
+
+        // Lepas Bundle 2 dari Listening, lalu pasang Bundle Reading dengan start_number=1 (nomor sama lintas Part)
+        $this->sync($assessment, $listening, [$b1->id])->assertOk();
+        $r1 = $this->bundle('reading', ['title' => 'Reading A', 'settings' => ['start_number' => 1]], 3);
+        $this->sync($assessment, $reading, [$r1->id])->assertOk();
+
+        $this->as($this->instructor)->get(route('instructor.assessments.manage', $assessment))
+            ->assertOk()
+            ->assertDontSee('Nomor soal ganda di part ini:')
+            ->assertSee('Soal 1-5')
+            ->assertSee('Soal 1-3');
+    }
 }
