@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.1] - 2026-12-14
+
+### Added
+
+- **Nomor Awal Kustom pada Bundle Assessment (`start_number`)**: Instruktur kini dapat mengisi pengaturan opsional "Mulai nomor dari" (1-999) pada editor Bundle di Bank Soal Assessment. Bila diisi (mis. 6 untuk potongan soal IELTS nomor 6-10, atau 1 untuk mengulang penomoran di section baru), seluruh tampilan penomoran Assessment (celah inline, pin diagram, kartu soal klasik, tombol navigasi, hasil siswa dan instruktur, pratinjau draft/modal Bank Soal, pratinjau Assessment, dan Kelola Soal) otomatis mengikuti nomor tersebut; bundle berikutnya yang dikosongkan melanjutkan nomor terakhir secara otomatis. Halaman Kelola Soal juga menampilkan peringatan kuning non-blokir bila ada nomor soal ganda dalam satu part yang sama.
+
 ## [2.6.0] - 2026-12-09
 
 ### Added

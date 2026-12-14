@@ -116,6 +116,13 @@
                                                             </div>
                                                         </form>
 
+                                                        @if (! empty($partNumberCollisions[$part->id]))
+                                                            <div class="alert alert-warning py-2 px-3 small mt-2 mb-2" role="alert">
+                                                                Nomor soal ganda di part ini: {{ implode(', ', $partNumberCollisions[$part->id]) }}.
+                                                                Periksa pengaturan 'Mulai nomor dari' pada bundle terkait bila tidak disengaja.
+                                                            </div>
+                                                        @endif
+
                                                         <ul class="list-group mt-3 js-part-bundles" data-part-id="{{ $part->id }}"
                                                             data-sync-url="{{ route('instructor.assessments.parts.bundles.sync', [$assessment, $part]) }}">
                                                             @foreach ($part->bundles as $bundle)
