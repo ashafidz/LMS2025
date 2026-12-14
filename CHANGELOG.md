@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.2] - 2026-12-14
+
+### Fixed
+
+- **Label Nomor Live di Editor Bundle Assessment**: Mengisi atau mengubah kolom "Mulai nomor dari" (`settings[start_number]`) di editor Bundle kini langsung memperbarui tampilan nomor secara real-time pada chip celah `[N]` di Jodit (`inline_gaps`), penanda celah di `table` dan `flowchart`, kartu `Celah #N`, pin & kartu `Pin #N` pada `diagram_pins`, serta judul `Butir N` pada editor soal klasik.
+
 ## [2.6.1] - 2026-12-14
 
 ### Added
