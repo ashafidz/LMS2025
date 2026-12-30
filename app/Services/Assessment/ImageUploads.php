@@ -2,6 +2,7 @@
 
 namespace App\Services\Assessment;
 
+use App\Services\Media\ImageOptimizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
@@ -27,13 +28,11 @@ class ImageUploads
 
     public static function storeStaged(int $userId, UploadedFile $file): string
     {
-        $ext = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'png');
-        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'gif'], true)) {
-            $ext = 'png';
-        }
-
-        $filename = Str::uuid().'.'.$ext;
-        $path = $file->storeAs(self::TMP_DIR.'/'.$userId, $filename, self::DISK);
+        $path = ImageOptimizer::storeOptimized(
+            $file,
+            self::TMP_DIR.'/'.$userId,
+            self::DISK,
+        );
 
         return self::issueToken($userId, $path, $file->getClientOriginalName());
     }

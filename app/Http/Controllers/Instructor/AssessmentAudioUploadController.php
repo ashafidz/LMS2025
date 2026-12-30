@@ -113,10 +113,14 @@ class AssessmentAudioUploadController extends Controller
         $path = AudioUploads::pathForToken($request->user()->id, $token);
         abort_if($path === null, 404);
 
-        return response()->file(Storage::disk(AudioUploads::DISK)->path($path), [
+        $mime = str_ends_with(strtolower($path), '.m4a') ? 'audio/mp4' : 'audio/mpeg';
+        $response = response()->file(Storage::disk(AudioUploads::DISK)->path($path), [
+            'Content-Type' => $mime,
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'no-store, private',
         ]);
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
     }
 
     /**

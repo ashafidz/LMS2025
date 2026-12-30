@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Superadmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\SiteSetting;
+use App\Services\Media\ImageOptimizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -72,8 +73,16 @@ class SiteSettingController extends Controller
             if ($settings->logo_path) {
                 Storage::disk('public')->delete($settings->logo_path);
             }
-            // Simpan logo baru dan dapatkan path-nya
-            $validated['logo_path'] = $request->file('logo')->store('logos', 'public');
+            // Simpan logo baru (tetap PNG/JPG agar aman dirender DomPDF sertifikat, di-resize & strip EXIF)
+            $validated['logo_path'] = ImageOptimizer::storeOptimized(
+                $request->file('logo'),
+                'logos',
+                'public',
+                800,
+                800,
+                85,
+                false,
+            );
         }
 
         // Perbarui atau simpan pengaturan di database

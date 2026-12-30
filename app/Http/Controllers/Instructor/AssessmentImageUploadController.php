@@ -17,11 +17,11 @@ class AssessmentImageUploadController extends Controller
     public function store(Request $request): JsonResponse
     {
         $request->validate([
-            'image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,gif', 'max:'.ImageUploads::MAX_KB],
+            'image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:'.ImageUploads::MAX_KB],
         ], [
             'image.required' => 'Pilih gambar yang akan diunggah.',
-            'image.image' => 'Gambar harus berupa file gambar (JPG, PNG, atau GIF).',
-            'image.mimes' => 'Format gambar harus JPG, PNG, atau GIF.',
+            'image.image' => 'Gambar harus berupa file gambar (JPG, PNG, GIF, atau WebP).',
+            'image.mimes' => 'Format gambar harus JPG, PNG, GIF, atau WebP.',
             'image.max' => 'Ukuran gambar maksimal 2 MB.',
             'image.uploaded' => 'Gambar gagal diunggah. Ukuran gambar maksimal 2 MB.',
         ]);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Instructor;
 
 use App\Http\Controllers\Controller;
+use App\Services\Media\ImageOptimizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,14 +19,14 @@ class QuestionImageController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'files' => 'required|array|max:1',
-            'files.*' => 'required|image|mimes:jpg,jpeg,png,gif|max:2048',
+            'files.*' => 'required|image|mimes:jpg,jpeg,png,gif,webp|max:2048',
         ], [
             'files.required' => 'Pilih gambar yang akan diunggah.',
             'files.array' => 'Pilih gambar yang akan diunggah.',
             'files.max' => 'Unggah satu gambar setiap kali.',
             'files.*.required' => 'Pilih gambar yang akan diunggah.',
-            'files.*.image' => 'File harus berupa gambar (JPG, PNG, atau GIF).',
-            'files.*.mimes' => 'Format gambar harus JPG, PNG, atau GIF.',
+            'files.*.image' => 'File harus berupa gambar (JPG, PNG, GIF, atau WebP).',
+            'files.*.mimes' => 'Format gambar harus JPG, PNG, GIF, atau WebP.',
             'files.*.max' => 'Ukuran gambar maksimal 2 MB.',
             // PHP drops a file above upload_max_filesize before Laravel sees it
             'files.*.uploaded' => 'Gambar gagal diunggah. Ukuran gambar maksimal 2 MB.',
@@ -44,7 +45,7 @@ class QuestionImageController extends Controller
             ]);
         }
 
-        $path = $request->file('files')[0]->store('question-images/'.Auth::id(), 'public');
+        $path = ImageOptimizer::storeOptimized($request->file('files')[0], 'question-images/'.Auth::id(), 'public');
         // Root-relative, so the stored HTML does not depend on APP_URL.
         $url = parse_url(Storage::disk('public')->url($path), PHP_URL_PATH);
 

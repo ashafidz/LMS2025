@@ -16,6 +16,8 @@
                             <img src="{{ $course->thumbnail_url ? Storage::url($course->thumbnail_url) : 'https://placehold.co/600x400' }}" 
                                  class="card-img-top rounded-top-4" 
                                  style="height: 150px; object-fit: cover;" 
+                                 loading="lazy"
+                                 decoding="async"
                                  alt="{{ $course->title }}">
                             <div class="card-body d-flex flex-column">
                                 <span class="badge bg-primary-subtle text-primary-emphasis align-self-start mb-2">{{ $course->category->name }}</span>

@@ -11,6 +11,7 @@ use App\Models\Course;
 use App\Models\CourseCategory;
 use App\Models\User;
 use App\Services\BadgeService;
+use App\Services\Media\ImageOptimizer;
 use App\Support\Badges\BadgeMetrics;
 use App\Support\ListQuery;
 use Illuminate\Http\JsonResponse;
@@ -49,7 +50,13 @@ class BadgeController extends Controller
             $badge = Badge::create([
                 'title' => $request->validated('title'),
                 'description' => $request->validated('description'),
-                'icon_path' => $request->file('icon')->store('badge-icons', 'public'),
+                'icon_path' => ImageOptimizer::storeOptimized(
+                    $request->file('icon'),
+                    'badge-icons',
+                    'public',
+                    ImageOptimizer::AVATAR_MAX_DIMENSION,
+                    ImageOptimizer::AVATAR_MAX_DIMENSION,
+                ),
                 'is_active' => $request->boolean('is_active'),
             ]);
 
@@ -80,7 +87,13 @@ class BadgeController extends Controller
             ];
 
             if ($request->hasFile('icon')) {
-                $data['icon_path'] = $request->file('icon')->store('badge-icons', 'public');
+                $data['icon_path'] = ImageOptimizer::storeOptimized(
+                    $request->file('icon'),
+                    'badge-icons',
+                    'public',
+                    ImageOptimizer::AVATAR_MAX_DIMENSION,
+                    ImageOptimizer::AVATAR_MAX_DIMENSION,
+                );
             }
 
             $badge->update($data);
