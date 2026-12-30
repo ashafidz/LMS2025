@@ -10,6 +10,7 @@ use App\Models\QuestionTopic;
 use App\Services\Assessment\AudioUploads;
 use App\Services\Assessment\Catalog;
 use App\Services\Assessment\ImageUploads;
+use App\Services\Media\ImageOptimizer;
 use App\Support\ListQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -186,10 +187,14 @@ class AssessmentBundleController extends Controller
         abort_if(blank($path) || ! Storage::disk(AudioUploads::DISK)->exists($path), 404);
 
         // BinaryFileResponse mendukung Range, jadi pemutar bisa melompat tanpa mengunduh ulang seluruh file.
-        return response()->file(Storage::disk(AudioUploads::DISK)->path($path), [
+        $mime = str_ends_with(strtolower($path), '.m4a') ? 'audio/mp4' : 'audio/mpeg';
+        $response = response()->file(Storage::disk(AudioUploads::DISK)->path($path), [
+            'Content-Type' => $mime,
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'no-store, private',
         ]);
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
     }
 
     private function authorizeTopic(QuestionTopic $topic): void
@@ -268,7 +273,7 @@ class AssessmentBundleController extends Controller
                 ImageUploads::forgetToken((string) $request->input('image_token'), true);
             }
 
-            return $request->file('image')->store('assessment-images/'.Auth::id(), 'public');
+            return ImageOptimizer::storeOptimized($request->file('image'), 'assessment-images/'.Auth::id(), 'public');
         }
 
         if ($request->imagePath() !== null) {

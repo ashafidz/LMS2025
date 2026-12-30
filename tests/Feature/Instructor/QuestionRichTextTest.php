@@ -260,7 +260,7 @@ class QuestionRichTextTest extends TestCase
         $this->asInstructor()->postJson(route('instructor.question-bank.images.store'), [
             'files' => [UploadedFile::fake()->create('dokumen.pdf', 10, 'application/pdf')],
         ])->assertOk()->assertJsonPath('success', false)
-            ->assertJsonPath('data.messages.0', 'File harus berupa gambar (JPG, PNG, atau GIF).');
+            ->assertJsonPath('data.messages.0', 'File harus berupa gambar (JPG, PNG, GIF, atau WebP).');
 
         $this->assertSame([], Storage::disk('public')->allFiles());
     }

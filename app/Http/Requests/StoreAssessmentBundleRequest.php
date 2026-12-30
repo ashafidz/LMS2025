@@ -92,7 +92,7 @@ class StoreAssessmentBundleRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'instructions' => ['nullable', 'string', 'max:5000'],
             'passage' => [self::usesPassage($row) ? 'required' : 'nullable', 'string'],
-            'image' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,gif', 'max:2048'],
+            'image' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:2048'],
             'image_token' => ['nullable', 'string', 'max:64'],
             'remove_image' => ['nullable', 'boolean'],
             'audio_token' => ['nullable', 'string', 'max:64'],

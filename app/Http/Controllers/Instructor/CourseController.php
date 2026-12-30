@@ -7,6 +7,7 @@ use App\Models\Assessment;
 use App\Models\Course;
 use App\Models\CourseCategory;
 use App\Services\CourseMediaCleanupService;
+use App\Services\Media\ImageOptimizer;
 use App\Support\HtmlSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -46,7 +47,7 @@ class CourseController extends Controller
             'title' => 'required|string|max:255',
             'category_id' => 'required|exists:course_categories,id',
             'description' => 'nullable|string',
-            'thumbnail' => 'required|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'thumbnail' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'availability_type' => ['required', Rule::in(['lifetime', 'period'])],
             'start_date' => 'required_if:availability_type,period|nullable|date',
             'end_date' => 'required_if:availability_type,period|nullable|date|after_or_equal:start_date',
@@ -54,7 +55,7 @@ class CourseController extends Controller
             'payment_type' => ['required', Rule::in(['money', 'diamonds'])],
         ], $this->courseMessages(), $this->courseAttributes());
 
-        $thumbnailPath = $request->file('thumbnail')->store('thumbnails', 'public');
+        $thumbnailPath = ImageOptimizer::storeOptimized($request->file('thumbnail'), 'thumbnails', 'public', 1600, 1200);
 
         Auth::user()->courses()->create([
             'title' => $validated['title'],
@@ -101,7 +102,7 @@ class CourseController extends Controller
             'title' => 'required|string|max:255',
             'category_id' => 'required|exists:course_categories,id',
             'description' => 'nullable|string',
-            'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'availability_type' => ['required', Rule::in(['lifetime', 'period'])],
             'start_date' => 'required_if:availability_type,period|nullable|date',
             'end_date' => 'required_if:availability_type,period|nullable|date|after_or_equal:start_date',
@@ -117,7 +118,7 @@ class CourseController extends Controller
 
         $oldThumbnail = $course->thumbnail_url;
         if ($request->hasFile('thumbnail')) {
-            $courseData['thumbnail_url'] = $request->file('thumbnail')->store('thumbnails', 'public');
+            $courseData['thumbnail_url'] = ImageOptimizer::storeOptimized($request->file('thumbnail'), 'thumbnails', 'public', 1600, 1200);
         }
 
         if ($course->payment_type !== $validated['payment_type']) {

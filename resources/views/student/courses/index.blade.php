@@ -20,7 +20,7 @@
                         @forelse ($enrolledCourses as $course)
                             <div class="col-md-6 col-lg-4">
                                 <div class="card">
-                                    <img class="card-img-top" src="{{ $course->thumbnail_url ? Storage::url($course->thumbnail_url) : 'https://placehold.co/600x400/e0edff/007bff?text=Kursus' }}" alt="{{ $course->title }}" style="height: 180px; object-fit: cover;">
+                                    <img class="card-img-top" src="{{ $course->thumbnail_url ? Storage::url($course->thumbnail_url) : 'https://placehold.co/600x400/e0edff/007bff?text=Kursus' }}" alt="{{ $course->title }}" loading="lazy" decoding="async" style="height: 180px; object-fit: cover;">
                                     <div class="card-block">
                                         <h5 class="card-title">{{ $course->title }}</h5>
                                         <a class="card-text text-muted mb-2" href="{{ route('profile.show', $course->instructor->id) }}">

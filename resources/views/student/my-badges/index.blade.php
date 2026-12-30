@@ -15,7 +15,7 @@
                             <div class="col-md-6 col-lg-4">
                                 <div class="card text-center {{ $badge->has_badge ? '' : 'bg-light' }}">
                                     <div class="card-block">
-                                        <img src="{{ asset('storage/' . $badge->icon_path) }}" alt="{{ $badge->title }}" class="img-fluid rounded-circle mb-3" style="width: 100px; height: 100px; object-fit: cover; {{ $badge->has_badge ? '' : 'filter: grayscale(100%);' }}">
+                                        <img src="{{ asset('storage/' . $badge->icon_path) }}" alt="{{ $badge->title }}" loading="lazy" decoding="async" class="img-fluid rounded-circle mb-3" style="width: 100px; height: 100px; object-fit: cover; {{ $badge->has_badge ? '' : 'filter: grayscale(100%);' }}">
                                         <h5 class="card-title font-weight-bold">{{ $badge->title }}</h5>
                                         <p class="card-text text-muted">{{ $badge->description }}</p>
                                         

@@ -178,7 +178,7 @@
                     <div class="card-block">
                         <div class="rs-badge-next">
                             @if ($nb->icon_path)
-                                <img class="rs-medal" src="{{ asset('storage/'.$nb->icon_path) }}" alt="">
+                                <img class="rs-medal" src="{{ asset('storage/'.$nb->icon_path) }}" alt="" loading="lazy" decoding="async">
                             @else
                                 <span class="rs-medal" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
                             @endif

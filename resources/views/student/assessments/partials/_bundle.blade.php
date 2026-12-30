@@ -55,7 +55,7 @@
                     @endif
                 @else
                     @if ($bundle['image_url'])
-                        <img src="{{ $bundle['image_url'] }}" alt="Gambar soal {{ $bundle['title'] }}" class="img-fluid mb-3">
+                        <img src="{{ $bundle['image_url'] }}" alt="Gambar soal {{ $bundle['title'] }}" class="img-fluid mb-3" loading="lazy" decoding="async">
                     @endif
                     @if ($preview && ! empty($bundle['image_note']))
                         <p class="small text-muted">{{ $bundle['image_note'] }}</p>
