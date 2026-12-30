@@ -128,6 +128,192 @@ class ImageOptimizer
         }
     }
 
+    /**
+     * Optimasi file gambar yang sudah ada di disk tanpa menulis perubahan apa pun.
+     * Pemanggil memutuskan penulisan file baru, pembaruan DB, dan penghapusan file lama.
+     *
+     * @return array{
+     *     status: 'optimized'|'skipped'|'failed',
+     *     reason: ?string,
+     *     bytes: ?string,
+     *     extension: ?string,
+     *     original_size: int,
+     *     optimized_size: int,
+     *     width: ?int,
+     *     height: ?int,
+     *     resized: bool
+     * }
+     */
+    public static function optimizeExisting(
+        string $absolutePath,
+        int $maxWidth = self::DEFAULT_MAX_WIDTH,
+        int $maxHeight = self::DEFAULT_MAX_HEIGHT,
+        int $quality = self::DEFAULT_QUALITY,
+        bool $convertToWebp = true,
+    ): array {
+        $baseResult = [
+            'status' => 'skipped',
+            'reason' => null,
+            'bytes' => null,
+            'extension' => null,
+            'original_size' => 0,
+            'optimized_size' => 0,
+            'width' => null,
+            'height' => null,
+            'resized' => false,
+        ];
+
+        if (! is_file($absolutePath) || ! is_readable($absolutePath)) {
+            return array_merge($baseResult, [
+                'status' => 'failed',
+                'reason' => 'file_missing',
+            ]);
+        }
+
+        $originalSize = (int) (@filesize($absolutePath) ?: 0);
+        $baseResult['original_size'] = $originalSize;
+        $baseResult['optimized_size'] = $originalSize;
+
+        if (! extension_loaded('gd')) {
+            return array_merge($baseResult, [
+                'status' => 'skipped',
+                'reason' => 'gd_unavailable',
+            ]);
+        }
+
+        $ext = strtolower(pathinfo($absolutePath, PATHINFO_EXTENSION));
+        if ($ext === 'svg') {
+            return array_merge($baseResult, [
+                'status' => 'skipped',
+                'reason' => 'svg',
+            ]);
+        }
+
+        $info = @getimagesize($absolutePath);
+        if (! is_array($info) || ($info[0] ?? 0) <= 0 || ($info[1] ?? 0) <= 0) {
+            return array_merge($baseResult, [
+                'status' => 'failed',
+                'reason' => 'not_an_image',
+            ]);
+        }
+
+        $width = (int) $info[0];
+        $height = (int) $info[1];
+        $type = (int) ($info[2] ?? 0);
+
+        if (($width * $height) > self::MAX_PIXELS) {
+            return array_merge($baseResult, [
+                'status' => 'skipped',
+                'reason' => 'too_large_pixels',
+                'width' => $width,
+                'height' => $height,
+            ]);
+        }
+
+        if ($type === IMAGETYPE_GIF && self::isAnimatedGif($absolutePath)) {
+            return array_merge($baseResult, [
+                'status' => 'skipped',
+                'reason' => 'animated_gif',
+                'width' => $width,
+                'height' => $height,
+            ]);
+        }
+
+        // File WebP yang sudah berada dalam batas dimensi dianggap sudah optimal (idempoten).
+        if ($type === IMAGETYPE_WEBP && $width <= $maxWidth && $height <= $maxHeight) {
+            return array_merge($baseResult, [
+                'status' => 'skipped',
+                'reason' => 'already_optimal',
+                'width' => $width,
+                'height' => $height,
+            ]);
+        }
+
+        $source = self::decode($absolutePath, $type);
+        if (! $source instanceof GdImage) {
+            return array_merge($baseResult, [
+                'status' => 'failed',
+                'reason' => 'decode_failed',
+                'width' => $width,
+                'height' => $height,
+            ]);
+        }
+
+        $canvas = null;
+
+        try {
+            if ($type === IMAGETYPE_JPEG) {
+                $source = self::autoOrientJpeg($source, $absolutePath);
+                $width = imagesx($source);
+                $height = imagesy($source);
+            }
+
+            if (! imageistruecolor($source)) {
+                imagepalettetotruecolor($source);
+            }
+            imagealphablending($source, true);
+            imagesavealpha($source, true);
+
+            $scale = min($maxWidth / max(1, $width), $maxHeight / max(1, $height), 1.0);
+            $resized = $scale < 1.0;
+            $targetWidth = $resized ? max(1, (int) round($width * $scale)) : $width;
+            $targetHeight = $resized ? max(1, (int) round($height * $scale)) : $height;
+
+            $canvas = imagecreatetruecolor($targetWidth, $targetHeight);
+            if (! $canvas instanceof GdImage) {
+                return array_merge($baseResult, [
+                    'status' => 'failed',
+                    'reason' => 'encode_failed',
+                ]);
+            }
+
+            imagealphablending($canvas, false);
+            imagesavealpha($canvas, true);
+            $transparent = imagecolorallocatealpha($canvas, 0, 0, 0, 127);
+            imagefilledrectangle($canvas, 0, 0, $targetWidth, $targetHeight, $transparent);
+            imagecopyresampled($canvas, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
+
+            [$bytes, $targetExt] = self::encode($canvas, $type, $quality, $convertToWebp);
+            if ($bytes === null || $bytes === '') {
+                return array_merge($baseResult, [
+                    'status' => 'failed',
+                    'reason' => 'encode_failed',
+                ]);
+            }
+
+            $optimizedSize = strlen($bytes);
+            if ($originalSize > 0 && $optimizedSize >= $originalSize) {
+                return array_merge($baseResult, [
+                    'status' => 'skipped',
+                    'reason' => 'larger_than_original',
+                    'optimized_size' => $optimizedSize,
+                    'width' => $targetWidth,
+                    'height' => $targetHeight,
+                    'resized' => $resized,
+                ]);
+            }
+
+            return [
+                'status' => 'optimized',
+                'reason' => null,
+                'bytes' => $bytes,
+                'extension' => $targetExt,
+                'original_size' => $originalSize,
+                'optimized_size' => $optimizedSize,
+                'width' => $targetWidth,
+                'height' => $targetHeight,
+                'resized' => $resized,
+            ];
+        } finally {
+            if ($canvas instanceof GdImage) {
+                imagedestroy($canvas);
+            }
+            if ($source instanceof GdImage) {
+                imagedestroy($source);
+            }
+        }
+    }
+
     private static function decode(string $path, int $type): GdImage|false
     {
         return match ($type) {
