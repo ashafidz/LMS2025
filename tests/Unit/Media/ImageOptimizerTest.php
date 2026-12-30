@@ -114,6 +114,46 @@ class ImageOptimizerTest extends TestCase
         }
     }
 
+    public function test_optimize_existing_skips_already_optimal_webp_and_missing_file(): void
+    {
+        $missing = ImageOptimizer::optimizeExisting('/tmp/non-existent-image-'.uniqid().'.png');
+        $this->assertSame('failed', $missing['status']);
+        $this->assertSame('file_missing', $missing['reason']);
+
+        $img = imagecreatetruecolor(400, 300);
+        $tmpWebp = tempnam(sys_get_temp_dir(), 'opt_webp_').'.webp';
+        imagewebp($img, $tmpWebp, 82);
+        imagedestroy($img);
+
+        try {
+            $res = ImageOptimizer::optimizeExisting($tmpWebp, 1600, 1200);
+            $this->assertSame('skipped', $res['status']);
+            $this->assertSame('already_optimal', $res['reason']);
+        } finally {
+            @unlink($tmpWebp);
+        }
+    }
+
+    public function test_optimize_existing_skips_when_output_is_not_smaller(): void
+    {
+        // 1x1 solid PNG sangat kecil (~67 bytes); WebP header lebih besar atau sama.
+        $img = imagecreatetruecolor(1, 1);
+        $tmpPng = tempnam(sys_get_temp_dir(), 'tiny_png_').'.png';
+        imagepng($img, $tmpPng, 9);
+        imagedestroy($img);
+
+        try {
+            $res = ImageOptimizer::optimizeExisting($tmpPng, 1600, 1600, 95, true);
+            if ($res['status'] === 'skipped') {
+                $this->assertSame('larger_than_original', $res['reason']);
+            } else {
+                $this->assertLessThan($res['original_size'], $res['optimized_size']);
+            }
+        } finally {
+            @unlink($tmpPng);
+        }
+    }
+
     private function createLargeNoisyPng(int $width, int $height): string
     {
         $img = imagecreatetruecolor($width, $height);
