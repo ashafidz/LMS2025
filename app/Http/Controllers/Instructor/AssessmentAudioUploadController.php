@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Unggah audio bundle bertahap: potongan 2 MB, digabung dan dicek di server, disimpan privat di disk local.
@@ -98,7 +99,24 @@ class AssessmentAudioUploadController extends Controller
         $disk->move($dir.'/joined', $path);
         AudioUploads::forgetUpload($upload);
 
-        return response()->json(['path_token' => AudioUploads::issueToken($request->user()->id, $path)]);
+        $token = AudioUploads::issueToken($request->user()->id, $path, $meta['name'] ?? null);
+
+        return response()->json([
+            'path_token' => $token,
+            'preview_url' => route('instructor.assessment-audio.uploads.staged', ['token' => $token]),
+            'name' => $meta['name'] ?? null,
+        ]);
+    }
+
+    public function staged(Request $request, string $token): BinaryFileResponse
+    {
+        $path = AudioUploads::pathForToken($request->user()->id, $token);
+        abort_if($path === null, 404);
+
+        return response()->file(Storage::disk(AudioUploads::DISK)->path($path), [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 
     /**

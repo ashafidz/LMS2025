@@ -9,6 +9,7 @@ use App\Models\AssessmentItem;
 use App\Models\QuestionTopic;
 use App\Services\Assessment\AudioUploads;
 use App\Services\Assessment\Catalog;
+use App\Services\Assessment\ImageUploads;
 use App\Support\ListQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,8 +60,9 @@ class AssessmentBundleController extends Controller
 
         $exam = $this->pick($request->query('exam'), Catalog::editorExams());
         $section = $exam ? $this->pick($request->query('section'), Catalog::editorSections($exam)) : null;
-        $types = $exam && $section ? Catalog::editableFor($exam, $section) : [];
-        $row = $types[(string) $request->query('type')] ?? null;
+        $editableTypes = $exam && $section ? Catalog::editableFor($exam, $section) : [];
+        $types = $exam && $section ? Catalog::pickerFor($exam, $section) : [];
+        $row = $editableTypes[(string) $request->query('type')] ?? null;
 
         if ($row === null) {
             return view('instructor.assessment_bank.bundles.pick', compact('topic', 'exam', 'section', 'types'));
@@ -122,7 +124,7 @@ class AssessmentBundleController extends Controller
         DB::transaction(function () use ($request, $bundle) {
             $attributes = $request->bundleAttributes();
 
-            if ($request->boolean('remove_image') || $request->hasFile('image')) {
+            if ($request->boolean('remove_image') || $request->hasFile('image') || $request->imagePath() !== null) {
                 $attributes['image_path'] = $this->storeImage($request, $bundle->image_path, $request->row());
             }
             $attributes += $this->audioAttributes($request, $bundle);
@@ -262,7 +264,15 @@ class AssessmentBundleController extends Controller
         }
 
         if ($request->hasFile('image')) {
+            if ($request->filled('image_token')) {
+                ImageUploads::forgetToken((string) $request->input('image_token'), true);
+            }
+
             return $request->file('image')->store('assessment-images/'.Auth::id(), 'public');
+        }
+
+        if ($request->imagePath() !== null) {
+            return ImageUploads::promoteToPublic((int) Auth::id(), (string) $request->input('image_token'));
         }
 
         return $request->boolean('remove_image') ? null : $currentPath;
@@ -329,6 +339,12 @@ class AssessmentBundleController extends Controller
             })->all()
             : [];
 
+        $stagedImageToken = old('image_token');
+        $stagedImageUrl = is_string($stagedImageToken) && $stagedImageToken !== ''
+            && ImageUploads::pathForToken((int) Auth::id(), $stagedImageToken) !== null
+            ? route('instructor.assessment-images.uploads.staged', ['token' => $stagedImageToken])
+            : null;
+
         return [
             'mechanism' => $row['mechanism'],
             'builder' => Catalog::builderOf($row),
@@ -341,9 +357,12 @@ class AssessmentBundleController extends Controller
             'promptOptional' => (bool) ($row['default_settings']['prompt_optional'] ?? false),
             'highlightSegments' => (bool) ($row['default_settings']['highlight_segments'] ?? false),
             'layout' => old('layout', $bundle?->layout),
-            'imageUrl' => $bundle?->image_path ? Storage::disk('public')->url($bundle->image_path) : null,
+            'imageUrl' => $stagedImageUrl ?? ($bundle?->image_path ? Storage::disk('public')->url($bundle->image_path) : null),
             'items' => old('items', $items),
             'pool' => old('pool', array_column($bundle?->pool ?? [], 'text')),
+            'poolMode' => old('settings.pool_mode', $settings['pool_mode'] ?? 'text'),
+            'poolCount' => (int) old('pool_count', count($bundle?->pool ?? []) ?: (($settings['pool_mode'] ?? 'text') === 'letters' ? 8 : 3)),
+            'poolLabel' => (string) old('settings.pool_label', $settings['pool_label'] ?? ''),
             'optionsReusable' => (bool) old('settings.options_reusable', $settings['options_reusable'] ?? false),
         ];
     }

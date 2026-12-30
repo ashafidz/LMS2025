@@ -17,7 +17,7 @@ class PreviewTest extends TestCase
     use AttemptFixtures;
     use RefreshDatabase;
 
-    private const TABLES = ['assessment_bundles', 'assessment_items', 'assessment_parts', 'assessment_part_bundles', 'assessment_attempts', 'assessment_answers', 'assessment_audio_plays', 'assessments'];
+    private const TABLES = ['assessment_bundles', 'assessment_items', 'assessment_parts', 'assessment_part_bundles', 'assessment_attempts', 'assessment_answers', 'assessment_audio_plays', 'assessment_part_audio_plays', 'assessments'];
 
     private function asInstructor(?User $user = null): static
     {
@@ -272,5 +272,79 @@ class PreviewTest extends TestCase
         $this->assertStringContainsString('data-number="6"', $savedCardHtml);
         $this->assertStringContainsString('data-number="7"', $savedCardHtml);
         $this->assertStringNotContainsString('data-number="1"', $savedCardHtml);
+    }
+
+    public function test_preview_dialog_styles_hide_closed_dialog_over_bootstrap_reboot(): void
+    {
+        $this->makeAssessment();
+        $topic = $this->bundles['reading']->topic;
+
+        $this->asInstructor()->get(route('instructor.assessment-bank.bundles.index', $topic))
+            ->assertOk()
+            ->assertSee('.rs-pv-dialog:not([open]) { display: none; }', false)
+            ->assertSee('margin: auto;', false);
+    }
+
+    public function test_writing_preview_hides_audio_controls_and_auto_grade_buttons(): void
+    {
+        $this->makeAssessment();
+        $topic = $this->bundles['reading']->topic;
+        $draftUrl = route('instructor.assessment-bank.bundles.preview', $topic);
+
+        $writingPayload = [
+            'exam' => 'ielts',
+            'section' => 'writing',
+            'catalog_key' => 'ielts.writing.task1_academic',
+            'title' => 'IELTS Writing Task 1',
+            'instructions' => 'Write at least 150 words.',
+            'settings' => [
+                'min_words' => 150,
+                'key_points' => 'The chart compares water usage across three sectors.',
+            ],
+            'items' => [
+                ['prompt' => '<p>Summarise the information by selecting and reporting the main features.</p>'],
+            ],
+        ];
+
+        $draftHtml = $this->asInstructor()->postJson($draftUrl, $writingPayload)->assertOk()->json('html');
+        $this->assertStringNotContainsString('Mode Latihan:', $draftHtml);
+        $this->assertStringNotContainsString('data-preview-mode="exam"', $draftHtml);
+        $this->assertStringNotContainsString('data-preview-grade', $draftHtml);
+        $this->assertStringNotContainsString('data-preview-keys', $draftHtml);
+        $this->assertStringNotContainsString('<strong>Kunci:</strong> -', $draftHtml);
+        $this->assertStringContainsString('Soal Writing dinilai oleh instruktur / rubrik AI', $draftHtml);
+
+        $this->asInstructor()->post(route('instructor.assessment-bank.bundles.store', $topic), $writingPayload)
+            ->assertSessionHasNoErrors();
+        $savedWriting = AssessmentBundle::where('title', 'IELTS Writing Task 1')->firstOrFail();
+
+        $savedHtml = $this->asInstructor()
+            ->getJson(route('instructor.assessment-bank.bundles.preview.show', $savedWriting))
+            ->assertOk()
+            ->json('html');
+        $this->assertStringNotContainsString('Mode Latihan:', $savedHtml);
+        $this->assertStringNotContainsString('data-preview-grade', $savedHtml);
+        $this->assertStringNotContainsString('data-preview-keys', $savedHtml);
+        $this->assertStringContainsString('Soal Writing dinilai oleh instruktur / rubrik AI', $savedHtml);
+
+        // Reading tanpa audio tetap punya tombol nilai & kunci, tapi tanpa teks audio.
+        $readingHtml = $this->asInstructor()
+            ->getJson(route('instructor.assessment-bank.bundles.preview.show', $this->bundles['reading']))
+            ->assertOk()
+            ->json('html');
+        $this->assertStringNotContainsString('Mode Latihan:', $readingHtml);
+        $this->assertStringNotContainsString('data-preview-mode="exam"', $readingHtml);
+        $this->assertStringContainsString('data-preview-grade', $readingHtml);
+        $this->assertStringContainsString('data-preview-keys', $readingHtml);
+
+        // Listening dengan audio tetap punya switcher Ujian/Latihan + keterangan audio + tombol nilai & kunci.
+        $listeningHtml = $this->asInstructor()
+            ->getJson(route('instructor.assessment-bank.bundles.preview.show', $this->bundles['listening']))
+            ->assertOk()
+            ->json('html');
+        $this->assertStringContainsString('data-preview-mode="exam"', $listeningHtml);
+        $this->assertStringContainsString('Mode Latihan:', $listeningHtml);
+        $this->assertStringContainsString('data-preview-grade', $listeningHtml);
+        $this->assertStringContainsString('data-preview-keys', $listeningHtml);
     }
 }

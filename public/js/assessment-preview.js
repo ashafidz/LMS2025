@@ -39,7 +39,11 @@
         if (res.status === 422 && res.body.errors) {
             var list = [];
             Object.keys(res.body.errors).forEach(function (k) {
-                list = list.concat(res.body.errors[k]);
+                (res.body.errors[k] || []).forEach(function (msg) {
+                    if (list.indexOf(msg) === -1) {
+                        list.push(msg);
+                    }
+                });
             });
             return 'Periksa lagi isian bundle: ' + list.join(' ');
         }

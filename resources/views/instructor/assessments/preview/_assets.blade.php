@@ -9,7 +9,8 @@
         .rs-pv__result.is-partial { color: #b9770e; }
         .rs-pv__result.is-wrong { color: #c0392b; }
         .rs-pv__key { background: #f4f6f8; border-radius: 4px; padding: 6px 8px; }
-        .rs-pv-dialog { width: min(1100px, 96vw); max-height: 92vh; border: 0; border-radius: 8px; padding: 0; }
+        .rs-pv-dialog { width: min(1100px, 96vw); max-height: 92vh; border: 0; border-radius: 8px; padding: 0; margin: auto; }
+        .rs-pv-dialog:not([open]) { display: none; }
         .rs-pv-dialog::backdrop { background: rgba(0, 0, 0, .45); }
         .rs-pv-dialog__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid #eceef1; position: sticky; top: 0; background: #fff; z-index: 2; }
         .rs-pv-dialog__body { padding: 16px; }

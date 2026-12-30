@@ -1196,7 +1196,7 @@
         });
     }
 
-    root.querySelectorAll('[data-audio-bundle]').forEach(setupAudio);
+    root.querySelectorAll('[data-audio-bundle], [data-audio-part]').forEach(setupAudio);
 
     // ---------- Mulai ----------
 

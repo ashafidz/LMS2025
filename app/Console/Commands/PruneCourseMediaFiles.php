@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\AssessmentBundle;
+use App\Models\AssessmentPart;
 use App\Models\AssignmentSubmission;
 use App\Models\Certificate;
 use App\Models\Course;
@@ -194,9 +195,10 @@ class PruneCourseMediaFiles extends Command
             return $deletedCount;
         }
 
-        $used = array_flip(
-            AssessmentBundle::withTrashed()->whereNotNull('audio_path')->pluck('audio_path')->all()
-        );
+        $used = array_flip(array_merge(
+            AssessmentBundle::withTrashed()->whereNotNull('audio_path')->pluck('audio_path')->all(),
+            AssessmentPart::whereNotNull('audio_path')->pluck('audio_path')->all(),
+        ));
 
         foreach ($storage->allFiles(AudioUploads::AUDIO_DIR) as $path) {
             if (! isset($used[$path]) && $storage->lastModified($path) < $cutoff) {

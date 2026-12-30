@@ -48,7 +48,7 @@
                     </div>
                 @endif
 
-                @if ($layoutType === 'diagram_pins')
+                @if ($layoutType === 'diagram_pins' && ! empty($layout['pins']))
                     {!! \App\Services\Assessment\LayoutRenderer::render($bundle) !!}
                     @if ($preview && ! empty($bundle['image_note']))
                         <p class="small text-muted" data-diagram-image-note>{{ $bundle['image_note'] }}</p>
@@ -62,11 +62,27 @@
                     @endif
                 @endif
 
-                @if (! empty($bundle['pool']))
+                @php
+                    $poolItems = is_array($bundle['pool'] ?? null) ? $bundle['pool'] : [];
+                    $poolMode = $bundle['settings']['pool_mode'] ?? 'text';
+                    $hasPoolText = false;
+                    foreach ($poolItems as $poolOpt) {
+                        if (trim(strip_tags((string) ($poolOpt['text'] ?? ''))) !== '') {
+                            $hasPoolText = true;
+                            break;
+                        }
+                    }
+                    $showPoolBox = $poolItems !== [] && $poolMode !== 'letters' && $hasPoolText;
+                    $poolLabel = trim((string) ($bundle['settings']['pool_label'] ?? ''));
+                    if ($poolLabel === '') {
+                        $poolLabel = 'List of Terms';
+                    }
+                @endphp
+                @if ($showPoolBox)
                     <div class="rs-at__pool">
-                        <strong>Pilihan:</strong>
+                        <strong>{{ $poolLabel }}</strong>
                         <ul class="list-unstyled mb-1">
-                            @foreach ($bundle['pool'] as $opt)
+                            @foreach ($poolItems as $opt)
                                 <li><strong>{{ $opt['letter'] }}.</strong> <span class="rs-rich">{!! $opt['text'] !!}</span></li>
                             @endforeach
                         </ul>
@@ -74,6 +90,8 @@
                             <small class="text-muted">Satu huruf boleh dipakai lebih dari sekali.</small>
                         @endif
                     </div>
+                @elseif ($poolItems !== [] && ! empty($bundle['settings']['options_reusable']))
+                    <p class="small text-muted mb-2">Satu huruf boleh dipakai lebih dari sekali.</p>
                 @endif
 
                 @if (! empty($bundle['settings']['answer_format']))

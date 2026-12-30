@@ -8,9 +8,11 @@ use App\Models\QuestionTopic;
 use App\Services\Assessment\AnswerNormalizer;
 use App\Services\Assessment\AudioUploads;
 use App\Services\Assessment\Catalog;
+use App\Services\Assessment\ImageUploads;
 use App\Services\Assessment\Layout\LayoutBuilder;
 use App\Services\Assessment\Layout\LayoutBuilders;
 use App\Support\HtmlSanitizer;
+use Illuminate\Contracts\Validation\Validator as ValidatorContract;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -41,6 +43,20 @@ class StoreAssessmentBundleRequest extends FormRequest
         abort_unless($topic->isAssessmentBank(), 404);
 
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $row = $this->row();
+        if (
+            $row !== null
+            && $row['mechanism'] === AssessmentItem::MECHANISM_MATCH
+            && $this->matchPoolMode() === 'letters'
+            && ! $this->filled('pool_count')
+            && is_array($this->input('pool'))
+        ) {
+            $this->merge(['pool_count' => count($this->input('pool'))]);
+        }
     }
 
     public function rules(): array
@@ -77,6 +93,7 @@ class StoreAssessmentBundleRequest extends FormRequest
             'instructions' => ['nullable', 'string', 'max:5000'],
             'passage' => [self::usesPassage($row) ? 'required' : 'nullable', 'string'],
             'image' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,gif', 'max:2048'],
+            'image_token' => ['nullable', 'string', 'max:64'],
             'remove_image' => ['nullable', 'boolean'],
             'audio_token' => ['nullable', 'string', 'max:64'],
             'audio_duration_sec' => ['nullable', 'integer', 'min:0', 'max:36000'],
@@ -125,12 +142,24 @@ class StoreAssessmentBundleRequest extends FormRequest
         }
 
         if ($mechanism === AssessmentItem::MECHANISM_MATCH) {
+            $poolMode = $this->matchPoolMode();
             $rules += [
                 'settings.options_reusable' => ['nullable', 'boolean'],
-                'pool' => ['required', 'array', 'min:2', 'max:26'],
-                'pool.*' => ['required', 'string', 'max:500'],
+                'settings.pool_mode' => ['nullable', Rule::in(['text', 'letters'])],
+                'settings.pool_label' => ['nullable', 'string', 'max:100'],
                 'items.*.correct' => ['required', 'string', 'size:1'],
             ];
+
+            if ($poolMode === 'letters') {
+                $rules += [
+                    'pool_count' => ['required', 'integer', 'min:2', 'max:26'],
+                ];
+            } else {
+                $rules += [
+                    'pool' => ['required', 'array', 'min:2', 'max:26'],
+                    'pool.*' => ['required', 'string', 'max:500'],
+                ];
+            }
         }
 
         if ($mechanism === AssessmentItem::MECHANISM_LETTERS) {
@@ -192,6 +221,12 @@ class StoreAssessmentBundleRequest extends FormRequest
             'pool.min' => 'Daftar pilihan bersama perlu minimal :min pilihan.',
             'pool.max' => 'Daftar pilihan bersama paling banyak :max pilihan.',
             'pool.*.required' => 'Setiap pilihan di daftar bersama harus diisi.',
+            'pool_count.required' => 'Pilih jumlah huruf pilihan bersama (minimal 2).',
+            'pool_count.integer' => 'Jumlah huruf pilihan bersama harus berupa angka.',
+            'pool_count.min' => 'Jumlah huruf pilihan bersama minimal :min.',
+            'pool_count.max' => 'Jumlah huruf pilihan bersama maksimal :max.',
+            'settings.pool_mode.in' => 'Mode daftar pilihan bersama tidak valid.',
+            'settings.pool_label.max' => 'Judul daftar pilihan maksimal :max karakter.',
             'items.*.word.required' => 'Kata jawaban butir :position wajib diisi.',
             'items.*.word.min' => 'Kata jawaban butir :position minimal :min huruf.',
             'items.*.word.max' => 'Kata jawaban butir :position maksimal :max huruf.',
@@ -264,6 +299,9 @@ class StoreAssessmentBundleRequest extends FormRequest
             if ($this->filled('audio_token') && self::usesAudio($row) && $this->audioPath() === null) {
                 $validator->errors()->add('audio_token', 'Audio tidak ditemukan atau sudah kedaluwarsa. Unggah ulang audionya.');
             }
+            if ($this->filled('image_token') && self::usesImage($row) && ! $this->hasFile('image') && $this->imagePath() === null) {
+                $validator->errors()->add('image_token', 'Gambar tidak ditemukan atau sudah kedaluwarsa. Unggah ulang gambarnya.');
+            }
             if (LayoutBuilder::hasDataImage($passage)) {
                 $validator->errors()->add('passage', 'Gambar harus diunggah lewat tombol gambar di editor, bukan ditempel langsung.');
             }
@@ -280,7 +318,10 @@ class StoreAssessmentBundleRequest extends FormRequest
                 }
             }
 
-            $poolLetters = self::letters(count((array) $this->input('pool', [])));
+            $poolCount = ($row['mechanism'] === AssessmentItem::MECHANISM_MATCH && $this->matchPoolMode() === 'letters')
+                ? (int) $this->input('pool_count', 0)
+                : count((array) $this->input('pool', []));
+            $poolLetters = self::letters($poolCount);
 
             foreach ($items as $i => $item) {
                 $n = $i + 1;
@@ -400,7 +441,11 @@ class StoreAssessmentBundleRequest extends FormRequest
             $settings['answer_format'] = $format === '' ? null : $format;
         }
         if ($mechanism === AssessmentItem::MECHANISM_MATCH) {
+            $poolMode = $this->matchPoolMode();
             $settings['options_reusable'] = $this->boolean('settings.options_reusable');
+            $settings['pool_mode'] = $poolMode;
+            $poolLabel = trim((string) $this->input('settings.pool_label', ''));
+            $settings['pool_label'] = $poolLabel === '' ? null : $poolLabel;
         }
         if ($mechanism === AssessmentItem::MECHANISM_WRITING) {
             $minWords = $this->input('settings.min_words');
@@ -429,12 +474,22 @@ class StoreAssessmentBundleRequest extends FormRequest
 
         $layout = $this->normalizedLayout($row);
 
+        $pool = null;
+        if ($mechanism === AssessmentItem::MECHANISM_MATCH) {
+            $pool = $this->matchPoolMode() === 'letters'
+                ? array_map(
+                    fn (string $letter) => ['letter' => $letter, 'text' => ''],
+                    self::letters((int) $this->input('pool_count', 0)),
+                )
+                : $this->letterRows((array) $this->input('pool'));
+        }
+
         $attributes = [
             'title' => trim($this->input('title')),
             'instructions' => $this->cleanOrNull($this->input('instructions')),
             'stimulus_type' => $row['stimulus'],
             'passage' => $passage,
-            'pool' => $mechanism === AssessmentItem::MECHANISM_MATCH ? $this->letterRows((array) $this->input('pool')) : null,
+            'pool' => $pool,
             'layout' => $layout,
             'settings' => $settings,
         ];
@@ -545,6 +600,37 @@ class StoreAssessmentBundleRequest extends FormRequest
         return AudioUploads::pathForToken($this->user()->id, $this->input('audio_token'));
     }
 
+    /**
+     * Path gambar sementara dari token unggahan, hanya bila token milik user ini (lihat ImageUploads).
+     */
+    public function imagePath(): ?string
+    {
+        return ImageUploads::pathForToken($this->user()->id, $this->input('image_token'));
+    }
+
+    protected function failedValidation(ValidatorContract $validator): void
+    {
+        $row = $this->row();
+        if (
+            ! $this->expectsJson()
+            && $row !== null
+            && self::usesImage($row)
+            && $this->hasFile('image')
+            && ! $validator->errors()->has('image')
+            && ! $this->filled('image_token')
+            && $this->user() !== null
+        ) {
+            $file = $this->file('image');
+            if ($file !== null && $file->isValid()) {
+                $token = ImageUploads::storeStaged($this->user()->id, $file);
+                $this->merge(['image_token' => $token]);
+                request()->merge(['image_token' => $token]);
+            }
+        }
+
+        parent::failedValidation($validator);
+    }
+
     public static function usesAudio(array $row): bool
     {
         return in_array($row['stimulus'], [AssessmentBundle::STIMULUS_AUDIO, AssessmentBundle::STIMULUS_AUDIO_IMAGE], true);
@@ -567,7 +653,7 @@ class StoreAssessmentBundleRequest extends FormRequest
     private function hasDiagramImage(): bool
     {
         $isDraftPreview = $this->routeIs('instructor.assessment-bank.bundles.preview');
-        if ($this->hasFile('image') || ($isDraftPreview && $this->boolean('image_selected'))) {
+        if ($this->hasFile('image') || $this->imagePath() !== null || ($isDraftPreview && $this->boolean('image_selected'))) {
             return true;
         }
 
@@ -619,6 +705,11 @@ class StoreAssessmentBundleRequest extends FormRequest
         $clean = HtmlSanitizer::clean($html);
 
         return $clean === '' ? null : $clean;
+    }
+
+    private function matchPoolMode(): string
+    {
+        return $this->input('settings.pool_mode') === 'letters' ? 'letters' : 'text';
     }
 
     private function layoutBuilder(?array $row): ?LayoutBuilder

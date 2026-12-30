@@ -62,8 +62,8 @@ return [
 
     'ielts.listening.matching' => [
         'exam' => 'ielts', 'sections' => ['listening'], 'name' => 'Matching',
-        'mechanism' => 'match', 'stimulus' => 'audio',
-        'description' => 'Peserta mencocokkan butir bernomor dengan daftar opsi berhuruf berdasarkan rekaman.',
+        'mechanism' => 'match', 'stimulus' => 'audio_image',
+        'description' => 'Peserta mencocokkan butir bernomor dengan daftar opsi berhuruf berdasarkan rekaman (mendukung gambar opsional).',
         'default_instructions' => 'Choose the correct letter from the list for each question.', // bukan kutipan resmi
         'default_settings' => [
             'options_reusable' => null, // tidak disebut sumber resmi
@@ -73,11 +73,12 @@ return [
 
     'ielts.listening.plan_map_diagram_labelling' => [
         'exam' => 'ielts', 'sections' => ['listening'], 'name' => 'Plan, Map, Diagram Labelling',
-        'mechanism' => 'match', 'stimulus' => 'audio_image', 'builder' => 'diagram_pins',
-        'description' => 'Peserta melabeli denah, peta, atau diagram dengan memilih jawaban dari daftar.',
+        'mechanism' => 'match', 'stimulus' => 'audio_image',
+        'description' => 'Peserta melabeli denah, peta, atau diagram yang sudah berhuruf (A-H) dengan memilih huruf jawaban.',
         'default_instructions' => 'Label the plan below. Choose the correct letter for each question.', // bukan kutipan resmi
         'default_settings' => [
             'options_reusable' => null, // tidak disebut sumber resmi
+            'pool_mode' => 'letters',
         ],
         'source_url' => $ieltsListening,
     ],
@@ -182,9 +183,19 @@ return [
         'variants' => ['academic'],
     ],
 
+    'ielts.reading.matching' => [
+        'exam' => 'ielts', 'sections' => ['reading'], 'name' => 'Matching',
+        'mechanism' => 'match', 'stimulus' => 'passage',
+        'description' => 'Peserta mencocokkan pernyataan atau butir soal dengan huruf paragraf (A-G) atau daftar pilihan (judul, ciri, akhir kalimat).',
+        'default_instructions' => 'Match each question with the correct letter from the passage or list below.', // bukan kutipan resmi
+        'default_settings' => ['options_reusable' => false],
+        'source_url' => $ieltsReadingAc,
+        'variants' => ['academic', 'general'],
+    ],
+
     'ielts.reading.matching_information' => [
         'exam' => 'ielts', 'sections' => ['reading'], 'name' => 'Matching Information',
-        'mechanism' => 'match', 'stimulus' => 'passage',
+        'mechanism' => 'match', 'stimulus' => 'passage', 'picker_hidden' => true,
         'description' => 'Peserta mencari paragraf yang memuat informasi tertentu; sebagian opsi tidak terpakai.',
         'default_instructions' => 'Which paragraph contains the following information? Choose the correct letter.', // bukan kutipan resmi
         // Opsi boleh dipakai ulang hanya bila instruksi menyebut.
@@ -195,7 +206,7 @@ return [
 
     'ielts.reading.matching_headings' => [
         'exam' => 'ielts', 'sections' => ['reading'], 'name' => 'Matching Headings',
-        'mechanism' => 'match', 'stimulus' => 'passage',
+        'mechanism' => 'match', 'stimulus' => 'passage', 'picker_hidden' => true,
         'description' => 'Peserta memilih judul yang tepat untuk tiap paragraf; jumlah judul selalu lebih banyak dari paragraf.',
         'default_instructions' => 'Choose the correct heading for each paragraph from the list of headings below.', // bukan kutipan resmi
         // Heading tidak pernah dipakai dua kali.
@@ -206,7 +217,7 @@ return [
 
     'ielts.reading.matching_features' => [
         'exam' => 'ielts', 'sections' => ['reading'], 'name' => 'Matching Features',
-        'mechanism' => 'match', 'stimulus' => 'passage',
+        'mechanism' => 'match', 'stimulus' => 'passage', 'picker_hidden' => true,
         'description' => 'Peserta mencocokkan pernyataan dengan daftar ciri (mis. nama orang); opsi boleh tidak terpakai.',
         'default_instructions' => 'Match each statement with the correct option from the list. Choose the correct letter.', // bukan kutipan resmi
         // Opsi boleh dipakai ulang hanya bila instruksi menyebut.
@@ -217,7 +228,7 @@ return [
 
     'ielts.reading.matching_sentence_endings' => [
         'exam' => 'ielts', 'sections' => ['reading'], 'name' => 'Matching Sentence Endings',
-        'mechanism' => 'match', 'stimulus' => 'passage',
+        'mechanism' => 'match', 'stimulus' => 'passage', 'picker_hidden' => true,
         'description' => 'Peserta memilih akhir kalimat yang tepat; pilihan akhir kalimat lebih banyak dari awal kalimat.',
         'default_instructions' => 'Complete each sentence with the correct ending from the list below.', // bukan kutipan resmi
         'default_settings' => ['options_reusable' => false],

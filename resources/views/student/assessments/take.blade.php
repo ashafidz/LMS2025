@@ -90,6 +90,21 @@
 
                             @foreach ($payload['parts'] as $part)
                                 <section class="rs-at__part" data-part-id="{{ $part['id'] }}" data-part-title="Part {{ $loop->iteration }}: {{ $part['title'] }}" hidden>
+                                    @if (! empty($part['has_audio']))
+                                        <div class="card mb-3">
+                                            <div class="card-body py-3">
+                                                <div class="small font-weight-bold text-muted mb-2">Audio Bersama {{ $part['title'] }}</div>
+                                                <div class="rs-at__audio mb-0" data-audio-part="{{ $part['id'] }}" data-start-url="{{ $part['audio_start_url'] }}" data-played="{{ ! empty($part['audio_played']) ? '1' : '0' }}">
+                                                    <button type="button" class="btn btn-primary btn-sm" data-audio-play>Putar audio</button>
+                                                    <span class="small text-muted" data-audio-status>
+                                                        {{ $isExam ? 'Audio hanya bisa diputar satu kali, tanpa jeda.' : '' }}
+                                                    </span>
+                                                    <audio preload="none" playsinline data-audio-el></audio>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endif
+
                                     @foreach ($part['bundles'] as $bundle)
                                         @include('student.assessments.partials._bundle', ['bundle' => $bundle, 'isExam' => $isExam])
                                     @endforeach

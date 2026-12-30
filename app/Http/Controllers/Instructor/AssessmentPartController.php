@@ -7,6 +7,7 @@ use App\Models\Assessment;
 use App\Models\AssessmentBundle;
 use App\Models\AssessmentItem;
 use App\Models\AssessmentPart;
+use App\Services\Assessment\AudioUploads;
 use App\Services\Assessment\Catalog;
 use App\Services\Assessment\Numbering;
 use App\Services\Assessment\Profiles;
@@ -18,9 +19,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Kelola Soal Assessment: part (urutan, judul, menit), bundle dari Bank Soal Assessment per part, tabel konversi.
@@ -158,13 +161,59 @@ class AssessmentPartController extends Controller
         $validated = $request->validate($this->partRules($isCustom));
 
         $attributes = ['time_limit_minutes' => $validated['time_limit_minutes'] ?? null];
+        $nextSection = $part->section;
         if ($isCustom && ! $assessment->attempts()->exists()) {
             $attributes['title'] = $validated['title'];
             $attributes['section'] = $validated['section'];
+            $nextSection = $validated['section'];
         }
+
+        $token = $validated['audio_token'] ?? null;
+        if ($nextSection !== 'listening') {
+            if ($part->audio_path) {
+                $attributes['audio_path'] = null;
+                $attributes['audio_duration_sec'] = null;
+            }
+        } elseif (is_string($token) && $token !== '') {
+            $path = AudioUploads::pathForToken((int) Auth::id(), $token);
+            if ($path === null) {
+                throw ValidationException::withMessages([
+                    'audio_token' => 'Audio belum selesai diunggah atau sudah kedaluwarsa. Pilih file lagi.',
+                ]);
+            }
+            AudioUploads::forgetToken($token);
+            $attributes['audio_path'] = $path;
+            $duration = $validated['audio_duration_sec'] ?? null;
+            $attributes['audio_duration_sec'] = $duration === null || $duration === '' ? null : (int) $duration;
+        } elseif ($request->boolean('remove_audio')) {
+            $attributes['audio_path'] = null;
+            $attributes['audio_duration_sec'] = null;
+        }
+
         $part->update($attributes);
 
         return $this->backToManage($assessment, 'Part diperbarui.', $part);
+    }
+
+    /**
+     * Putar audio bersama milik part untuk instructor (pratinjau dan halaman Kelola Soal).
+     */
+    public function audio(Assessment $assessment, AssessmentPart $part): BinaryFileResponse
+    {
+        $this->authorizePart($assessment, $part);
+
+        $path = $part->audio_path;
+        $disk = Storage::disk(AudioUploads::DISK);
+        abort_unless($path && $disk->exists($path), 404);
+
+        $mime = str_ends_with(strtolower($path), '.m4a') ? 'audio/mp4' : 'audio/mpeg';
+        $response = response()->file($disk->path($path), [
+            'Content-Type' => $mime,
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
     }
 
     public function destroyPart(Assessment $assessment, AssessmentPart $part): RedirectResponse
@@ -361,7 +410,12 @@ class AssessmentPartController extends Controller
      */
     private function partRules(bool $isCustom): array
     {
-        $rules = ['time_limit_minutes' => 'nullable|integer|min:1|max:600'];
+        $rules = [
+            'time_limit_minutes' => 'nullable|integer|min:1|max:600',
+            'audio_token' => 'nullable|string|max:64',
+            'audio_duration_sec' => 'nullable|integer|min:1|max:86400',
+            'remove_audio' => 'nullable|boolean',
+        ];
 
         if ($isCustom) {
             $rules['title'] = 'required|string|max:100';

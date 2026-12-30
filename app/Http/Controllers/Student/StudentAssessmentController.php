@@ -9,6 +9,7 @@ use App\Models\AssessmentAudioPlay;
 use App\Models\AssessmentBundle;
 use App\Models\AssessmentItem;
 use App\Models\AssessmentPart;
+use App\Models\AssessmentPartAudioPlay;
 use App\Models\Lesson;
 use App\Services\Assessment\AssessmentResultService;
 use App\Services\Assessment\AttemptException;
@@ -212,11 +213,39 @@ class StudentAssessmentController extends Controller
         abort_unless($attempt->status === AssessmentAttempt::STATUS_IN_PROGRESS, 403);
         abort_unless(AudioGate::canStream($attempt, $bundle), 404);
 
-        $disk = Storage::disk(AudioUploads::DISK);
-        abort_unless($disk->exists($bundle->audio_path), 404);
+        return $this->streamAudioFile((string) $bundle->audio_path);
+    }
 
-        $mime = str_ends_with(strtolower($bundle->audio_path), '.m4a') ? 'audio/mp4' : 'audio/mpeg';
-        $response = response()->file($disk->path($bundle->audio_path), [
+    public function startPartAudio(AssessmentAttempt $attempt, AssessmentPart $part): JsonResponse
+    {
+        $this->authorizeAttempt($attempt);
+
+        try {
+            return response()->json(AudioGate::startPart($attempt, $part));
+        } catch (AttemptException $e) {
+            return $this->jsonError($e, $attempt);
+        }
+    }
+
+    /**
+     * File audio bersama level part (route bertanda tangan). Range ditangani BinaryFileResponse.
+     */
+    public function playPartAudio(AssessmentAttempt $attempt, AssessmentPart $part): BinaryFileResponse
+    {
+        $this->authorizeAttempt($attempt);
+        abort_unless($attempt->status === AssessmentAttempt::STATUS_IN_PROGRESS, 403);
+        abort_unless(AudioGate::canStreamPart($attempt, $part), 404);
+
+        return $this->streamAudioFile((string) $part->audio_path);
+    }
+
+    private function streamAudioFile(string $path): BinaryFileResponse
+    {
+        $disk = Storage::disk(AudioUploads::DISK);
+        abort_unless($path !== '' && $disk->exists($path), 404);
+
+        $mime = str_ends_with(strtolower($path), '.m4a') ? 'audio/mp4' : 'audio/mpeg';
+        $response = response()->file($disk->path($path), [
             'Content-Type' => $mime,
             'X-Content-Type-Options' => 'nosniff',
         ]);
@@ -340,10 +369,14 @@ class StudentAssessmentController extends Controller
         $played = $assessment->kind === Assessment::KIND_EXAM
             ? AssessmentAudioPlay::where('attempt_id', $attempt->id)->pluck('bundle_id')->all()
             : [];
+        $playedParts = $assessment->kind === Assessment::KIND_EXAM
+            ? AssessmentPartAudioPlay::where('attempt_id', $attempt->id)->pluck('part_id')->all()
+            : [];
         $seen = [];
 
-        $parts = $assessment->parts->map(function (AssessmentPart $part) use ($attempt, $numbers, $played, &$seen) {
-            $bundles = $part->bundles->map(function (AssessmentBundle $bundle) use ($attempt, $numbers, $played, &$seen) {
+        $parts = $assessment->parts->map(function (AssessmentPart $part) use ($attempt, $numbers, $played, $playedParts, &$seen) {
+            $partHasAudio = (bool) $part->audio_path;
+            $bundles = $part->bundles->map(function (AssessmentBundle $bundle) use ($attempt, $numbers, $played, $partHasAudio, &$seen) {
                 $items = [];
                 foreach ($bundle->items as $item) {
                     if (isset($seen[$item->id])) {
@@ -353,7 +386,17 @@ class StudentAssessmentController extends Controller
                     $items[] = $item;
                 }
 
-                return BundleView::bundle($bundle, $items, $numbers) + [
+                $view = BundleView::bundle($bundle, $items, $numbers);
+                if ($partHasAudio) {
+                    $view['has_audio'] = false;
+
+                    return $view + [
+                        'audio_start_url' => null,
+                        'audio_played' => false,
+                    ];
+                }
+
+                return $view + [
                     'audio_start_url' => $bundle->audio_path ? route('student.assessment.audio.start', [$attempt, $bundle]) : null,
                     'audio_played' => in_array($bundle->id, $played),
                 ];
@@ -365,6 +408,9 @@ class StudentAssessmentController extends Controller
                 'title' => $part->title,
                 'position' => $part->position,
                 'time_limit_minutes' => $part->time_limit_minutes,
+                'has_audio' => $partHasAudio,
+                'audio_start_url' => $partHasAudio ? route('student.assessment.part.audio.start', [$attempt, $part]) : null,
+                'audio_played' => $partHasAudio && in_array($part->id, $playedParts, true),
                 'enter_url' => route('student.assessment.part.enter', [$attempt, $part->id]),
                 'finish_url' => route('student.assessment.part.finish', [$attempt, $part->id]),
                 'bundles' => $bundles,

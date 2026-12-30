@@ -81,20 +81,13 @@ class DiagramPinsBuilderTest extends TestCase
             'section' => 'listening',
             'catalog_key' => 'ielts.listening.plan_map_diagram_labelling',
             'title' => 'Community Park Map',
-            'instructions' => 'Label the map below. Choose the correct letter.',
+            'instructions' => 'Label the map below. Choose the correct letter, A-H.',
             'image' => UploadedFile::fake()->image('park-map.png', 600, 400),
-            'pool' => ['Car Park', 'Information Desk', 'Cafe'],
-            'settings' => ['options_reusable' => false],
-            'layout' => [
-                'type' => 'diagram_pins',
-                'pins' => [
-                    ['x' => 15.25, 'y' => 80.5],
-                    ['x' => 64.75, 'y' => 30.0],
-                ],
-            ],
+            'pool_count' => 8,
+            'settings' => ['options_reusable' => false, 'pool_mode' => 'letters'],
             'items' => [
-                ['prompt' => 'South gate area', 'correct' => 'A', 'explanation' => 'Dekat pintu selatan.'],
-                ['prompt' => '', 'correct' => 'C', 'explanation' => null],
+                ['prompt' => 'Bird hide', 'correct' => 'A', 'explanation' => 'Dekat pintu selatan.'],
+                ['prompt' => 'Rest area', 'correct' => 'H', 'explanation' => null],
             ],
         ], $extra);
     }
@@ -199,7 +192,7 @@ class DiagramPinsBuilderTest extends TestCase
         $this->assertSame('2.00', $attempt->max_points);
     }
 
-    public function test_listening_plan_map_diagram_labelling_stores_pins_and_grades_match(): void
+    public function test_listening_plan_map_diagram_labelling_works_without_pins_in_letters_mode_and_grades(): void
     {
         Storage::fake('public');
 
@@ -211,9 +204,9 @@ class DiagramPinsBuilderTest extends TestCase
         $this->assertSame(AssessmentBundle::STIMULUS_AUDIO_IMAGE, $bundle->stimulus_type);
         $this->assertNull($bundle->passage);
         $this->assertNotNull($bundle->image_path);
-        $this->assertCount(3, $bundle->pool);
-        $this->assertSame('diagram_pins', $bundle->layout['type']);
-        $this->assertCount(2, $bundle->layout['pins']);
+        $this->assertCount(8, $bundle->pool);
+        $this->assertSame('letters', $bundle->settings['pool_mode']);
+        $this->assertNull($bundle->layout);
 
         $assessment = $this->attachToEnrolledAssessment($bundle);
         $this->asStudent()->post(route('student.assessment.begin', $assessment))->assertRedirect();
@@ -224,10 +217,10 @@ class DiagramPinsBuilderTest extends TestCase
             ->get(route('student.assessment.take', $attempt))
             ->assertOk()
             ->assertDontSee('class="card rs-at__bundle rs-at__bundle--split"', false)
-            ->assertSee('rs-at__diagram', false)
-            ->assertSee('rs-at__pool', false)
+            ->assertDontSee('data-diagram-img', false)
+            ->assertDontSee('<div class="rs-at__pool">', false)
             ->assertSee('rs-at__select', false)
-            ->assertSee('data-pin-for="'.$bundle->items[0]->id.'"', false);
+            ->assertSee('<option value="H">H</option>', false);
 
         $this->asStudent()
             ->postJson(route('student.assessment.part.enter', [$attempt, $part]))
@@ -237,7 +230,7 @@ class DiagramPinsBuilderTest extends TestCase
             ->patchJson(route('student.assessment.answers', $attempt), [
                 'answers' => [
                     $bundle->items[0]->id => 'A',
-                    $bundle->items[1]->id => 'C',
+                    $bundle->items[1]->id => 'H',
                 ],
             ])
             ->assertOk();
@@ -249,6 +242,50 @@ class DiagramPinsBuilderTest extends TestCase
         $attempt->refresh();
         $this->assertSame('2.00', $attempt->total_points);
         $this->assertSame('2.00', $attempt->max_points);
+    }
+
+    public function test_legacy_listening_plan_map_with_diagram_pins_in_database_still_renders_pins(): void
+    {
+        Storage::fake('public');
+
+        $bundle = AssessmentBundle::factory()->create([
+            'topic_id' => $this->topic->id,
+            'exam' => 'ielts',
+            'section' => 'listening',
+            'catalog_key' => 'ielts.listening.plan_map_diagram_labelling',
+            'title' => 'Legacy Pin Map',
+            'stimulus_type' => AssessmentBundle::STIMULUS_AUDIO_IMAGE,
+            'image_path' => 'assessment-images/legacy.png',
+            'pool' => [
+                ['letter' => 'A', 'text' => 'Car Park'],
+                ['letter' => 'B', 'text' => 'Cafe'],
+            ],
+            'layout' => [
+                'type' => 'diagram_pins',
+                'pins' => [
+                    ['x' => 15.25, 'y' => 80.5],
+                ],
+            ],
+            'settings' => ['options_reusable' => false],
+        ]);
+        $item = $bundle->items()->create([
+            'position' => 1,
+            'mechanism' => 'match',
+            'prompt' => 'South gate area',
+            'answer' => ['correct' => 'A'],
+            'points' => 1,
+        ]);
+
+        $assessment = $this->attachToEnrolledAssessment($bundle);
+        $this->asStudent()->post(route('student.assessment.begin', $assessment))->assertRedirect();
+        $attempt = AssessmentAttempt::sole();
+
+        $this->asStudent()
+            ->get(route('student.assessment.take', $attempt))
+            ->assertOk()
+            ->assertSee('rs-at__diagram', false)
+            ->assertSee('data-pin-for="'.$item->id.'"', false)
+            ->assertSee('List of Terms');
     }
 
     public function test_validation_rejects_missing_image_or_passage_and_remove_image_without_replacement(): void
@@ -267,13 +304,6 @@ class DiagramPinsBuilderTest extends TestCase
         $this->asInstructor()
             ->post(route('instructor.assessment-bank.bundles.store', $this->topic), $noPassage)
             ->assertSessionHasErrors('passage');
-
-        // Missing image on store (listening plan_map_diagram_labelling)
-        $noMap = $this->listeningLabellingPayload();
-        unset($noMap['image']);
-        $this->asInstructor()
-            ->post(route('instructor.assessment-bank.bundles.store', $this->topic), $noMap)
-            ->assertSessionHasErrors('image');
 
         // Store valid bundle, then test update rules
         $this->asInstructor()

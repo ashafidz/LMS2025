@@ -17,6 +17,8 @@ class AssessmentPart extends Model
         'title',
         'position',
         'time_limit_minutes',
+        'audio_path',
+        'audio_duration_sec',
     ];
 
     protected function casts(): array
@@ -24,6 +26,7 @@ class AssessmentPart extends Model
         return [
             'position' => 'integer',
             'time_limit_minutes' => 'integer',
+            'audio_duration_sec' => 'integer',
         ];
     }
 

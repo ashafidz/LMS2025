@@ -92,4 +92,9 @@ class AssessmentAttempt extends Model
     {
         return $this->hasMany(AssessmentAudioPlay::class, 'attempt_id');
     }
+
+    public function partAudioPlays(): HasMany
+    {
+        return $this->hasMany(AssessmentPartAudioPlay::class, 'attempt_id');
+    }
 }

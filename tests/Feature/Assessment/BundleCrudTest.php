@@ -106,7 +106,13 @@ class BundleCrudTest extends TestCase
 
         $this->as($this->instructor)
             ->get(route('instructor.assessment-bank.bundles.create', [$this->topic, 'exam' => 'ielts', 'section' => 'reading']))
-            ->assertOk()->assertSee('Matching Headings')->assertSee('ielts.org', false);
+            ->assertOk()
+            ->assertSee('Matching')
+            ->assertDontSee('Matching Headings')
+            ->assertDontSee('Matching Information')
+            ->assertDontSee('Matching Features')
+            ->assertDontSee('Matching Sentence Endings')
+            ->assertSee('ielts.org', false);
 
         $this->as($this->instructor)
             ->get(route('instructor.assessment-bank.bundles.create', [$this->topic, 'exam' => 'ielts', 'section' => 'reading', 'type' => 'ielts.reading.matching_headings']))

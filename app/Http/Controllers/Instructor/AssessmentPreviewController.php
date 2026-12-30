@@ -99,6 +99,7 @@ class AssessmentPreviewController extends Controller
         $items = [];
         $seen = [];
         foreach ($assessment->parts as $i => $part) {
+            $partHasAudio = (bool) $part->audio_path;
             $bundles = [];
             foreach ($part->bundles as $bundle) {
                 $own = [];
@@ -109,10 +110,18 @@ class AssessmentPreviewController extends Controller
                         $items[] = $item;
                     }
                 }
-                $bundles[] = BundleView::bundle($bundle, $own, $numbers) + $this->savedMedia($bundle);
+                $view = BundleView::bundle($bundle, $own, $numbers) + $this->savedMedia($bundle);
+                if ($partHasAudio) {
+                    $view['has_audio'] = false;
+                    $view['audio_url'] = null;
+                    $view['audio_note'] = null;
+                }
+                $bundles[] = $view;
             }
             $parts[] = [
                 'title' => 'Part '.($i + 1).': '.$part->title.' ('.($part->time_limit_minutes ? $part->time_limit_minutes.' menit' : 'tanpa batas waktu').')',
+                'has_audio' => $partHasAudio,
+                'audio_url' => $partHasAudio ? route('instructor.assessments.parts.audio', [$assessment, $part]) : null,
                 'bundles' => $bundles,
             ];
         }
@@ -202,8 +211,9 @@ class AssessmentPreviewController extends Controller
         $media = ['has_audio' => false, 'audio_url' => null, 'audio_note' => null, 'image_url' => null, 'image_note' => null];
 
         if (StoreAssessmentBundleRequest::usesAudio($row)) {
-            if ($request->filled('audio_token')) {
-                $media['audio_note'] = 'Audio baru sudah diunggah dan bisa diputar di pratinjau setelah bundle disimpan.';
+            if ($request->filled('audio_token') && $request->audioPath() !== null) {
+                $media['has_audio'] = true;
+                $media['audio_url'] = route('instructor.assessment-audio.uploads.staged', ['token' => (string) $request->input('audio_token')]);
             } elseif ($saved?->audio_path && ! $request->boolean('remove_audio')) {
                 $media['has_audio'] = true;
                 $media['audio_url'] = route('instructor.assessment-bank.bundles.audio', $saved);
@@ -213,7 +223,9 @@ class AssessmentPreviewController extends Controller
         }
 
         if (StoreAssessmentBundleRequest::usesImage($row)) {
-            if ($request->boolean('image_selected')) {
+            if ($request->filled('image_token') && $request->imagePath() !== null) {
+                $media['image_url'] = route('instructor.assessment-images.uploads.staged', ['token' => (string) $request->input('image_token')]);
+            } elseif ($request->boolean('image_selected')) {
                 $media['image_note'] = 'Gambar baru tampil di pratinjau setelah bundle disimpan.';
             } elseif ($saved?->image_path && ! $request->boolean('remove_image')) {
                 $media['image_url'] = Storage::disk('public')->url($saved->image_path);

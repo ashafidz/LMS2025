@@ -3,7 +3,9 @@
 @include('instructor.assessments.preview._assets')
 
 @php
+    use App\Services\Assessment\AudioUploads;
     use App\Services\Assessment\Catalog;
+    use App\Services\Assessment\ImageUploads;
 
     $isEdit = $bundle !== null;
     $mechanism = $row['mechanism'];
@@ -15,6 +17,14 @@
     $hasImage = in_array($row['stimulus'], ['image', 'audio_image', 'passage_image'], true);
     $hasAudio = in_array($row['stimulus'], ['audio', 'audio_image'], true);
     $typeLabel = Catalog::label($exam, $section, $row['key']);
+    $stagedAudioToken = old('audio_token');
+    $stagedAudioMeta = is_string($stagedAudioToken) && $stagedAudioToken !== ''
+        ? AudioUploads::metaForToken((int) auth()->id(), $stagedAudioToken)
+        : null;
+    $stagedImageToken = old('image_token');
+    $stagedImageMeta = is_string($stagedImageToken) && $stagedImageToken !== ''
+        ? ImageUploads::metaForToken((int) auth()->id(), $stagedImageToken)
+        : null;
 @endphp
 
 @if ($builder !== null)
@@ -64,7 +74,7 @@
                 @if ($errors->any())
                     <div class="alert alert-danger">
                         <ul class="mb-0">
-                            @foreach ($errors->all() as $error)
+                            @foreach (array_unique($errors->all()) as $error)
                                 <li>{{ $error }}</li>
                             @endforeach
                         </ul>
@@ -161,21 +171,25 @@
                                         @endunless
                                     @else
                                         <input type="file" id="audio_file" class="form-control" accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a">
-                                        <input type="hidden" name="audio_token" value="{{ old('audio_token') }}" data-audio-token>
+                                        <input type="hidden" name="audio_token" value="{{ $stagedAudioMeta ? $stagedAudioToken : '' }}" data-audio-token>
                                         <input type="hidden" name="audio_duration_sec" value="{{ old('audio_duration_sec') }}" data-audio-duration>
                                         <div class="progress mt-2" style="height: 1.25rem" data-audio-progress hidden>
                                             <div class="progress-bar" role="progressbar" style="width: 0%" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0%</div>
                                         </div>
-                                        <div class="small mt-1" data-audio-status aria-live="polite">{{ old('audio_token') ? 'Audio baru sudah diunggah dan akan dipakai saat bundle disimpan.' : '' }}</div>
+                                        <div class="small mt-1 {{ $stagedAudioMeta ? 'text-success' : '' }}" data-audio-status aria-live="polite">
+                                            @if ($stagedAudioMeta)
+                                                Audio baru sudah diunggah{{ $stagedAudioMeta['name'] ? ' ('.$stagedAudioMeta['name'].')' : '' }} dan tetap tersimpan. Simpan bundle untuk memakainya.
+                                            @endif
+                                        </div>
                                         <button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-audio-cancel hidden>Batalkan unggahan</button>
-                                        <audio controls preload="metadata" class="mt-2" style="width: 100%" data-audio-preview hidden></audio>
+                                        <audio controls preload="metadata" class="mt-2" style="width: 100%" data-audio-preview @if ($stagedAudioMeta) src="{{ route('instructor.assessment-audio.uploads.staged', ['token' => $stagedAudioToken]) }}" @else hidden @endif></audio>
                                         <small class="form-text text-muted">MP3 atau M4A, maksimal 50 MB. File diunggah bertahap; tunggu sampai selesai sebelum menyimpan.{{ $bundle?->audio_path ? ' File baru menggantikan audio yang ada.' : '' }}</small>
                                     @endif
                                 </div>
                             @endif
 
                             @if ($hasImage)
-                                <div class="form-group">
+                                <div class="form-group" @unless ($locked) data-image-upload data-upload-url="{{ route('instructor.assessment-images.uploads.store') }}" @endunless>
                                     <label for="image">Gambar (denah, peta, atau diagram)</label>
                                     @if ($bundle?->image_path)
                                         <div class="mb-2">
@@ -187,6 +201,16 @@
                                         </div>
                                     @endif
                                     <input type="file" name="image" id="image" class="form-control" accept="image/jpeg,image/png,image/gif" @disabled($locked)>
+                                    <input type="hidden" name="image_token" value="{{ $stagedImageMeta ? $stagedImageToken : '' }}" data-image-token>
+                                    <div class="small mt-1 {{ $stagedImageMeta ? 'text-success' : '' }}" data-image-status aria-live="polite">
+                                        @if ($stagedImageMeta)
+                                            Gambar baru sudah diunggah{{ $stagedImageMeta['name'] ? ' ('.$stagedImageMeta['name'].')' : '' }} dan tetap tersimpan. Simpan bundle untuk memakainya.
+                                        @endif
+                                    </div>
+                                    <div class="mt-2" data-image-preview-wrap @unless ($stagedImageMeta) hidden @endunless>
+                                        <img data-image-preview alt="Pratinjau gambar baru" style="max-width: 100%; max-height: 320px;"
+                                             @if ($stagedImageMeta) src="{{ route('instructor.assessment-images.uploads.staged', ['token' => $stagedImageToken]) }}" @endif>
+                                    </div>
                                     <small class="form-text text-muted">JPG, PNG, atau GIF, maksimal 2 MB.</small>
                                 </div>
                             @endif
@@ -219,13 +243,53 @@
                     @endif
 
                     @if ($mechanism === 'match')
+                        @php
+                            $poolMode = old('settings.pool_mode', $settings['pool_mode'] ?? 'text');
+                            $poolCount = (int) old('pool_count', count($bundle?->pool ?? []) ?: ($poolMode === 'letters' ? 8 : 3));
+                            $poolCount = max(2, min(26, $poolCount));
+                            $poolLabel = old('settings.pool_label', $settings['pool_label'] ?? '');
+                        @endphp
                         <div class="card">
                             <div class="card-header">
                                 <h5>Daftar pilihan bersama</h5>
                                 <span>Semua butir memilih huruf dari daftar ini.</span>
                             </div>
                             <div class="card-block">
-                                <div id="bundle-pool"></div>
+                                <div class="form-group">
+                                    <label class="d-block">Mode pilihan</label>
+                                    <div class="form-check">
+                                        <input type="radio" name="settings[pool_mode]" value="text" id="pool_mode_text" class="form-check-input"
+                                               @checked($poolMode !== 'letters') @disabled($locked)>
+                                        <label for="pool_mode_text" class="form-check-label">Daftar pilihan dengan teks (mis. List of Terms / List of Headings)</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input type="radio" name="settings[pool_mode]" value="letters" id="pool_mode_letters" class="form-check-input"
+                                               @checked($poolMode === 'letters') @disabled($locked)>
+                                        <label for="pool_mode_letters" class="form-check-label">Huruf saja (A-H, tanpa daftar teks - cocok untuk peta berhuruf atau paragraf bacaan A-G)</label>
+                                    </div>
+                                </div>
+
+                                <div id="bundle-pool-letters-wrap" class="form-group" @if ($poolMode !== 'letters') hidden @endif>
+                                    <label for="bundle-pool-count">Rentang huruf pilihan</label>
+                                    <select name="pool_count" id="bundle-pool-count" class="form-control no-select2" style="max-width: 14rem" @disabled($locked || $poolMode !== 'letters')>
+                                        @for ($n = 2; $n <= 26; $n++)
+                                            <option value="{{ $n }}" @selected($poolCount === $n)>A - {{ chr(64 + $n) }} ({{ $n }} huruf)</option>
+                                        @endfor
+                                    </select>
+                                    <small class="form-text text-muted">Kotak daftar teks tidak akan ditampilkan ke siswa; siswa langsung memilih huruf dari dropdown.</small>
+                                </div>
+
+                                <div id="bundle-pool-text-wrap" @if ($poolMode === 'letters') hidden @endif>
+                                    <div class="form-group">
+                                        <label for="settings_pool_label">Judul daftar pilihan (opsional)</label>
+                                        <input type="text" name="settings[pool_label]" id="settings_pool_label" class="form-control" style="max-width: 22rem" maxlength="100"
+                                               placeholder="List of Terms"
+                                               value="{{ $poolLabel }}" @disabled($locked || $poolMode === 'letters')>
+                                        <small class="form-text text-muted">Kosongkan untuk memakai judul bawaan "List of Terms". Bisa diubah mis. "List of Headings" atau "List of People".</small>
+                                    </div>
+                                    <div id="bundle-pool"></div>
+                                </div>
+
                                 <div class="form-check mt-3">
                                     <input type="hidden" name="settings[options_reusable]" value="0">
                                     <input type="checkbox" name="settings[options_reusable]" value="1" id="options_reusable" class="form-check-input"
@@ -459,5 +523,8 @@
 <script src="{{ asset('js/assessment-bundle-editor.js') }}"></script>
 @if ($hasAudio && ! $locked)
     <script src="{{ asset('js/assessment-audio-upload.js') }}"></script>
+@endif
+@if ($hasImage && ! $locked)
+    <script src="{{ asset('js/assessment-image-upload.js') }}"></script>
 @endif
 @endpush

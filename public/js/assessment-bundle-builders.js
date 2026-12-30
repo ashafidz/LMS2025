@@ -1594,6 +1594,12 @@
         if (removeImageCheckbox) {
             removeImageCheckbox.addEventListener('change', syncCanvasImage);
         }
+        form.addEventListener('bundle:image-staged', function (ev) {
+            if (ev && ev.detail && ev.detail.url) {
+                state.imageUrl = ev.detail.url;
+                syncCanvasImage();
+            }
+        });
         if (isMatch) {
             form.addEventListener('bundle:pool-change', function () {
                 collectPinRows();

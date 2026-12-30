@@ -18,7 +18,7 @@ class BundleView
 {
     /** Pengaturan bundle yang boleh tampil ke siswa. */
     private const PUBLIC_SETTINGS = [
-        'options_reusable', 'max_words', 'answer_format', 'options_audio_only',
+        'options_reusable', 'pool_mode', 'pool_label', 'max_words', 'answer_format', 'options_audio_only',
         'preset', 'task_kind', 'min_words', 'highlight_segments', 'required_points',
     ];
 
@@ -215,10 +215,15 @@ class BundleView
                         'choose' => 2,
                     ]),
                 ],
-                AssessmentItem::MECHANISM_MATCH => [
-                    $item(1, 'Paragraph A'),
-                    $item(2, 'Paragraph B'),
-                ],
+                AssessmentItem::MECHANISM_MATCH => ($row['default_settings']['pool_mode'] ?? 'text') === 'letters'
+                    ? [
+                        $item(1, 'Bird hide'),
+                        $item(2, 'Rest area'),
+                    ]
+                    : [
+                        $item(1, 'Reference to new farming tools'),
+                        $item(2, 'Cost of moving goods before the railway'),
+                    ],
                 AssessmentItem::MECHANISM_LETTERS => [
                     $item(1, '', ['shown_prefix' => 'envi', 'missing_count' => 7]),
                     $item(2, '', ['shown_prefix' => 'cli', 'missing_count' => 4]),
@@ -256,7 +261,15 @@ class BundleView
         }
 
         if ($mechanism === AssessmentItem::MECHANISM_MATCH) {
-            $pool = $letters(['A new way of farming', 'The cost of transport', 'Early history of the town', 'Plans for the future']);
+            if (($row['default_settings']['pool_mode'] ?? 'text') === 'letters') {
+                $settings['pool_mode'] = 'letters';
+                $pool = array_map(
+                    fn (int $i) => ['letter' => chr(65 + $i), 'text' => ''],
+                    range(0, 7),
+                );
+            } else {
+                $pool = $letters(['A new way of farming', 'The cost of transport', 'Early history of the town', 'Plans for the future']);
+            }
         }
         if ($mechanism === AssessmentItem::MECHANISM_FILL && $settings === []) {
             $settings = ['max_words' => 2, 'answer_format' => 'NO MORE THAN TWO WORDS'];

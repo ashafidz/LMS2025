@@ -123,6 +123,19 @@ class Catalog
     }
 
     /**
+     * Tipe yang tampil di halaman pemilih tipe bundle baru (menyembunyikan key lama bertanda picker_hidden).
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function pickerFor(string $exam, string $section): array
+    {
+        return array_filter(
+            self::editableFor($exam, $section),
+            fn (array $row) => empty($row['picker_hidden']),
+        );
+    }
+
+    /**
      * Ujian di pemilih tipe: ujian di katalog yang punya tipe editable, ditambah "custom".
      *
      * @return list<string>

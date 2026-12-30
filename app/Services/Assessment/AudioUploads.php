@@ -71,12 +71,42 @@ class AudioUploads
     /**
      * Token sekali pakai yang menunjuk file audio jadi, terikat ke user pengunggah.
      */
-    public static function issueToken(int $userId, string $path): string
+    public static function issueToken(int $userId, string $path, ?string $name = null): string
     {
         $token = Str::random(40);
-        Cache::put(self::tokenKey($token), ['user_id' => $userId, 'path' => $path], self::TTL_SECONDS);
+        Cache::put(self::tokenKey($token), [
+            'user_id' => $userId,
+            'path' => $path,
+            'name' => $name,
+        ], self::TTL_SECONDS);
 
         return $token;
+    }
+
+    /**
+     * Meta audio dari token, hanya bila token milik user ini dan filenya masih ada.
+     *
+     * @return array{path: string, name: ?string}|null
+     */
+    public static function metaForToken(int $userId, ?string $token): ?array
+    {
+        if (! is_string($token) || $token === '') {
+            return null;
+        }
+
+        $data = Cache::get(self::tokenKey($token));
+        if (! is_array($data) || (int) ($data['user_id'] ?? 0) !== $userId || empty($data['path'])) {
+            return null;
+        }
+
+        if (! Storage::disk(self::DISK)->exists($data['path'])) {
+            return null;
+        }
+
+        return [
+            'path' => (string) $data['path'],
+            'name' => isset($data['name']) && is_string($data['name']) && $data['name'] !== '' ? $data['name'] : null,
+        ];
     }
 
     /**
@@ -84,16 +114,7 @@ class AudioUploads
      */
     public static function pathForToken(int $userId, ?string $token): ?string
     {
-        if (! is_string($token) || $token === '') {
-            return null;
-        }
-
-        $data = Cache::get(self::tokenKey($token));
-        if (! is_array($data) || (int) $data['user_id'] !== $userId || ! Storage::disk(self::DISK)->exists($data['path'])) {
-            return null;
-        }
-
-        return $data['path'];
+        return self::metaForToken($userId, $token)['path'] ?? null;
     }
 
     public static function forgetToken(string $token): void

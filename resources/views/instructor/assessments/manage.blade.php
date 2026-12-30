@@ -71,6 +71,9 @@
                                                                 <div>
                                                                     <strong>{{ $loop->iteration }}. {{ $part->title }}</strong>
                                                                     <span class="rs-chip">{{ Catalog::sectionLabel($part->section) }}</span>
+                                                                    @if ($part->audio_path)
+                                                                        <span class="rs-chip">Audio bersama</span>
+                                                                    @endif
                                                                     <small class="text-muted d-block">{{ $part->time_limit_minutes ? $part->time_limit_minutes.' menit' : 'Tanpa batas waktu' }}</small>
                                                                 </div>
                                                             </div>
@@ -114,6 +117,37 @@
                                                                     <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
                                                                 </div>
                                                             </div>
+                                                            @if ($part->section === 'listening' || $part->audio_path)
+                                                                <div class="border-top pt-2 mt-2" data-audio-upload
+                                                                    data-start-url="{{ route('instructor.assessment-audio.uploads.store') }}"
+                                                                    data-chunk-url="{{ route('instructor.assessment-audio.uploads.chunks.store', ['upload' => '00000000-0000-0000-0000-000000000000', 'index' => 0]) }}"
+                                                                    data-complete-url="{{ route('instructor.assessment-audio.uploads.complete', ['upload' => '00000000-0000-0000-0000-000000000000']) }}"
+                                                                    data-audio-done-text="Audio bersama selesai diunggah. Klik Simpan untuk memakainya.">
+                                                                    <label class="small font-weight-bold mb-1" for="part-audio-file-{{ $part->id }}">Audio Bersama Part (opsional)</label>
+                                                                    @if ($part->audio_path)
+                                                                        <div class="mb-2">
+                                                                            <audio controls preload="none" src="{{ route('instructor.assessments.parts.audio', [$assessment, $part]) }}" style="width: 100%"></audio>
+                                                                            @if ($part->audio_duration_sec)
+                                                                                <small class="form-text text-muted">Durasi: {{ intdiv($part->audio_duration_sec, 60) }}:{{ str_pad((string) ($part->audio_duration_sec % 60), 2, '0', STR_PAD_LEFT) }}</small>
+                                                                            @endif
+                                                                        </div>
+                                                                        <div class="form-check mb-2">
+                                                                            <input type="checkbox" name="remove_audio" value="1" id="part-remove-audio-{{ $part->id }}" class="form-check-input" data-audio-remove>
+                                                                            <label for="part-remove-audio-{{ $part->id }}" class="form-check-label small">Hapus audio bersama</label>
+                                                                        </div>
+                                                                    @endif
+                                                                    <input type="file" id="part-audio-file-{{ $part->id }}" class="form-control form-control-sm" accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a" data-audio-file>
+                                                                    <input type="hidden" name="audio_token" value="" data-audio-token>
+                                                                    <input type="hidden" name="audio_duration_sec" value="" data-audio-duration>
+                                                                    <div class="progress mt-2" style="height: 1rem" data-audio-progress hidden>
+                                                                        <div class="progress-bar" role="progressbar" style="width: 0%" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0%</div>
+                                                                    </div>
+                                                                    <div class="small mt-1" data-audio-status aria-live="polite"></div>
+                                                                    <button type="button" class="btn btn-outline-secondary btn-sm mt-1" data-audio-cancel hidden>Batalkan unggahan</button>
+                                                                    <audio controls preload="metadata" class="mt-2" style="width: 100%" data-audio-preview hidden></audio>
+                                                                    <small class="form-text text-muted">Isi bila beberapa tipe soal dalam part ini berbagi 1 rekaman audio. Saat aktif, siswa memutar 1 audio di bagian atas part (1x putar di mode Ujian) dan audio per-bundle tidak ditampilkan.</small>
+                                                                </div>
+                                                            @endif
                                                         </form>
 
                                                         @if (! empty($partNumberCollisions[$part->id]))
@@ -340,5 +374,6 @@
         #assessment-bank-list .is-used { opacity: .6; }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js" integrity="sha384-eeLEhtwdMwD3X9y+8P3Cn7Idl/M+w8H4uZqkgD/2eJVkWIN1yKzEj6XegJ9dL3q0" crossorigin="anonymous"></script>
+    <script src="{{ asset('js/assessment-audio-upload.js') }}"></script>
     <script src="{{ asset('js/assessment-manage.js') }}"></script>
 @endpush

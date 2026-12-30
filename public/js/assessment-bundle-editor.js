@@ -19,9 +19,26 @@
     var locked = form.getAttribute('data-locked') === '1';
     var itemsEl = document.getElementById('bundle-items');
     var poolEl = document.getElementById('bundle-pool');
+    var poolLettersWrap = document.getElementById('bundle-pool-letters-wrap');
+    var poolTextWrap = document.getElementById('bundle-pool-text-wrap');
+    var poolCountEl = document.getElementById('bundle-pool-count');
+    var poolLabelEl = document.getElementById('settings_pool_label');
+    var poolModeRadios = form.querySelectorAll('input[name="settings[pool_mode]"]');
     var reusableEl = document.getElementById('options_reusable');
     var warningEl = document.getElementById('bundle-match-warning');
     var optionsWarningEl = document.getElementById('bundle-options-warning');
+
+    function isLettersMode() {
+        return mechanism === 'match' && state.poolMode === 'letters';
+    }
+
+    function activePoolLength() {
+        if (isLettersMode()) {
+            var parsed = parseInt(state.poolCount, 10);
+            return parsed >= LIMITS.pool.min && parsed <= LIMITS.pool.max ? parsed : 8;
+        }
+        return asArray(state.pool).length;
+    }
 
     var LIMITS = {
         choice: { min: 2, max: 5 },
@@ -97,7 +114,16 @@
     // ---------- baca DOM ke state ----------
 
     function collect() {
-        if (poolEl) {
+        if (poolModeRadios.length) {
+            var checkedMode = form.querySelector('input[name="settings[pool_mode]"]:checked');
+            if (checkedMode) {
+                state.poolMode = checkedMode.value === 'letters' ? 'letters' : 'text';
+            }
+        }
+        if (poolCountEl) {
+            state.poolCount = parseInt(poolCountEl.value, 10) || 8;
+        }
+        if (poolEl && !isLettersMode()) {
             state.pool = Array.prototype.map.call(poolEl.querySelectorAll('[data-pool-text]'), function (input) {
                 return input.value;
             });
@@ -291,11 +317,12 @@
             style: 'max-width: 10rem', 'data-correct': true, disabled: locked
         });
         select.appendChild(el('option', { value: '', text: '- pilih huruf -' }));
-        asArray(state.pool).forEach(function (text, j) {
+        var count = activePoolLength();
+        for (var j = 0; j < count; j++) {
             var option = el('option', { value: letter(j), text: letter(j) });
             option.selected = item.correct === letter(j);
             select.appendChild(option);
-        });
+        }
         return el('div', { className: 'form-group' }, [
             el('label', { 'for': id, text: 'Huruf jawaban benar (dari daftar pilihan bersama)' }),
             select
@@ -469,7 +496,31 @@
         if (!poolEl) {
             return;
         }
+        var lettersOnly = isLettersMode();
+        if (poolLettersWrap) {
+            poolLettersWrap.hidden = !lettersOnly;
+        }
+        if (poolTextWrap) {
+            poolTextWrap.hidden = lettersOnly;
+        }
+        if (poolCountEl) {
+            poolCountEl.disabled = locked || !lettersOnly;
+            poolCountEl.value = String(activePoolLength());
+        }
+        if (poolLabelEl) {
+            poolLabelEl.disabled = locked || lettersOnly;
+        }
+
         poolEl.innerHTML = '';
+        if (lettersOnly) {
+            var letterPool = [];
+            for (var k = 0; k < activePoolLength(); k++) {
+                letterPool.push('');
+            }
+            form.dispatchEvent(new CustomEvent('bundle:pool-change', { detail: { pool: letterPool } }));
+            return;
+        }
+
         var pool = asArray(state.pool);
         pool.forEach(function (text, j) {
             var input = el('input', {
@@ -494,7 +545,9 @@
 
     function updateWarning() {
         if (warningEl) {
-            var poolCount = poolEl ? poolEl.querySelectorAll('[data-pool-text]').length : 0;
+            var poolCount = isLettersMode()
+                ? activePoolLength()
+                : (poolEl ? poolEl.querySelectorAll('[data-pool-text]').length : 0);
             var itemCount = itemsEl
                 ? itemsEl.querySelectorAll('[data-item]').length
                 : form.querySelectorAll('[data-pin-row], [data-gap-row]').length;
@@ -556,6 +609,17 @@
             }
         }
         updateWarning();
+    }
+
+    var onPoolConfigChange = function () {
+        collect();
+        render();
+    };
+    Array.prototype.forEach.call(poolModeRadios, function (radio) {
+        radio.addEventListener('change', onPoolConfigChange);
+    });
+    if (poolCountEl) {
+        poolCountEl.addEventListener('change', onPoolConfigChange);
     }
 
     var addButton = document.getElementById('bundle-add-item');
