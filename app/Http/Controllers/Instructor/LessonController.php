@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Instructor;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\OptimizeUploadedPdf;
 use App\Models\Assessment;
 use App\Models\Lesson;
 use App\Models\LessonArticle;
@@ -23,6 +24,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -195,6 +197,16 @@ class LessonController extends Controller
                     case 'document': // Diperbarui dari 'powerpoint'
                         $path = $documentFile->store('lesson_documents', 'local'); // Disk privat, dibuka lewat FileDownloadController
                         $lessonable = LessonDocument::create(['file_path' => $path]);
+                        if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'pdf') {
+                            try {
+                                OptimizeUploadedPdf::dispatch('local', $path)->afterCommit();
+                            } catch (\Throwable $e) {
+                                Log::warning('Gagal mengantrekan optimasi PDF dokumen materi.', [
+                                    'path' => $path,
+                                    'message' => $e->getMessage(),
+                                ]);
+                            }
+                        }
                         break;
 
                     case 'link':
@@ -486,6 +498,16 @@ class LessonController extends Controller
                         $lessonable->update(['file_path' => $path]);
                         if ($oldPath && $oldPath !== $path) {
                             app(CourseMediaCleanupService::class)->deleteDocumentPathIfUnused($oldPath, $lessonable->id);
+                        }
+                        if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'pdf') {
+                            try {
+                                OptimizeUploadedPdf::dispatch('local', $path)->afterCommit();
+                            } catch (\Throwable $e) {
+                                Log::warning('Gagal mengantrekan optimasi PDF dokumen materi.', [
+                                    'path' => $path,
+                                    'message' => $e->getMessage(),
+                                ]);
+                            }
                         }
                     }
                     break;

@@ -77,4 +77,11 @@ return [
         public_path('storage') => storage_path('app/public'),
     ],
 
+    'pdf_optimizer' => [
+        'gs_binary' => env('GS_BINARY', '/usr/bin/gs'),
+        'timeout' => (int) env('PDF_OPTIMIZER_TIMEOUT', 60),
+        'min_savings_percent' => (float) env('PDF_OPTIMIZER_MIN_SAVINGS_PERCENT', 5.0),
+        'pdf_settings' => env('PDF_OPTIMIZER_SETTINGS', '/ebook'),
+    ],
+
 ];
