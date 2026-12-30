@@ -11,6 +11,7 @@ use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\Instructor\AssessmentAudioUploadController;
 use App\Http\Controllers\Instructor\AssessmentBankController;
 use App\Http\Controllers\Instructor\AssessmentBundleController;
+use App\Http\Controllers\Instructor\AssessmentImageUploadController;
 use App\Http\Controllers\Instructor\AssessmentPartController;
 use App\Http\Controllers\Instructor\AssessmentPreviewController;
 use App\Http\Controllers\Instructor\AssessmentResultController;
@@ -41,6 +42,7 @@ use App\Http\Controllers\Shared\InstructorApplicationController;
 use App\Http\Controllers\Shared\LikertQuestionController;
 use App\Http\Controllers\Shared\PublicationController;
 use App\Http\Controllers\Shared\StudentStatusController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\Student\CartController;
 use App\Http\Controllers\Student\CertificateController;
 use App\Http\Controllers\Student\CheckoutController;
@@ -94,7 +96,9 @@ Route::post('/set-timezone', function (Request $request) {
     }
 
     return response()->json(['status' => 'success']);
-});
+})->middleware('throttle:60,1,set-timezone');
+
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 // Add a route to refresh CSRF tokens
@@ -176,15 +180,17 @@ Route::middleware(['auth'])->group(function () {
 
     // Assessment siswa (IELTS/TOEFL/TOEIC). Kepemilikan attempt dan akses lesson dicek di controller.
     Route::get('/student/assessments/{assessment}/start', [StudentAssessmentController::class, 'start'])->name('student.assessment.start');
-    Route::post('/student/assessments/{assessment}/begin', [StudentAssessmentController::class, 'begin'])->name('student.assessment.begin');
+    Route::post('/student/assessments/{assessment}/begin', [StudentAssessmentController::class, 'begin'])->middleware('throttle:10,1,assessment-begin')->name('student.assessment.begin');
     Route::prefix('/student/assessment-attempts/{attempt}')->name('student.assessment.')->group(function () {
         Route::get('/', [StudentAssessmentController::class, 'take'])->middleware('prevent.caching')->name('take');
         Route::patch('/answers', [StudentAssessmentController::class, 'saveAnswers'])->middleware('throttle:120,1,assessment-answers')->name('answers');
-        Route::post('/parts/{part}/enter', [StudentAssessmentController::class, 'enterPart'])->whereNumber('part')->name('part.enter');
-        Route::post('/parts/{part}/finish', [StudentAssessmentController::class, 'finishPart'])->whereNumber('part')->name('part.finish');
-        Route::post('/bundles/{bundle}/audio', [StudentAssessmentController::class, 'startAudio'])->name('audio.start');
+        Route::post('/parts/{part}/enter', [StudentAssessmentController::class, 'enterPart'])->whereNumber('part')->middleware('throttle:60,1,assessment-part')->name('part.enter');
+        Route::post('/parts/{part}/finish', [StudentAssessmentController::class, 'finishPart'])->whereNumber('part')->middleware('throttle:60,1,assessment-part')->name('part.finish');
+        Route::post('/bundles/{bundle}/audio', [StudentAssessmentController::class, 'startAudio'])->middleware('throttle:30,1,assessment-audio-start')->name('audio.start');
         Route::get('/bundles/{bundle}/audio', [StudentAssessmentController::class, 'playAudio'])->middleware('signed')->name('audio.play');
-        Route::post('/submit', [StudentAssessmentController::class, 'submit'])->name('submit');
+        Route::post('/parts/{part}/audio', [StudentAssessmentController::class, 'startPartAudio'])->whereNumber('part')->middleware('throttle:30,1,assessment-audio-start')->name('part.audio.start');
+        Route::get('/parts/{part}/audio', [StudentAssessmentController::class, 'playPartAudio'])->whereNumber('part')->middleware('signed')->name('part.audio.play');
+        Route::post('/submit', [StudentAssessmentController::class, 'submit'])->middleware('throttle:10,1,assessment-submit')->name('submit');
         Route::post('/tab-violation', [StudentAssessmentController::class, 'logTabViolation'])->middleware('throttle:30,1,assessment-tab')->name('tab_violation');
         Route::get('/result', [StudentAssessmentController::class, 'result'])->name('result');
     });
@@ -424,6 +430,7 @@ Route::middleware(['auth', 'verified', 'role:instructor'])->group(function () {
             Route::post('/parts', [AssessmentPartController::class, 'storePart'])->name('parts.store');
             Route::post('/parts/reorder', [AssessmentPartController::class, 'reorderParts'])->name('parts.reorder');
             Route::put('/parts/{part}', [AssessmentPartController::class, 'updatePart'])->whereNumber('part')->name('parts.update');
+            Route::get('/parts/{part}/audio', [AssessmentPartController::class, 'audio'])->whereNumber('part')->name('parts.audio');
             Route::delete('/parts/{part}', [AssessmentPartController::class, 'destroyPart'])->whereNumber('part')->name('parts.destroy');
             Route::put('/parts/{part}/bundles', [AssessmentPartController::class, 'syncBundles'])->whereNumber('part')->name('parts.bundles.sync');
             Route::put('/conversion', [AssessmentPartController::class, 'updateConversion'])->name('conversion.update');
@@ -447,6 +454,16 @@ Route::middleware(['auth', 'verified', 'role:instructor'])->group(function () {
                     ->whereUuid('upload')->whereNumber('index')->name('chunks.store');
                 Route::post('/{upload}/complete', [AssessmentAudioUploadController::class, 'complete'])
                     ->whereUuid('upload')->name('complete');
+                Route::get('/staged/{token}', [AssessmentAudioUploadController::class, 'staged'])
+                    ->where('token', '[A-Za-z0-9]{40}')->name('staged');
+            });
+
+        // Unggah gambar sementara untuk bundle Assessment
+        Route::prefix('/instructor/assessment-images/uploads')->name('instructor.assessment-images.uploads.')
+            ->middleware('throttle:60,1,assessment-image')->group(function () {
+                Route::post('/', [AssessmentImageUploadController::class, 'store'])->name('store');
+                Route::get('/staged/{token}', [AssessmentImageUploadController::class, 'staged'])
+                    ->where('token', '[A-Za-z0-9]{40}')->name('staged');
             });
 
         // Image upload for the rich text question editor

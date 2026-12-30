@@ -1,2 +1,13 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /superadmin
+Disallow: /instructor
+Disallow: /student
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /two-factor-challenge
+Disallow: /files/
+
+Sitemap: https://ruangstudi.id/sitemap.xml

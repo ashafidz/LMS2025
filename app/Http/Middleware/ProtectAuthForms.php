@@ -24,14 +24,23 @@ class ProtectAuthForms
         $name = $request->route()?->getName();
 
         return match ($name) {
-            // Limit first, so a flood of bots never triggers calls to Google
+            // Limit first, so a flood of bots never triggers calls to Google or SMTP
             'register.store' => app(ThrottleRequests::class)->handle(
                 $request,
                 fn (Request $r) => $this->checkCaptcha($r, $next, 'register', false, $name),
                 'register'
             ),
             'login.store' => $this->checkCaptcha($request, $next, 'login', true, $name),
-            'password.email' => $this->checkCaptcha($request, $next, 'forgot', false, $name),
+            'password.email' => app(ThrottleRequests::class)->handle(
+                $request,
+                fn (Request $r) => $this->checkCaptcha($r, $next, 'forgot', false, $name),
+                'forgot-password'
+            ),
+            'password.update' => app(ThrottleRequests::class)->handle(
+                $request,
+                $next,
+                'reset-password'
+            ),
             default => $next($request),
         };
     }
