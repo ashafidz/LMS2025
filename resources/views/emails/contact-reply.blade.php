@@ -1,7 +1,9 @@
 <x-mail::message>
-# Halo, {{ $contactMessage->name }}!
+# Balasan untuk Pesan Anda
 
-Menanggapi pesan Anda sebelumnya dengan subjek **"{{ $contactMessage->subject }}"**:
+Halo, {{ $contactMessage->name }}!
+
+Terima kasih telah menghubungi **Ruang Studi**. Menanggapi pesan Anda sebelumnya dengan subjek **"{{ $contactMessage->subject }}"**:
 
 > {{ $contactMessage->message }}
 
@@ -9,12 +11,12 @@ Menanggapi pesan Anda sebelumnya dengan subjek **"{{ $contactMessage->subject }}
 
 Berikut adalah balasan dari tim kami:
 
-<div style="background-color: #f8f9fa; padding: 15px; border-left: 4px solid #007bff; margin-bottom: 20px;">
+<x-mail::panel>
 {!! nl2br(e($replyMessage)) !!}
-</div>
+</x-mail::panel>
 
-Terima kasih telah menghubungi kami!
+Jika masih ada hal lain yang ingin ditanyakan, silakan hubungi kami kembali melalui halaman kontak Ruang Studi.
 
-Salam,<br>
-{{ config('app.name') }}
+Salam hangat,<br>
+Tim Ruang Studi
 </x-mail::message>

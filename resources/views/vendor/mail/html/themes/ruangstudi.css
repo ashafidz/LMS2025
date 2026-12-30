@@ -1,0 +1,326 @@
+/* Tema Email Ruang Studi - selaras dengan palet brand ruangstudi.id */
+
+body,
+body *:not(html):not(style):not(br):not(tr):not(code) {
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    position: relative;
+}
+
+body {
+    -webkit-text-size-adjust: none;
+    background-color: #eef1f6;
+    color: #292940;
+    height: 100%;
+    line-height: 1.5;
+    margin: 0;
+    padding: 0;
+    width: 100% !important;
+}
+
+p,
+ul,
+ol,
+blockquote {
+    line-height: 1.6;
+    text-align: left;
+}
+
+a {
+    color: #1266e4;
+}
+
+a img {
+    border: none;
+}
+
+/* Typography */
+
+h1 {
+    color: #292940;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-top: 0;
+    margin-bottom: 16px;
+    text-align: left;
+}
+
+h2 {
+    color: #292940;
+    font-size: 16px;
+    font-weight: 700;
+    margin-top: 0;
+    text-align: left;
+}
+
+h3 {
+    color: #292940;
+    font-size: 14px;
+    font-weight: 700;
+    margin-top: 0;
+    text-align: left;
+}
+
+p {
+    color: #43455c;
+    font-size: 15px;
+    line-height: 1.6;
+    margin-top: 0;
+    margin-bottom: 14px;
+    text-align: left;
+}
+
+p.sub {
+    color: #5c5d78;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+blockquote {
+    border-left: 3px solid #cbd5e1;
+    color: #5c5d78;
+    margin: 0 0 16px;
+    padding: 4px 0 4px 14px;
+}
+
+hr {
+    border: 0;
+    border-top: 1px solid #e2e6ee;
+    margin: 20px 0;
+}
+
+img {
+    max-width: 100%;
+}
+
+/* Layout */
+
+.wrapper {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    background-color: #eef1f6;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+.content {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+/* Header */
+
+.header {
+    padding: 28px 16px 20px;
+    text-align: center;
+}
+
+.header a {
+    color: #1266e4;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+}
+
+.logo {
+    height: 36px;
+    max-height: 36px;
+    width: auto;
+    vertical-align: middle;
+}
+
+/* Body */
+
+.body {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    background-color: #eef1f6;
+    border-bottom: 1px solid #eef1f6;
+    border-top: 1px solid #eef1f6;
+    margin: 0;
+    padding: 0 12px;
+    width: 100%;
+}
+
+.inner-body {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 570px;
+    background-color: #ffffff;
+    border: 1px solid #e2e6ee;
+    border-top: 4px solid #1266e4;
+    border-radius: 10px;
+    margin: 0 auto;
+    padding: 0;
+    width: 570px;
+}
+
+.inner-body a {
+    word-break: break-word;
+}
+
+/* Subcopy */
+
+.subcopy {
+    border-top: 1px solid #e2e6ee;
+    margin-top: 24px;
+    padding-top: 20px;
+}
+
+.subcopy p {
+    color: #5c5d78;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* Footer */
+
+.footer {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 570px;
+    margin: 0 auto;
+    padding: 0;
+    text-align: center;
+    width: 570px;
+}
+
+.footer td {
+    padding: 24px 16px 32px;
+}
+
+.footer p {
+    color: #6b7280;
+    font-size: 12px;
+    line-height: 1.6;
+    margin-bottom: 6px;
+    text-align: center;
+}
+
+.footer a {
+    color: #1266e4;
+    text-decoration: none;
+}
+
+/* Tables */
+
+.table table {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    margin: 24px auto;
+    width: 100%;
+}
+
+.table th {
+    border-bottom: 1px solid #e2e6ee;
+    color: #292940;
+    margin: 0;
+    padding-bottom: 8px;
+}
+
+.table td {
+    color: #43455c;
+    font-size: 14px;
+    line-height: 18px;
+    margin: 0;
+    padding: 10px 0;
+}
+
+.content-cell {
+    max-width: 100vw;
+    padding: 32px;
+}
+
+/* Buttons */
+
+.action {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    margin: 28px auto;
+    padding: 0;
+    text-align: center;
+    width: 100%;
+    float: unset;
+}
+
+.button {
+    -webkit-text-size-adjust: none;
+    border-radius: 8px;
+    color: #ffffff !important;
+    display: inline-block;
+    font-size: 15px;
+    font-weight: 600;
+    overflow: hidden;
+    text-decoration: none;
+}
+
+.button-blue,
+.button-primary {
+    background-color: #1266e4;
+    border-bottom: 10px solid #1266e4;
+    border-left: 22px solid #1266e4;
+    border-right: 22px solid #1266e4;
+    border-top: 10px solid #1266e4;
+}
+
+.button-green,
+.button-success {
+    background-color: #2e6b45;
+    border-bottom: 10px solid #2e6b45;
+    border-left: 22px solid #2e6b45;
+    border-right: 22px solid #2e6b45;
+    border-top: 10px solid #2e6b45;
+}
+
+.button-red,
+.button-error {
+    background-color: #b42318;
+    border-bottom: 10px solid #b42318;
+    border-left: 22px solid #b42318;
+    border-right: 22px solid #b42318;
+    border-top: 10px solid #b42318;
+}
+
+/* Panels */
+
+.panel {
+    border-left: 4px solid #1266e4;
+    margin: 18px 0 22px;
+}
+
+.panel-content {
+    background-color: #e8f1ff;
+    color: #292940;
+    padding: 16px;
+}
+
+.panel-content p {
+    color: #292940;
+    margin-bottom: 0;
+}
+
+.panel-item {
+    padding: 0;
+}
+
+.panel-item p:last-of-type {
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+/* Utilities */
+
+.break-all {
+    word-break: break-all;
+}

@@ -1,22 +1,31 @@
 <x-mail::message>
-# Halo, {{ $submission->user->name }}!
+# Tugas Anda Memerlukan Revisi
 
-Instruktur telah meninjau tugas Anda untuk pelajaran **"{{ $submission->assignment->lesson->title }}"** di kursus **"{{ $submission->assignment->lesson->module->course->title }}"**.
+Halo, {{ $submission->user->name }}!
 
-Sayangnya, nilai Anda belum mencapai standar kelulusan dan tugas Anda memerlukan revisi.
+Instruktur telah meninjau tugas Anda untuk pelajaran **"{{ $submission->assignment->lesson->title }}"** pada kursus **"{{ $submission->assignment->lesson->module->course->title }}"**.
+
+Nilai Anda saat ini belum mencapai standar kelulusan dan tugas Anda memerlukan revisi.
 
 **Nilai Anda:** {{ $submission->grade }} / 100
+
 **Umpan Balik dari Instruktur:**
 <x-mail::panel>
 {!! nl2br(e($submission->feedback)) !!}
 </x-mail::panel>
 
-Silakan perbaiki tugas Anda sesuai dengan umpan balik di atas dan unggah kembali file revisi Anda.
+Silakan perbaiki tugas Anda sesuai umpan balik di atas lalu unggah kembali berkas revisi Anda.
 
-<x-mail::button :url="route('student.courses.show', $submission->assignment->lesson->module->course->slug)">
+@php($courseUrl = route('student.courses.show', $submission->assignment->lesson->module->course->slug))
+<x-mail::button :url="$courseUrl">
 Lihat Tugas Sekarang
 </x-mail::button>
 
-Terima kasih,<br>
-{{ config('app.name') }}
+Salam hangat,<br>
+Tim Ruang Studi
+
+<x-slot:subcopy>
+Jika tombol "Lihat Tugas Sekarang" tidak berfungsi, salin dan tempel tautan berikut ke peramban Anda:
+<span class="break-all">[{{ $courseUrl }}]({{ $courseUrl }})</span>
+</x-slot:subcopy>
 </x-mail::message>

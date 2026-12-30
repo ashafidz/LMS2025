@@ -1,20 +1,23 @@
 <x-mail::message>
+# Pengajuan Instruktur Anda Disetujui
 
-Application Approved!
-Hello, {{ $user->name }},
+Halo, {{ $user->name }}!
 
-We are thrilled to inform you that your application to become an instructor has been approved!
+Selamat! Pengajuan Anda untuk bergabung sebagai instruktur di **Ruang Studi** telah disetujui.
 
-You can now log in to your instructor dashboard and start setting up your profile and courses.
+Anda kini dapat masuk ke dasbor instruktur untuk melengkapi profil dan mulai membuat kursus pertama Anda.
 
 <x-mail::button :url="route('login')">
-Login to Your Dashboard
+Masuk ke Dasbor Instruktur
 </x-mail::button>
 
-Welcome to the team!
+Selamat bergabung bersama kami!
 
-Thanks,<br>
-{{ config('app.name') }}
-</https://www.google.com/search?q=x-mail::message>
+Salam hangat,<br>
+Tim Ruang Studi
 
+<x-slot:subcopy>
+Jika tombol "Masuk ke Dasbor Instruktur" tidak berfungsi, salin dan tempel tautan berikut ke peramban Anda:
+<span class="break-all">[{{ route('login') }}]({{ route('login') }})</span>
+</x-slot:subcopy>
 </x-mail::message>

@@ -10,7 +10,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Log;
 use Spatie\Permission\Traits\HasRoles;
+use Throwable;
 
 /**
  * @property int $id
@@ -66,19 +68,39 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasHashedRouteKey;
 
     /**
-     * Send the email verification through the queue (keeps SMTP out of the web request).
+     * Send the email verification synchronously with safe failure logging.
      */
     public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new \App\Notifications\QueuedVerifyEmail);
+        try {
+            $this->notify(new \App\Notifications\QueuedVerifyEmail);
+        } catch (Throwable $e) {
+            Log::error('Gagal mengirim email verifikasi akun.', [
+                'user_id' => $this->id,
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+            ]);
+
+            throw $e;
+        }
     }
 
     /**
-     * Send the password reset link through the queue (keeps SMTP out of the web request).
+     * Send the password reset link synchronously with safe failure logging (never log token/password).
      */
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
     {
-        $this->notify(new \App\Notifications\QueuedResetPassword($token));
+        try {
+            $this->notify(new \App\Notifications\QueuedResetPassword($token));
+        } catch (Throwable $e) {
+            Log::error('Gagal mengirim email atur ulang kata sandi.', [
+                'user_id' => $this->id,
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+            ]);
+
+            throw $e;
+        }
     }
 
     /**

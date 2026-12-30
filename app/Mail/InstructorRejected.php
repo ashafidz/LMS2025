@@ -27,7 +27,7 @@ class InstructorRejected extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Update on Your Instructor Application',
+            subject: 'Pembaruan Status Pengajuan Instruktur - Ruang Studi',
         );
     }
 

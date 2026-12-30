@@ -1,15 +1,14 @@
 <x-mail::message>
+# Pembaruan Status Pengajuan Instruktur
 
-Regarding Your Instructor Application
-Hello, {{ $user->name }},
+Halo, {{ $user->name }},
 
-Thank you for your interest in becoming an instructor on our platform.
+Terima kasih atas minat dan waktu yang Anda luangkan untuk mengajukan diri sebagai instruktur di **Ruang Studi**.
 
-After careful review, we regret to inform you that we are unable to approve your application at this time. We receive many applications and the selection process is very competitive.
+Setelah peninjauan yang saksama, mohon maaf kami belum dapat menyetujui pengajuan Anda saat ini karena proses seleksi yang ketat.
 
-We encourage you to continue developing your skills and portfolio and wish you the best in your future endeavors.
+Kami tetap mendorong Anda untuk terus mengembangkan keterampilan serta portofolio, dan Anda tetap dapat menggunakan Ruang Studi sebagai peserta belajar.
 
-Thanks,<br>
-{{ config('app.name') }}
-</https://www.google.com/search?q=x-mail::message>
+Salam hangat,<br>
+Tim Ruang Studi
 </x-mail::message>

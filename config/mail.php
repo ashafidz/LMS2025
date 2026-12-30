@@ -45,7 +45,31 @@ return [
             'port' => env('MAIL_PORT', 2525),
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
-            'timeout' => null,
+            'timeout' => env('MAIL_TIMEOUT', 15),
+            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+        ],
+
+        'smtp_primary' => [
+            'transport' => 'smtp',
+            'scheme' => env('MAIL_PRIMARY_SCHEME', env('MAIL_SCHEME')),
+            'url' => env('MAIL_PRIMARY_URL', env('MAIL_URL')),
+            'host' => env('MAIL_PRIMARY_HOST', env('MAIL_HOST', 'smtp-relay.brevo.com')),
+            'port' => env('MAIL_PRIMARY_PORT', env('MAIL_PORT', 587)),
+            'username' => env('MAIL_PRIMARY_USERNAME', env('MAIL_USERNAME')),
+            'password' => env('MAIL_PRIMARY_PASSWORD', env('MAIL_PASSWORD')),
+            'timeout' => env('MAIL_PRIMARY_TIMEOUT', env('MAIL_TIMEOUT', 15)),
+            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+        ],
+
+        'smtp_fallback' => [
+            'transport' => 'smtp',
+            'scheme' => env('MAIL_FALLBACK_SCHEME'),
+            'url' => env('MAIL_FALLBACK_URL'),
+            'host' => env('MAIL_FALLBACK_HOST', '127.0.0.1'),
+            'port' => env('MAIL_FALLBACK_PORT', 465),
+            'username' => env('MAIL_FALLBACK_USERNAME'),
+            'password' => env('MAIL_FALLBACK_PASSWORD'),
+            'timeout' => env('MAIL_FALLBACK_TIMEOUT', env('MAIL_TIMEOUT', 15)),
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
@@ -82,10 +106,10 @@ return [
         'failover' => [
             'transport' => 'failover',
             'mailers' => [
-                'smtp',
-                'log',
+                'smtp_primary',
+                'smtp_fallback',
             ],
-            'retry_after' => 60,
+            'retry_after' => (int) env('MAIL_FAILOVER_RETRY_AFTER', 60),
         ],
 
         'roundrobin' => [
@@ -111,8 +135,30 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', 'Example'),
+        'address' => env('MAIL_FROM_ADDRESS', 'noreply@ruangstudi.id'),
+        'name' => env('MAIL_FROM_NAME', 'Ruang Studi'),
+    ],
+
+    'reply_to' => env('MAIL_REPLY_TO_ADDRESS') ? [
+        'address' => env('MAIL_REPLY_TO_ADDRESS'),
+        'name' => env('MAIL_REPLY_TO_NAME', env('MAIL_FROM_NAME', 'Ruang Studi')),
+    ] : null,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Markdown Mail Settings
+    |--------------------------------------------------------------------------
+    |
+    | Tema dan direktori komponen Markdown email Ruang Studi.
+    |
+    */
+
+    'markdown' => [
+        'theme' => env('MAIL_MARKDOWN_THEME', 'ruangstudi'),
+
+        'paths' => [
+            resource_path('views/vendor/mail'),
+        ],
     ],
 
 ];

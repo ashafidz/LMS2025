@@ -27,7 +27,7 @@ class InstructorApproved extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Congratulations! Your Instructor Application has been Approved',
+            subject: 'Selamat! Pengajuan Instruktur Anda Disetujui - Ruang Studi',
         );
     }
 

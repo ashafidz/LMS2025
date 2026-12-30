@@ -31,7 +31,7 @@ class ContactReplyMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Balasan: '.$this->contactMessage->subject,
+            subject: 'Balasan Pesan Anda: '.$this->contactMessage->subject.' - Ruang Studi',
         );
     }
 

@@ -33,7 +33,7 @@ class AssignmentRevisionRequired extends Mailable
     public function envelope()
     {
         return new Envelope(
-            subject: 'Tugas Anda Memerlukan Revisi',
+            subject: 'Tugas Anda Memerlukan Revisi - Ruang Studi',
         );
     }
 

@@ -16,7 +16,7 @@ class QueuedWorkTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_email_verification_is_queued(): void
+    public function test_email_verification_is_sent_synchronously(): void
     {
         Notification::fake();
         $user = User::factory()->create(['email_verified_at' => null]);
@@ -24,10 +24,10 @@ class QueuedWorkTest extends TestCase
         $user->sendEmailVerificationNotification();
 
         Notification::assertSentTo($user, QueuedVerifyEmail::class);
-        $this->assertInstanceOf(ShouldQueue::class, new QueuedVerifyEmail);
+        $this->assertNotInstanceOf(ShouldQueue::class, new QueuedVerifyEmail);
     }
 
-    public function test_forgot_password_sends_queued_reset_link(): void
+    public function test_forgot_password_sends_reset_link_synchronously(): void
     {
         Notification::fake();
         $user = User::factory()->create();
@@ -35,7 +35,7 @@ class QueuedWorkTest extends TestCase
         $this->post(route('password.email'), ['email' => $user->email])->assertSessionHasNoErrors();
 
         Notification::assertSentTo($user, QueuedResetPassword::class);
-        $this->assertInstanceOf(ShouldQueue::class, new QueuedResetPassword('token'));
+        $this->assertNotInstanceOf(ShouldQueue::class, new QueuedResetPassword('token'));
     }
 
     public function test_scheduler_drains_the_queue_every_minute(): void
