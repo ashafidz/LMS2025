@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\OptimizeUploadedPdf;
 use App\Models\LessonAssignment;
 use App\Services\BadgeService;
 use App\Services\LessonAccess;
@@ -11,6 +12,7 @@ use App\Services\StudentWriteLock;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class StudentAssignmentController extends Controller
 {
@@ -88,6 +90,17 @@ class StudentAssignmentController extends Controller
         });
 
         BadgeService::queueFor($user);
+
+        if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'pdf') {
+            try {
+                OptimizeUploadedPdf::dispatch('local', $path);
+            } catch (\Throwable $e) {
+                Log::warning('Gagal mengantrekan optimasi PDF tugas.', [
+                    'path' => $path,
+                    'message' => $e->getMessage(),
+                ]);
+            }
+        }
 
         // Jika sudah ada, hapus file lama dari storage setelah data baru tersimpan
         if ($oldFilePath && $oldFilePath !== $path) {
